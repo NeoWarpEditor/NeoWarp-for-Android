@@ -66,6 +66,17 @@
    * ============================================================ */
   var java = window.NeoWarpAndroid || null;
 
+  /* ============================================================
+   * 1b. 编辑器内 iframe 浮窗代理模式
+   * 目标页面（AI/项目分析/待办/协作）作为 iframe 嵌进编辑器时，
+   * 它们加载的仍是这份 bridge.js，会把自己判定成独立窗口并直接调 Java；
+   * 但 Java 的 reply 只会回投给独立 Activity 窗口，iframe 收不到回调。
+   * 因此当 URL 带 __nwembed=1 且确实处于 iframe 中时，把 inv/hubRespond
+   * 改走 postMessage：请求交给父窗口（编辑器）走真正的桥，结果再回投。
+   * SOLO 是独立窗口、不带该参数，完全不受影响。
+   * ============================================================ */
+  var NW_EMBED = /[?&]__nwembed=1(&|$)/.test(location.search) && window.parent !== window;
+
   var callbacks = Object.create(null);
   var cbSeq = 1;
   var listeners = Object.create(null); // module -> event -> [fn]
@@ -106,6 +117,22 @@
 
   /** 异步调用 Java（Promise） */
   function inv(method, args) {
+    // iframe 浮窗模式：请求经父窗口转发，父窗口回投 __nwEmbedCb 触发本地 cb
+    if (NW_EMBED) {
+      var eid = nextCbId();
+      return new Promise(function (resolve, reject) {
+        callbacks[eid] = { resolve: resolve, reject: reject, rejectWhenError: true };
+        try {
+          window.parent.postMessage({
+            __nwEmbed: 'rpc', id: eid,
+            method: method, args: args === undefined ? null : args
+          }, '*');
+        } catch (e) {
+          delete callbacks[eid];
+          reject(e);
+        }
+      });
+    }
     if (!java) return Promise.resolve(null);
     var id = nextCbId();
     return new Promise(function (resolve, reject) {
@@ -121,6 +148,9 @@
 
   /** 同步调用 Java（仅用于轻量查询，与 Electron sendSync 语义对应） */
   function sync(method, args) {
+    // iframe 浮窗模式：同步桥无法跨 postMessage，返回 null。
+    // 编辑器宿主把所有需要同步的方法都提供了异步等价物，页面 preload 均走 inv。
+    if (NW_EMBED) return null;
     if (!java) return null;
     try {
       var raw = java.rpcSync(WIN_TYPE, method, args === undefined ? null : JSON.stringify(args));
@@ -177,6 +207,15 @@
     },
     /** 编辑器服务端响应回传 Java hub */
     hubRespond: function (requestId, data) {
+      if (NW_EMBED) {
+        try {
+          window.parent.postMessage({
+            __nwEmbed: 'hub', requestId: requestId,
+            data: data === undefined ? null : data
+          }, '*');
+        } catch (e) {}
+        return;
+      }
       if (!java) return;
       try { java.hubRespond(WIN_TYPE, requestId, data === undefined ? null : JSON.stringify(data)); } catch (e) {}
     },
@@ -244,6 +283,21 @@
     return fetch('/__file/' + id).then(function (r) {
       if (!r.ok) throw new Error('read file failed: ' + r.status);
       return r.arrayBuffer();
+    });
+  }
+
+  /* iframe 浮窗模式：接收编辑器宿主转发回来的桥响应与事件 */
+  if (NW_EMBED) {
+    window.addEventListener('message', function (e) {
+      if (e.source !== window.parent || !e.data) return;
+      var d = e.data;
+      if (d.__nwEmbedCb === 1) {
+        // rpc 回投：触发 inv 的 Promise
+        try { cb(d.id, d.json); } catch (err) {}
+      } else if (d.__nwEmbedEvt === 1) {
+        // Java→页面事件：由编辑器宿主转发进来
+        try { evt(d.module, d.event, d.json); } catch (err) {}
+      }
     });
   }
 
@@ -1755,7 +1809,22 @@
 
         /* ---- Blockly 缩放控件（保留：代码区左下三枚圆钮） ---- */
         P + '.blocklyZoom img{filter:none !important}',
-        P + '.blocklyZoom > *, .blocklyZoom{opacity:.92 !important}'
+        P + '.blocklyZoom > *, .blocklyZoom{opacity:.92 !important}',
+
+        /* ---- 编辑器内嵌页浮窗（AI / 项目分析 / 待办 / 协作）----
+           标题栏复用智能舞台样式（可拖动），内容为 iframe，右下角缩放手柄。 */
+        P + '.nw-embed-pop{display:none !important;position:fixed !important;'
+          + 'z-index:120 !important;flex-direction:column !important;'
+          + 'border-radius:16px !important;overflow:hidden !important;'
+          + 'background:var(--nw-card) !important;'
+          + 'box-shadow:0 10px 36px rgba(0,0,0,.6) !important;'
+          + 'border:1px solid var(--nw-line) !important}',
+        P + '.nw-embed-pop.nw-embed-pop-show{display:flex !important}',
+        P + '.nw-embed-pop .nw-smart-stage-bar{cursor:move !important;'
+          + 'user-select:none !important;touch-action:none !important}',
+        P + '.nw-embed-pop .nw-embed-frame{flex:1 1 auto !important;min-height:0 !important;'
+          + 'width:100% !important;border:0 !important;background:var(--nw-bg) !important}',
+        P + '.nw-embed-pop .nw-collab-resize{border-radius:0 0 16px 0 !important}'
       ].join('\n');
 
       function injectCss() {
@@ -2876,6 +2945,164 @@
           layer.style.left = Math.round(nx) + 'px';
           layer.style.top = Math.round(ny) + 'px';
         });
+      })();
+
+      /* ---------------- #2b 编辑器内嵌页浮窗（AI / 项目分析 / 待办 / 协作）----------------
+         菜单点击后不再弹独立 Activity，而是在编辑器上盖一个可拖动/缩放的 iframe。
+         iframe 内的 bridge.js 以 __nwembed=1 进入代理模式，把 inv/hub 经 postMessage
+         交给这里的 message 处理器，用编辑器的桥（WIN_TYPE='editor'）真正执行并回投。 */
+      (function () {
+        var rows = Object.create(null); // key -> {layer, frame, opts}
+        var order = [];                 // key 顺序，事件转发遍历用
+
+        function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
+
+        function bindDrag(handle, layer, getStart, apply) {
+          var active = false, sx = 0, sy = 0, bx = 0, by = 0;
+          function down(e) {
+            if (e.button !== undefined && e.button !== 0) return;
+            active = true;
+            var p = point(e);
+            sx = p.x; sy = p.y;
+            var s = getStart(); bx = s.x; by = s.y;
+            e.preventDefault();
+          }
+          function move(e) {
+            if (!active) return;
+            var p = point(e);
+            apply(bx + (p.x - sx), by + (p.y - sy));
+            e.preventDefault();
+          }
+          function up() { active = false; }
+          function point(e) {
+            if (e.touches && e.touches[0]) return {x: e.touches[0].clientX, y: e.touches[0].clientY};
+            if (e.changedTouches && e.changedTouches[0]) return {x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY};
+            return {x: e.clientX, y: e.clientY};
+          }
+          handle.addEventListener('touchstart', down, {passive: false});
+          handle.addEventListener('mousedown', down);
+          document.addEventListener('touchmove', move, {passive: false});
+          document.addEventListener('mousemove', move);
+          document.addEventListener('touchend', up);
+          document.addEventListener('mouseup', up);
+        }
+
+        function build(key, opts) {
+          if (rows[key]) return rows[key];
+          var layer = document.createElement('div');
+          layer.className = 'nw-embed-pop';
+          var w = Math.min(opts.width || 420, window.innerWidth - 24);
+          var h = Math.min(opts.height || 560, window.innerHeight - 24);
+          layer.style.width = w + 'px';
+          layer.style.height = h + 'px';
+          layer.style.left = Math.round((window.innerWidth - w) / 2) + 'px';
+          layer.style.top = Math.round((window.innerHeight - h) / 2) + 'px';
+          layer.innerHTML =
+            '<div class="nw-smart-stage-bar">' +
+              '<span>' + (opts.title || '') + '</span>' +
+              '<button type="button" class="nw-smart-stage-close">关闭</button>' +
+            '</div>';
+          var frame = document.createElement('iframe');
+          frame.className = 'nw-embed-frame';
+          frame.setAttribute('title', opts.title || '');
+          frame.setAttribute('allow', 'clipboard-read; clipboard-write');
+          layer.appendChild(frame);
+          var resize = document.createElement('div');
+          resize.className = 'nw-collab-resize';
+          layer.appendChild(resize);
+          (document.body || document.documentElement).appendChild(layer);
+
+          rows[key] = {layer: layer, frame: frame, opts: opts};
+          order.push(key);
+
+          layer.querySelector('.nw-smart-stage-close').addEventListener('click', function (e) {
+            e.stopPropagation();
+            hide(key);
+          });
+          bindDrag(layer.querySelector('.nw-smart-stage-bar'), layer, function () {
+            var r = layer.getBoundingClientRect();
+            return {x: r.left, y: r.top};
+          }, function (x, y) {
+            layer.style.left = Math.round(clamp(x, 0, Math.max(0, window.innerWidth - layer.offsetWidth))) + 'px';
+            layer.style.top = Math.round(clamp(y, 0, Math.max(0, window.innerHeight - layer.offsetHeight))) + 'px';
+          });
+          bindDrag(resize, layer, function () {
+            return {x: layer.offsetWidth, y: layer.offsetHeight};
+          }, function (x, y) {
+            layer.style.width = Math.round(clamp(x, 280, window.innerWidth)) + 'px';
+            layer.style.height = Math.round(clamp(y, 260, window.innerHeight)) + 'px';
+          });
+          window.addEventListener('resize', function () {
+            if (!layer.classList.contains('nw-embed-pop-show')) return;
+            var r = layer.getBoundingClientRect();
+            layer.style.left = Math.round(clamp(r.left, 0, Math.max(0, window.innerWidth - r.width))) + 'px';
+            layer.style.top = Math.round(clamp(r.top, 0, Math.max(0, window.innerHeight - r.height))) + 'px';
+          });
+          return rows[key];
+        }
+
+        function hide(key) {
+          var row = rows[key];
+          if (row) row.layer.classList.remove('nw-embed-pop-show');
+        }
+
+        function open(opts) {
+          var row = build(opts.key, opts);
+          row.opts = opts;
+          var src = opts.url + (opts.url.indexOf('?') >= 0 ? '&' : '?') + '__nwembed=1';
+          if (row.frame.getAttribute('src') !== src) row.frame.setAttribute('src', src);
+          row.layer.classList.add('nw-embed-pop-show');
+        }
+
+        /* iframe → 编辑器：rpc / hub 转发。以编辑器 WIN_TYPE 走真正桥，回投后 postMessage 回 iframe。 */
+        window.addEventListener('message', function (e) {
+          var d = e.data;
+          if (!d || !d.__nwEmbed) return;
+          var rec = null;
+          for (var i = 0; i < order.length; i++) {
+            var r = rows[order[i]];
+            if (r && r.frame.contentWindow === e.source) { rec = r; break; }
+          }
+          if (!rec) return;
+          if (d.__nwEmbed === 'rpc') {
+            var promise;
+            // collab 模式 iframe 读不到窗口 payload，由打开时的 opts.mode 补回
+            if (d.method === 'collabGetMode' && rec.opts.mode) {
+              promise = Promise.resolve(rec.opts.mode);
+            } else {
+              promise = inv(d.method, d.args);
+            }
+            Promise.resolve(promise).then(function (result) {
+              try { e.source.postMessage({__nwEmbedCb: 1, id: d.id, json: result === undefined ? null : result}, '*'); } catch (err) {}
+            }).catch(function (err) {
+              try { e.source.postMessage({__nwEmbedCb: 1, id: d.id, json: {__nwError: true, message: String(err && err.message || err)}}, '*'); } catch (err2) {}
+            });
+          } else if (d.__nwEmbed === 'hub') {
+            try { window.__nw.hubRespond(d.requestId, d.data); } catch (err) {}
+          }
+        });
+
+        /* 编辑器 → iframe：Java 推给编辑器的事件转发给声明订阅的浮窗。
+           协作在编辑器是 module='editor'/event='collab-*'；协作页订阅 module='collab'/原名。 */
+        var origEvt = window.__nw.evt;
+        window.__nw.evt = function (module, event, json) {
+          try { origEvt(module, event, json); } catch (e) {}
+          var fm = module, fe = event;
+          if (module === 'editor' && typeof event === 'string' && event.indexOf('collab-') === 0) {
+            fm = 'collab'; fe = event.slice(7);
+          }
+          for (var i = 0; i < order.length; i++) {
+            var r = rows[order[i]];
+            if (!r || !r.layer.classList.contains('nw-embed-pop-show')) continue;
+            var sub = r.opts.eventModule;
+            if (!sub) continue;
+            if (fm === 'collab' && sub !== 'collab') continue;
+            if (fm !== 'collab' && sub === 'collab') continue;
+            try { r.frame.contentWindow.postMessage({__nwEmbedEvt: 1, module: fm, event: fe, json: json}, '*'); } catch (e2) {}
+          }
+        };
+
+        window.__nwEmbedPop = {open: open, hide: hide};
       })();
 
       /* ---------------- #3 工具栏「添加角色/添加背景」下拉按钮 ----------------
@@ -4217,10 +4444,22 @@
     setStageAreaBackgroundImage: function (imageData) { return inv('setSetting', { key: 'stageAreaBackgroundImage', value: imageData }); },
     getTopBarDeviceStats: function () { return sync('getTopBarDeviceStats'); },
     getNeowarpExpands: function () { return inv('getNeowarpExpands'); },
-    openAI: function () { return inv('openWindow', { type: 'ai-assistant' }); },
-    openTodoList: function () { return inv('openWindow', { type: 'todo-list' }); },
-    openProjectAnalysis: function () { return inv('openWindow', { type: 'project-analysis' }); },
-    openTaskManager: function () { return inv('openWindow', { type: 'task-manager' }); },
+    openAI: function () {
+      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'ai', title: 'NeoWarp AI', url: '/ai-assistant/ai-assistant.html', width: 460, height: 620, eventModule: 'ai'});
+      return inv('openWindow', { type: 'ai-assistant' });
+    },
+    openTodoList: function () {
+      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'todo', title: '待办清单', url: '/todo-list/todo-list.html', width: 440, height: 600});
+      return inv('openWindow', { type: 'todo-list' });
+    },
+    openProjectAnalysis: function () {
+      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'analysis', title: '项目分析', url: '/project-analysis/project-analysis.html', width: 460, height: 620});
+      return inv('openWindow', { type: 'project-analysis' });
+    },
+    openTaskManager: function () {
+      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'taskmgr', title: '任务管理', url: '/task-manager/task-manager.html', width: 460, height: 620});
+      return inv('openWindow', { type: 'task-manager' });
+    },
     openMobilePreview: function () { return inv('openWindow', { type: 'mobile-preview' }); },
     onRequestProjectJSON: function (callback) {
       deliverQueue['request-project-json'] = [callback];
@@ -4332,8 +4571,14 @@
        on('editor','solo-load-project') 按 handleId 取文件（sb3 zip → ArrayBuffer）
        加载进 VM，并启动舞台画面流。上游由 Electron 主进程完成，GUI bundle
        不认识这个事件，只能由 bridge 自理。 */
-    openCollaborationHost: function () { return inv('openWindow', { type: 'collaboration', payload: { mode: 'host' } }); },
-    openCollaborationJoin: function () { return inv('openWindow', { type: 'collaboration', payload: { mode: 'join' } }); },
+    openCollaborationHost: function () {
+      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'collab', title: '发起协作', url: '/collaboration/collaboration.html', width: 460, height: 620, mode: 'host', eventModule: 'collab'});
+      return inv('openWindow', { type: 'collaboration', payload: { mode: 'host' } });
+    },
+    openCollaborationJoin: function () {
+      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'collab', title: '加入协作', url: '/collaboration/collaboration.html', width: 460, height: 620, mode: 'join', eventModule: 'collab'});
+      return inv('openWindow', { type: 'collaboration', payload: { mode: 'join' } });
+    },
     endCollaboration: function () { return inv('collabEnd'); },
     leaveCollaboration: function () { return inv('collabEnd'); },
     openCollaborationChat: function () {
