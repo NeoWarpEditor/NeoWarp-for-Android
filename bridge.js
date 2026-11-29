@@ -299,6 +299,12 @@
         try { evt(d.module, d.event, d.json); } catch (err) {}
       }
     });
+    // 内容区被点击/触摸时通知父窗口把所属浮窗置顶（标题栏/边框由父窗口自己处理）
+    function notifyFocus() {
+      try { window.parent.postMessage({__nwEmbed: 'focus'}, '*'); } catch (err) {}
+    }
+    document.addEventListener('mousedown', notifyFocus, true);
+    document.addEventListener('touchstart', notifyFocus, true);
   }
 
   /* 保存写流协议：GUI 的 createWritable() 会 postMessage({ipcStartWriteStream:id}, origin, [port])
@@ -2954,24 +2960,34 @@
       (function () {
         var rows = Object.create(null); // key -> {layer, frame, opts}
         var order = [];                 // key 顺序，事件转发遍历用
+        var zTop = 120;                 // 当前最高层级，点击浮窗时递增置顶
 
         function clamp(v, lo, hi) { return Math.min(Math.max(v, lo), hi); }
+
+        // CSS 里 .nw-embed-pop 的 z-index:120 !important，普通内联样式压不过，
+        // 必须用 setProperty 的 important 形式覆盖，才能把点中的浮窗提到最前。
+        function bringToFront(layer) {
+          zTop += 1;
+          layer.style.setProperty('z-index', String(zTop), 'important');
+        }
 
         function bindDrag(handle, layer, getStart, apply) {
           var active = false, sx = 0, sy = 0, bx = 0, by = 0;
           function down(e) {
+            // 点按钮（关闭等）不启动拖动，也不 preventDefault，否则会吞掉按钮的 click
+            if (e.target && e.target.tagName === 'BUTTON') return;
             if (e.button !== undefined && e.button !== 0) return;
             active = true;
             var p = point(e);
             sx = p.x; sy = p.y;
             var s = getStart(); bx = s.x; by = s.y;
-            e.preventDefault();
+            if (e.cancelable) e.preventDefault();
           }
           function move(e) {
             if (!active) return;
             var p = point(e);
             apply(bx + (p.x - sx), by + (p.y - sy));
-            e.preventDefault();
+            if (e.cancelable) e.preventDefault();
           }
           function up() { active = false; }
           function point(e) {
@@ -3015,8 +3031,12 @@
           rows[key] = {layer: layer, frame: frame, opts: opts};
           order.push(key);
 
+          // 点击浮窗任意位置（标题栏/边框）就置顶，解决多窗口叠放时无法切换前后
+          layer.addEventListener('mousedown', function () { bringToFront(layer); });
+          layer.addEventListener('touchstart', function () { bringToFront(layer); }, {passive: true});
+
           layer.querySelector('.nw-smart-stage-close').addEventListener('click', function (e) {
-            e.stopPropagation();
+            e.preventDefault(); e.stopPropagation();
             hide(key);
           });
           bindDrag(layer.querySelector('.nw-smart-stage-bar'), layer, function () {
@@ -3052,6 +3072,7 @@
           var src = opts.url + (opts.url.indexOf('?') >= 0 ? '&' : '?') + '__nwembed=1';
           if (row.frame.getAttribute('src') !== src) row.frame.setAttribute('src', src);
           row.layer.classList.add('nw-embed-pop-show');
+          bringToFront(row.layer);
         }
 
         /* iframe → 编辑器：rpc / hub 转发。以编辑器 WIN_TYPE 走真正桥，回投后 postMessage 回 iframe。 */
@@ -3064,6 +3085,11 @@
             if (r && r.frame.contentWindow === e.source) { rec = r; break; }
           }
           if (!rec) return;
+          // iframe 内部（用户点网页内容区）也会通知父窗口把所属浮窗置顶
+          if (d.__nwEmbed === 'focus') {
+            bringToFront(rec.layer);
+            return;
+          }
           if (d.__nwEmbed === 'rpc') {
             var promise;
             // collab 模式 iframe 读不到窗口 payload，由打开时的 opts.mode 补回
