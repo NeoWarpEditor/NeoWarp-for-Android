@@ -1469,6 +1469,45 @@
           + 'max-width:100% !important;max-height:100% !important;'
           + 'object-fit:contain !important}',
 
+        /* ---- 协作聊天浮层：标题栏复用智能舞台样式，覆盖在代码区 ---- */
+        P + '.nw-collab-pop{display:none !important;position:fixed !important;'
+          + 'z-index:110 !important;flex-direction:column !important;'
+          + 'border-radius:16px !important;overflow:hidden !important;'
+          + 'background:var(--nw-card) !important;'
+          + 'box-shadow:0 8px 30px rgba(0,0,0,.5) !important;'
+          + 'border:1px solid var(--nw-line) !important}',
+        P + '.nw-collab-pop.nw-collab-pop-show{display:flex !important}',
+        P + '.nw-collab-msgs{flex:1 1 auto !important;min-height:0 !important;'
+          + 'overflow-y:auto !important;padding:8px 10px !important;'
+          + 'background:var(--nw-bg) !important;box-sizing:border-box !important}',
+        P + '.nw-collab-row{display:flex !important;flex-direction:column !important;'
+          + 'margin:0 0 9px !important}',
+        P + '.nw-collab-row.nw-collab-self{align-items:flex-end !important}',
+        P + '.nw-collab-from{color:var(--nw-dim) !important;font-size:10px !important;'
+          + 'margin:0 4px 3px !important;max-width:80% !important;'
+          + 'overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}',
+        P + '.nw-collab-bubble{max-width:82% !important;padding:7px 10px !important;'
+          + 'border-radius:12px !important;background:var(--nw-card2) !important;'
+          + 'color:var(--nw-text) !important;font-size:12px !important;line-height:1.45 !important;'
+          + 'word-break:break-word !important;white-space:pre-wrap !important}',
+        P + '.nw-collab-row.nw-collab-self .nw-collab-bubble{'
+          + 'background:rgba(0,122,255,.32) !important}',
+        P + '.nw-collab-sys{color:var(--nw-dim) !important;font-size:11px !important;'
+          + 'text-align:center !important;margin:2px 0 10px !important}',
+        P + '.nw-collab-input-row{flex:0 0 auto !important;display:flex !important;'
+          + 'align-items:center !important;gap:6px !important;padding:8px !important;'
+          + 'box-sizing:border-box !important;background:var(--nw-card2) !important;'
+          + 'border-top:1px solid var(--nw-line) !important}',
+        P + '.nw-collab-input{flex:1 1 auto !important;min-width:0 !important;'
+          + 'height:32px !important;padding:0 12px !important;box-sizing:border-box !important;'
+          + 'border:1px solid var(--nw-line) !important;border-radius:16px !important;'
+          + 'background:var(--nw-bg) !important;color:var(--nw-text) !important;'
+          + 'font-size:12px !important;outline:0 !important}',
+        P + '.nw-collab-send{flex:0 0 auto !important;height:32px !important;'
+          + 'padding:0 14px !important;border:0 !important;border-radius:16px !important;'
+          + 'background:#007AFF !important;color:#fff !important;font-size:12px !important;'
+          + 'font-weight:600 !important;cursor:pointer !important;white-space:nowrap !important}',
+
         /* ---- 属性栏：按图一重排（角色名→X→Y→大小→方向→显示/隐藏）----
            两个 row 已 display:contents 进同一 flex 序列，用 order 重排：
            row-primary 的 3 组 = 名/x/y（order 1-3），第二行 大小/方向 提到
@@ -2332,6 +2371,123 @@
         }
         // EditorPreload 在本 IIFE 之后才赋值，延后绑定
         setTimeout(bindChange, 0);
+      })();
+
+      /* ---------------- #2b 协作聊天浮层（编辑器内，替代独立协作窗） ----------------
+         点工具栏「协作中」→ 编辑器内弹出聊天浮层，标题栏复用智能舞台样式。
+         消息由 Java collabUIEvent 同时投递到 editor（module=editor, collab-*）。 */
+      (function () {
+        if (WIN_TYPE !== 'editor') return;
+        var layer = null, msgsEl = null, inputEl = null, cache = [];
+
+        function build() {
+          if (layer) return;
+          layer = document.createElement('div');
+          layer.className = 'nw-collab-pop';
+          layer.innerHTML =
+            '<div class="nw-smart-stage-bar">' +
+              '<span>协作聊天</span>' +
+              '<button type="button" class="nw-smart-stage-close">关闭</button>' +
+            '</div>' +
+            '<div class="nw-collab-msgs"></div>' +
+            '<div class="nw-collab-input-row">' +
+              '<input class="nw-collab-input" type="text" placeholder="发送消息…" maxlength="500">' +
+              '<button type="button" class="nw-collab-send">发送</button>' +
+            '</div>';
+          (document.body || document.documentElement).appendChild(layer);
+          msgsEl = layer.querySelector('.nw-collab-msgs');
+          inputEl = layer.querySelector('.nw-collab-input');
+          layer.querySelector('.nw-smart-stage-close').addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation(); hide();
+          });
+          layer.querySelector('.nw-collab-send').addEventListener('click', send);
+          inputEl.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
+            e.preventDefault(); send();
+          });
+          // 浮层内触摸/按下不冒泡到编辑器画布，避免误触发选中/拖动
+          layer.addEventListener('touchstart', function (e) { e.stopPropagation(); }, {passive: true});
+          layer.addEventListener('mousedown', function (e) { e.stopPropagation(); }, {passive: true});
+        }
+
+        function place() {
+          if (!layer) return;
+          var inj = document.querySelector('.injectionDiv');
+          if (!inj) return;
+          var r = inj.getBoundingClientRect();
+          var w = Math.min(340, Math.max(200, r.width - 16));
+          var h = Math.min(420, Math.max(200, r.height - 16));
+          layer.style.width = w + 'px';
+          layer.style.height = h + 'px';
+          layer.style.left = Math.round(r.left + (r.width - w) / 2) + 'px';
+          layer.style.top = Math.round(r.top + (r.height - h) / 2) + 'px';
+        }
+
+        function render() {
+          if (!msgsEl) return;
+          msgsEl.innerHTML = '';
+          cache.forEach(function (m) {
+            var row = document.createElement('div');
+            if (m.sys) {
+              row.className = 'nw-collab-sys';
+              row.textContent = m.text;
+            } else {
+              row.className = 'nw-collab-row' + (m.self ? ' nw-collab-self' : '');
+              if (!m.self && m.from) {
+                var f = document.createElement('div');
+                f.className = 'nw-collab-from';
+                f.textContent = (m.avatar || '👤') + ' ' + m.from;
+                row.appendChild(f);
+              }
+              var b = document.createElement('div');
+              b.className = 'nw-collab-bubble';
+              b.textContent = m.text;
+              row.appendChild(b);
+            }
+            msgsEl.appendChild(row);
+          });
+          msgsEl.scrollTop = msgsEl.scrollHeight;
+        }
+
+        function append(m) {
+          cache.push(m);
+          if (cache.length > 200) cache.shift();
+          if (layer && layer.classList.contains('nw-collab-pop-show')) render();
+        }
+
+        function send() {
+          if (!inputEl) return;
+          var text = inputEl.value.trim();
+          if (!text) return;
+          inv('collabChat', {text: text});
+          inputEl.value = '';
+          inputEl.focus();
+        }
+
+        function open() {
+          build(); place();
+          layer.classList.add('nw-collab-pop-show');
+          render();
+          setTimeout(function () { try { inputEl.focus(); } catch (e) {} }, 40);
+        }
+        function hide() {
+          if (layer) layer.classList.remove('nw-collab-pop-show');
+        }
+
+        window.__nwCollabChat = {open: open, hide: hide};
+
+        on('editor', 'collab-chat-message', function (d) {
+          if (!d) return;
+          if (d.isSystem || d.type === 'system') {
+            append({sys: true, text: d.text || ''});
+          } else {
+            append({self: !!d.isSelf, from: d.from || '', text: d.text || '', avatar: d.avatar});
+          }
+        });
+        on('editor', 'collab-collaboration-ended', function () { cache = []; hide(); });
+        window.addEventListener('resize', function () {
+          if (layer && layer.classList.contains('nw-collab-pop-show')) place();
+        });
       })();
 
       /* ---------------- #3 工具栏「添加角色/添加背景」下拉按钮 ----------------
@@ -3792,7 +3948,14 @@
     openCollaborationJoin: function () { return inv('openWindow', { type: 'collaboration', payload: { mode: 'join' } }); },
     endCollaboration: function () { return inv('collabEnd'); },
     leaveCollaboration: function () { return inv('collabEnd'); },
-    openCollaborationChat: function () { return inv('openWindow', { type: 'collaboration', payload: { mode: 'chat' } }); },
+    openCollaborationChat: function () {
+      // 竖屏编辑器不弹独立协作窗，改为在编辑器内浮窗显示聊天（见 nw-collab-chat IIFE）
+      if (window.__nwCollabChat && window.__nwCollabChat.open) {
+        window.__nwCollabChat.open();
+        return Promise.resolve(null);
+      }
+      return inv('openWindow', { type: 'collaboration', payload: { mode: 'chat' } });
+    },
     onCollaborationStateChange: function (callback) { on('editor', 'collaboration-state-changed', callback); },
     onCollabRequestProjectJSON: function (callback) { deliverQueue['collab-request-project-json'] = [callback]; },
     sendCollabProjectJSON: function (project, targetUsername) { return inv('collabSend', { project: project, targetUsername: targetUsername }); },

@@ -2103,6 +2103,9 @@ public class BridgeHub {
     private void collabUIEvent(String event, Object data) {
         NWActivity w = findFirstByType("collaboration");
         if (w != null) w.evaluateJs("__nw.evt('collab'," + jq(event) + "," + jqRaw(data) + ")");
+        // 竖屏编辑器内的聊天浮层也需要这些事件：投到 editor，统一加 collab- 前缀
+        NWActivity ed = getEditor();
+        if (ed != null) ed.evaluateJs("__nw.evt('editor','collab-" + event + "'," + jqRaw(data) + ")");
     }
 
     /** 编辑器点「在线人数」：前置已存在的协作聊天窗（桌面版 focusChat 语义），

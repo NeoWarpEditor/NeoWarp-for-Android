@@ -136634,12 +136634,12 @@ class MenuBar extends react__WEBPACK_IMPORTED_MODULE_7___default.a.Component {
       style: {
         backgroundColor: 'rgba(0, 122, 255, 0.15)',
         borderRadius: '8px',
-        padding: '0 12px',
-        margin: '0 4px',
+        padding: '0 6px',
+        margin: '0 2px',
         cursor: 'pointer',
         display: 'flex',
         alignItems: 'center',
-        gap: '6px'
+        gap: '4px'
       }
     }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement("span", {
       style: {
@@ -136656,7 +136656,7 @@ class MenuBar extends react__WEBPACK_IMPORTED_MODULE_7___default.a.Component {
         fontWeight: '500',
         whiteSpace: 'nowrap'
       }
-    }, this.props.collaborationState.role === 'host' ? "\u534F\u4F5C\u4E2D-\u7BA1\u7406\u5458-\u5728\u7EBF\u4EBA\u6570 : ".concat(this.props.collaborationState.onlineCount) : '协作中-参与者')), this.props.errors.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement("div", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(_tw_menu_label_jsx__WEBPACK_IMPORTED_MODULE_18__["default"], {
+    }, '协作中')), this.props.errors.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement("div", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(_tw_menu_label_jsx__WEBPACK_IMPORTED_MODULE_18__["default"], {
       open: this.props.errorsMenuOpen,
       onOpen: this.props.onClickErrors,
       onClose: this.props.onRequestCloseErrors
