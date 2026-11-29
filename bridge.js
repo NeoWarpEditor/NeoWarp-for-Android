@@ -1469,44 +1469,154 @@
           + 'max-width:100% !important;max-height:100% !important;'
           + 'object-fit:contain !important}',
 
-        /* ---- 协作聊天浮层：标题栏复用智能舞台样式，覆盖在代码区 ---- */
+        /* ---- 协作聊天浮层：完整复刻协作窗口的聊天视图 ----
+           标题栏复用智能舞台样式（可拖动），房间栏含成员/结束按钮，
+           消息区+成员侧栏，输入区含字数统计，右下角缩放手柄。 */
         P + '.nw-collab-pop{display:none !important;position:fixed !important;'
           + 'z-index:110 !important;flex-direction:column !important;'
           + 'border-radius:16px !important;overflow:hidden !important;'
           + 'background:var(--nw-card) !important;'
-          + 'box-shadow:0 8px 30px rgba(0,0,0,.5) !important;'
+          + 'box-shadow:0 8px 30px rgba(0,0,0,.55) !important;'
           + 'border:1px solid var(--nw-line) !important}',
         P + '.nw-collab-pop.nw-collab-pop-show{display:flex !important}',
-        P + '.nw-collab-msgs{flex:1 1 auto !important;min-height:0 !important;'
+        /* 标题栏：复用智能舞台 bar 样式 + 可拖动光标 */
+        P + '.nw-collab-pop .nw-smart-stage-bar{cursor:move !important;'
+          + 'user-select:none !important;touch-action:none !important}',
+        /* 房间信息栏 */
+        P + '.nw-collab-room{flex:0 0 auto !important;display:flex !important;'
+          + 'align-items:center !important;gap:8px !important;padding:8px 10px !important;'
+          + 'box-sizing:border-box !important;background:var(--nw-card) !important;'
+          + 'border-bottom:1px solid var(--nw-line) !important}',
+        P + '.nw-collab-avatar{flex:0 0 auto !important;width:34px !important;height:34px !important;'
+          + 'border-radius:50% !important;background:var(--nw-pill) !important;'
+          + 'display:flex !important;align-items:center !important;justify-content:center !important;'
+          + 'font-size:19px !important;line-height:1 !important}',
+        P + '.nw-collab-room-main{flex:1 1 auto !important;min-width:0 !important}',
+        P + '.nw-collab-title{color:var(--nw-text) !important;font-size:13px !important;'
+          + 'font-weight:700 !important;overflow:hidden !important;'
+          + 'text-overflow:ellipsis !important;white-space:nowrap !important}',
+        P + '.nw-collab-status{display:flex !important;align-items:center !important;gap:5px !important;'
+          + 'margin-top:2px !important;font-size:10px !important;color:var(--nw-dim) !important}',
+        P + '.nw-collab-dot{flex:0 0 auto !important;width:6px !important;height:6px !important;'
+          + 'border-radius:50% !important;background:#34C759 !important}',
+        P + '.nw-collab-dot.nw-collab-offline{background:var(--nw-dim) !important}',
+        P + '.nw-collab-role{flex:0 0 auto !important;padding:1px 6px !important;'
+          + 'border-radius:8px !important;background:rgba(0,122,255,.18) !important;'
+          + 'color:#0A84FF !important;font-size:9px !important;font-weight:700 !important}',
+        /* 房间栏图标按钮 */
+        P + '.nw-collab-iconbtn{flex:0 0 auto !important;width:30px !important;height:30px !important;'
+          + 'display:flex !important;align-items:center !important;justify-content:center !important;'
+          + 'border:0 !important;border-radius:9px !important;background:var(--nw-pill) !important;'
+          + 'color:var(--nw-text) !important;cursor:pointer !important;position:relative !important}',
+        P + '.nw-collab-iconbtn svg{width:17px !important;height:17px !important;'
+          + 'fill:none !important;stroke:currentColor !important;stroke-width:2 !important;'
+          + 'stroke-linecap:round !important;stroke-linejoin:round !important}',
+        P + '.nw-collab-iconbtn.nw-collab-leave{color:#FF453A !important}',
+        P + '.nw-collab-iconbtn:disabled{opacity:.4 !important}',
+        /* 成员未读红点 */
+        P + '.nw-collab-badge{position:absolute !important;top:-3px !important;right:-3px !important;'
+          + 'min-width:14px !important;height:14px !important;padding:0 3px !important;'
+          + 'box-sizing:border-box !important;border-radius:7px !important;background:#FF3B30 !important;'
+          + 'color:#fff !important;font-size:9px !important;font-weight:700 !important;'
+          + 'line-height:14px !important;text-align:center !important}',
+        /* 主体：消息 + 成员侧栏 */
+        P + '.nw-collab-main{flex:1 1 auto !important;min-height:0 !important;'
+          + 'display:flex !important;position:relative !important;overflow:hidden !important}',
+        P + '.nw-collab-msgs{flex:1 1 auto !important;min-width:0 !important;min-height:0 !important;'
           + 'overflow-y:auto !important;padding:8px 10px !important;'
           + 'background:var(--nw-bg) !important;box-sizing:border-box !important}',
         P + '.nw-collab-row{display:flex !important;flex-direction:column !important;'
-          + 'margin:0 0 9px !important}',
-        P + '.nw-collab-row.nw-collab-self{align-items:flex-end !important}',
+          + 'max-width:86% !important;margin:0 0 9px !important}',
+        P + '.nw-collab-row.nw-collab-self{align-items:flex-end !important;margin-left:auto !important}',
         P + '.nw-collab-from{color:var(--nw-dim) !important;font-size:10px !important;'
-          + 'margin:0 4px 3px !important;max-width:80% !important;'
+          + 'margin:0 4px 3px !important;max-width:100% !important;'
           + 'overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}',
-        P + '.nw-collab-bubble{max-width:82% !important;padding:7px 10px !important;'
+        P + '.nw-collab-from b{font-weight:600 !important;margin-right:4px !important}',
+        P + '.nw-collab-bubble{max-width:100% !important;padding:7px 10px !important;'
           + 'border-radius:12px !important;background:var(--nw-card2) !important;'
           + 'color:var(--nw-text) !important;font-size:12px !important;line-height:1.45 !important;'
           + 'word-break:break-word !important;white-space:pre-wrap !important}',
         P + '.nw-collab-row.nw-collab-self .nw-collab-bubble{'
-          + 'background:rgba(0,122,255,.32) !important}',
+          + 'background:#0A84FF !important;color:#fff !important}',
+        P + '.nw-collab-time{color:var(--nw-dim) !important;font-size:9px !important;'
+          + 'margin:3px 4px 0 !important}',
+        P + '.nw-collab-row.nw-collab-self .nw-collab-time{text-align:right !important}',
         P + '.nw-collab-sys{color:var(--nw-dim) !important;font-size:11px !important;'
           + 'text-align:center !important;margin:2px 0 10px !important}',
+        /* 成员侧栏（右侧滑入） */
+        P + '.nw-collab-members{position:absolute !important;top:0 !important;right:0 !important;'
+          + 'bottom:0 !important;width:172px !important;max-width:78% !important;'
+          + 'display:flex !important;flex-direction:column !important;'
+          + 'background:var(--nw-card) !important;border-left:1px solid var(--nw-line) !important;'
+          + 'box-shadow:-6px 0 18px rgba(0,0,0,.25) !important;'
+          + 'transform:translateX(100%) !important;transition:transform .2s ease !important;'
+          + 'z-index:2 !important}',
+        P + '.nw-collab-members.nw-collab-members-open{transform:translateX(0) !important}',
+        P + '.nw-collab-members-head{flex:0 0 auto !important;display:flex !important;'
+          + 'align-items:center !important;justify-content:space-between !important;'
+          + 'padding:8px 10px !important;border-bottom:1px solid var(--nw-line) !important;'
+          + 'color:var(--nw-text) !important;font-size:12px !important;font-weight:700 !important}',
+        P + '.nw-collab-members-head button{border:0 !important;background:transparent !important;'
+          + 'color:var(--nw-dim) !important;font-size:16px !important;cursor:pointer !important;'
+          + 'line-height:1 !important;padding:0 2px !important}',
+        P + '.nw-collab-members-list{flex:1 1 auto !important;min-height:0 !important;'
+          + 'overflow-y:auto !important;padding:6px !important}',
+        P + '.nw-collab-member{display:flex !important;align-items:center !important;gap:7px !important;'
+          + 'padding:6px 4px !important;border-radius:8px !important}',
+        P + '.nw-collab-member-avatar{flex:0 0 auto !important;width:26px !important;height:26px !important;'
+          + 'border-radius:50% !important;background:var(--nw-pill) !important;'
+          + 'display:flex !important;align-items:center !important;justify-content:center !important;'
+          + 'font-size:15px !important;line-height:1 !important}',
+        P + '.nw-collab-member-name{flex:1 1 auto !important;min-width:0 !important;'
+          + 'color:var(--nw-text) !important;font-size:11px !important;'
+          + 'overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}',
+        P + '.nw-collab-member-role{flex:0 0 auto !important;color:var(--nw-dim) !important;font-size:9px !important}',
+        /* 输入区 */
         P + '.nw-collab-input-row{flex:0 0 auto !important;display:flex !important;'
           + 'align-items:center !important;gap:6px !important;padding:8px !important;'
           + 'box-sizing:border-box !important;background:var(--nw-card2) !important;'
-          + 'border-top:1px solid var(--nw-line) !important}',
+          + 'border-top:1px solid var(--nw-line) !important;position:relative !important}',
         P + '.nw-collab-input{flex:1 1 auto !important;min-width:0 !important;'
           + 'height:32px !important;padding:0 12px !important;box-sizing:border-box !important;'
           + 'border:1px solid var(--nw-line) !important;border-radius:16px !important;'
           + 'background:var(--nw-bg) !important;color:var(--nw-text) !important;'
           + 'font-size:12px !important;outline:0 !important}',
+        P + '.nw-collab-count{position:absolute !important;right:60px !important;top:-2px !important;'
+          + 'font-size:9px !important;color:#FF9F0A !important;display:none !important}',
+        P + '.nw-collab-count.nw-collab-count-show{display:block !important}',
         P + '.nw-collab-send{flex:0 0 auto !important;height:32px !important;'
           + 'padding:0 14px !important;border:0 !important;border-radius:16px !important;'
           + 'background:#007AFF !important;color:#fff !important;font-size:12px !important;'
           + 'font-weight:600 !important;cursor:pointer !important;white-space:nowrap !important}',
+        P + '.nw-collab-send:disabled{background:var(--nw-pill) !important;'
+          + 'color:var(--nw-dim) !important;cursor:default !important}',
+        /* 右下角缩放手柄 */
+        P + '.nw-collab-resize{position:absolute !important;right:0 !important;bottom:0 !important;'
+          + 'width:18px !important;height:18px !important;cursor:nwse-resize !important;'
+          + 'touch-action:none !important;z-index:5 !important;'
+          + 'background:linear-gradient(135deg,transparent 50%,var(--nw-dim) 50%) !important;'
+          + 'opacity:.55 !important;border-radius:0 0 16px 0 !important}',
+        /* 结束协作确认弹窗 */
+        P + '.nw-collab-modal{display:none !important;position:absolute !important;inset:0 !important;'
+          + 'z-index:10 !important;align-items:center !important;justify-content:center !important;'
+          + 'padding:16px !important;box-sizing:border-box !important;'
+          + 'background:rgba(0,0,0,.45) !important}',
+        P + '.nw-collab-modal.nw-collab-modal-show{display:flex !important}',
+        P + '.nw-collab-modal-card{width:100% !important;max-width:260px !important;'
+          + 'background:var(--nw-card) !important;border:1px solid var(--nw-line) !important;'
+          + 'border-radius:16px !important;overflow:hidden !important;'
+          + 'box-shadow:0 12px 40px rgba(0,0,0,.5) !important}',
+        P + '.nw-collab-modal-body{padding:16px !important}',
+        P + '.nw-collab-modal-body h3{margin:0 0 6px !important;color:var(--nw-text) !important;'
+          + 'font-size:14px !important;font-weight:700 !important}',
+        P + '.nw-collab-modal-body p{margin:0 !important;color:var(--nw-dim) !important;'
+          + 'font-size:11px !important;line-height:1.5 !important}',
+        P + '.nw-collab-modal-actions{display:flex !important;border-top:1px solid var(--nw-line) !important}',
+        P + '.nw-collab-modal-actions button{flex:1 1 0 !important;height:40px !important;'
+          + 'border:0 !important;background:transparent !important;color:#0A84FF !important;'
+          + 'font-size:13px !important;font-weight:600 !important;cursor:pointer !important}',
+        P + '.nw-collab-modal-actions button+button{border-left:1px solid var(--nw-line) !important}',
+        P + '.nw-collab-modal-actions .nw-collab-confirm{color:#FF3B30 !important}',
 
         /* ---- 属性栏：按图一重排（角色名→X→Y→大小→方向→显示/隐藏）----
            两个 row 已 display:contents 进同一 flex 序列，用 order 重排：
@@ -2373,12 +2483,28 @@
         setTimeout(bindChange, 0);
       })();
 
-      /* ---------------- #2b 协作聊天浮层（编辑器内，替代独立协作窗） ----------------
-         点工具栏「协作中」→ 编辑器内弹出聊天浮层，标题栏复用智能舞台样式。
-         消息由 Java collabUIEvent 同时投递到 editor（module=editor, collab-*）。 */
+      /* ---------------- #2b 协作聊天浮层（编辑器内，完整复刻协作窗聊天视图） ----------------
+         点工具栏「协作中」→ 编辑器内浮窗，功能对齐独立协作窗：
+         房间信息栏（头像/房间名/在线人数/角色）、成员列表侧栏、结束/退出协作确认、
+         消息气泡+合并+时间、输入字数统计。标题栏可拖动，右下角可缩放。
+         数据与事件用编辑器上下文的桥直连：collabGetSession 快照 + collab-* 事件。 */
       (function () {
         if (WIN_TYPE !== 'editor') return;
-        var layer = null, msgsEl = null, inputEl = null, cache = [];
+        var layer = null, msgsEl = null, inputEl = null, countEl = null;
+        var membersEl = null, membersListEl = null, membersBadge = null;
+        var modalEl = null, modalTitle = null, modalText = null, modalConfirm = null;
+        var roomAvatar = null, roomTitle = null, roomOnline = null, roomRole = null, roomDot = null;
+        var leaveBtn = null, membersBtn = null, sendBtn = null;
+        var cache = [];            // 消息缓存
+        var roster = [];           // 成员列表 [{name,avatar,role}]
+        var onlineCount = 1;
+        var role = null, selfName = '';
+        var lastMsg = null;        // 合并分组用
+        var GROUP_MS = 3 * 60 * 1000;
+        var snapped = false;       // 是否已从会话快照恢复房间信息
+
+        var SVG_MEMBERS = '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
+        var SVG_LEAVE = '<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
 
         function build() {
           if (layer) return;
@@ -2389,84 +2515,305 @@
               '<span>协作聊天</span>' +
               '<button type="button" class="nw-smart-stage-close">关闭</button>' +
             '</div>' +
-            '<div class="nw-collab-msgs"></div>' +
+            '<div class="nw-collab-room">' +
+              '<div class="nw-collab-avatar">🏠</div>' +
+              '<div class="nw-collab-room-main">' +
+                '<div class="nw-collab-title">协作房间</div>' +
+                '<div class="nw-collab-status"><span class="nw-collab-dot"></span>' +
+                  '<span class="nw-collab-online">1 人在线</span>' +
+                  '<span class="nw-collab-role">管理员</span></div>' +
+              '</div>' +
+              '<button type="button" class="nw-collab-iconbtn nw-collab-members-btn">' + SVG_MEMBERS +
+                '<span class="nw-collab-badge" hidden></span></button>' +
+              '<button type="button" class="nw-collab-iconbtn nw-collab-leave">' + SVG_LEAVE + '</button>' +
+            '</div>' +
+            '<div class="nw-collab-main">' +
+              '<div class="nw-collab-msgs"></div>' +
+              '<aside class="nw-collab-members">' +
+                '<div class="nw-collab-members-head"><span>成员</span>' +
+                  '<button type="button" class="nw-collab-members-close">×</button></div>' +
+                '<div class="nw-collab-members-list"></div>' +
+              '</aside>' +
+            '</div>' +
             '<div class="nw-collab-input-row">' +
               '<input class="nw-collab-input" type="text" placeholder="发送消息…" maxlength="500">' +
-              '<button type="button" class="nw-collab-send">发送</button>' +
+              '<span class="nw-collab-count">0/500</span>' +
+              '<button type="button" class="nw-collab-send" disabled>发送</button>' +
+            '</div>' +
+            '<div class="nw-collab-resize"></div>' +
+            '<div class="nw-collab-modal">' +
+              '<div class="nw-collab-modal-card">' +
+                '<div class="nw-collab-modal-body"><h3>结束协作</h3><p>结束后所有协作者都会断开连接。</p></div>' +
+                '<div class="nw-collab-modal-actions">' +
+                  '<button type="button" class="nw-collab-modal-cancel">取消</button>' +
+                  '<button type="button" class="nw-collab-confirm">结束</button>' +
+                '</div>' +
+              '</div>' +
             '</div>';
           (document.body || document.documentElement).appendChild(layer);
+
           msgsEl = layer.querySelector('.nw-collab-msgs');
           inputEl = layer.querySelector('.nw-collab-input');
+          countEl = layer.querySelector('.nw-collab-count');
+          sendBtn = layer.querySelector('.nw-collab-send');
+          membersEl = layer.querySelector('.nw-collab-members');
+          membersListEl = layer.querySelector('.nw-collab-members-list');
+          membersBadge = layer.querySelector('.nw-collab-badge');
+          modalEl = layer.querySelector('.nw-collab-modal');
+          modalTitle = layer.querySelector('.nw-collab-modal-body h3');
+          modalText = layer.querySelector('.nw-collab-modal-body p');
+          modalConfirm = layer.querySelector('.nw-collab-confirm');
+          roomAvatar = layer.querySelector('.nw-collab-avatar');
+          roomTitle = layer.querySelector('.nw-collab-title');
+          roomOnline = layer.querySelector('.nw-collab-online');
+          roomRole = layer.querySelector('.nw-collab-role');
+          roomDot = layer.querySelector('.nw-collab-dot');
+          leaveBtn = layer.querySelector('.nw-collab-leave');
+          membersBtn = layer.querySelector('.nw-collab-members-btn');
+
           layer.querySelector('.nw-smart-stage-close').addEventListener('click', function (e) {
             e.preventDefault(); e.stopPropagation(); hide();
           });
-          layer.querySelector('.nw-collab-send').addEventListener('click', send);
+          sendBtn.addEventListener('click', doSend);
+          inputEl.addEventListener('input', refreshComposer);
           inputEl.addEventListener('keydown', function (e) {
             if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
-            e.preventDefault(); send();
+            e.preventDefault(); doSend();
           });
-          // 浮层内触摸/按下不冒泡到编辑器画布，避免误触发选中/拖动
+          membersBtn.addEventListener('click', function (e) { e.stopPropagation(); toggleMembers(); });
+          layer.querySelector('.nw-collab-members-close').addEventListener('click', function (e) {
+            e.stopPropagation(); toggleMembers(false);
+          });
+          leaveBtn.addEventListener('click', function (e) { e.stopPropagation(); confirmLeave(); });
+          layer.querySelector('.nw-collab-modal-cancel').addEventListener('click', function (e) {
+            e.stopPropagation(); closeModal();
+          });
+          modalConfirm.addEventListener('click', function (e) { e.stopPropagation(); doLeave(); });
+          modalEl.addEventListener('click', function (e) { if (e.target === modalEl) closeModal(); });
+
+          // 浮层内触摸/按下不冒泡到编辑器画布
           layer.addEventListener('touchstart', function (e) { e.stopPropagation(); }, {passive: true});
           layer.addEventListener('mousedown', function (e) { e.stopPropagation(); }, {passive: true});
+
+          bindDrag();
+          bindResize();
+        }
+
+        /* 标题栏拖动 */
+        function bindDrag() {
+          var bar = layer.querySelector('.nw-smart-stage-bar');
+          var dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+          function pt(e) { return e.touches ? e.touches[0] : (e.changedTouches ? e.changedTouches[0] : e); }
+          function down(e) {
+            if (e.target.tagName === 'BUTTON') return;
+            var p = pt(e); if (!p) return;
+            dragging = true; sx = p.clientX; sy = p.clientY;
+            var r = layer.getBoundingClientRect(); ox = r.left; oy = r.top;
+            if (e.cancelable) e.preventDefault();
+          }
+          function move(e) {
+            if (!dragging) return;
+            var p = pt(e); if (!p) return;
+            if (e.cancelable) e.preventDefault();
+            var nx = ox + p.clientX - sx, ny = oy + p.clientY - sy;
+            var vw = window.innerWidth, vh = window.innerHeight, r = layer.getBoundingClientRect();
+            nx = Math.max(0, Math.min(nx, vw - r.width));
+            ny = Math.max(0, Math.min(ny, vh - r.height));
+            layer.style.left = Math.round(nx) + 'px';
+            layer.style.top = Math.round(ny) + 'px';
+          }
+          function up() { dragging = false; }
+          bar.addEventListener('touchstart', down, {passive: false});
+          bar.addEventListener('mousedown', down);
+          document.addEventListener('touchmove', move, {passive: false});
+          document.addEventListener('mousemove', move);
+          document.addEventListener('touchend', up);
+          document.addEventListener('mouseup', up);
+        }
+
+        /* 右下角缩放 */
+        function bindResize() {
+          var handle = layer.querySelector('.nw-collab-resize');
+          var resizing = false, sx = 0, sy = 0, ow = 0, oh = 0;
+          var MIN_W = 240, MIN_H = 260;
+          function pt(e) { return e.touches ? e.touches[0] : (e.changedTouches ? e.changedTouches[0] : e); }
+          function down(e) {
+            var p = pt(e); if (!p) return;
+            e.stopPropagation();
+            resizing = true; sx = p.clientX; sy = p.clientY;
+            var r = layer.getBoundingClientRect(); ow = r.width; oh = r.height;
+            if (e.cancelable) e.preventDefault();
+          }
+          function move(e) {
+            if (!resizing) return;
+            var p = pt(e); if (!p) return;
+            if (e.cancelable) e.preventDefault();
+            var vw = window.innerWidth, vh = window.innerHeight, r = layer.getBoundingClientRect();
+            var w = Math.max(MIN_W, Math.min(ow + p.clientX - sx, vw - r.left));
+            var h = Math.max(MIN_H, Math.min(oh + p.clientY - sy, vh - r.top));
+            layer.style.width = Math.round(w) + 'px';
+            layer.style.height = Math.round(h) + 'px';
+          }
+          function up() { resizing = false; }
+          handle.addEventListener('touchstart', down, {passive: false});
+          handle.addEventListener('mousedown', down);
+          document.addEventListener('touchmove', move, {passive: false});
+          document.addEventListener('mousemove', move);
+          document.addEventListener('touchend', up);
+          document.addEventListener('mouseup', up);
         }
 
         function place() {
           if (!layer) return;
           var inj = document.querySelector('.injectionDiv');
-          if (!inj) return;
-          var r = inj.getBoundingClientRect();
-          var w = Math.min(340, Math.max(200, r.width - 16));
-          var h = Math.min(420, Math.max(200, r.height - 16));
+          var r = inj ? inj.getBoundingClientRect() : {left: 0, top: 0, width: window.innerWidth, height: window.innerHeight};
+          var w = Math.min(340, Math.max(240, r.width - 16));
+          var h = Math.min(460, Math.max(260, r.height - 16));
           layer.style.width = w + 'px';
           layer.style.height = h + 'px';
           layer.style.left = Math.round(r.left + (r.width - w) / 2) + 'px';
           layer.style.top = Math.round(r.top + (r.height - h) / 2) + 'px';
         }
 
+        /* 会话快照：进入聊天时补齐房间信息/成员/人数 */
+        function snapshot() {
+          if (snapped) return;
+          snapped = true;
+          inv('collabGetSession').then(function (s) {
+            if (!s || !s.role) return;
+            role = s.role;
+            selfName = s.selfName || s.username || '';
+            var hostName = s.hostName || '主机';
+            roomTitle.textContent = hostName + ' 的协作';
+            roomAvatar.textContent = s.hostAvatar || s.selfAvatar || '🏠';
+            roomRole.textContent = role === 'host' ? '管理员' : '协作者';
+            leaveBtn.title = role === 'host' ? '结束协作' : '退出协作';
+            onlineCount = s.onlineCount || 1;
+            setOnline(onlineCount);
+            setRoster(s.members);
+            roomDot.classList.remove('nw-collab-offline');
+          }).catch(function () {});
+        }
+
+        function setOnline(n) {
+          onlineCount = n;
+          roomOnline.textContent = n + ' 人在线';
+        }
+        function setRoster(members) {
+          roster = Array.isArray(members) ? members : [];
+          if (!membersListEl) return;
+          membersListEl.innerHTML = '';
+          roster.forEach(function (m) {
+            var row = document.createElement('div');
+            row.className = 'nw-collab-member';
+            var av = document.createElement('div');
+            av.className = 'nw-collab-member-avatar'; av.textContent = m.avatar || '👤';
+            var nm = document.createElement('div');
+            nm.className = 'nw-collab-member-name'; nm.textContent = m.name || '';
+            var rl = document.createElement('div');
+            rl.className = 'nw-collab-member-role';
+            rl.textContent = m.role === 'host' ? '管理员' : '协作者';
+            row.appendChild(av); row.appendChild(nm); row.appendChild(rl);
+            membersListEl.appendChild(row);
+          });
+          var head = membersEl.querySelector('.nw-collab-members-head span');
+          if (head) head.textContent = '成员 ' + roster.length;
+        }
+        function toggleMembers(force) {
+          var open = typeof force === 'boolean' ? force : !membersEl.classList.contains('nw-collab-members-open');
+          membersEl.classList.toggle('nw-collab-members-open', open);
+          if (open) membersBadge.hidden = true;
+        }
+
+        function fmtTime(ts) {
+          var d = new Date(ts || Date.now());
+          var p = function (n) { return n < 10 ? '0' + n : '' + n; };
+          return p(d.getHours()) + ':' + p(d.getMinutes());
+        }
         function render() {
           if (!msgsEl) return;
           msgsEl.innerHTML = '';
+          lastMsg = null;
           cache.forEach(function (m) {
             var row = document.createElement('div');
             if (m.sys) {
-              row.className = 'nw-collab-sys';
-              row.textContent = m.text;
-            } else {
-              row.className = 'nw-collab-row' + (m.self ? ' nw-collab-self' : '');
-              if (!m.self && m.from) {
-                var f = document.createElement('div');
-                f.className = 'nw-collab-from';
-                f.textContent = (m.avatar || '👤') + ' ' + m.from;
-                row.appendChild(f);
-              }
-              var b = document.createElement('div');
-              b.className = 'nw-collab-bubble';
-              b.textContent = m.text;
-              row.appendChild(b);
+              row.className = 'nw-collab-sys'; row.textContent = m.text;
+              msgsEl.appendChild(row); lastMsg = null; return;
+            }
+            var ts = m.ts || Date.now();
+            var grouped = lastMsg && lastMsg.self === m.self && lastMsg.from === m.from && (ts - lastMsg.ts) < GROUP_MS;
+            row.className = 'nw-collab-row' + (m.self ? ' nw-collab-self' : '') + (grouped ? ' nw-collab-grouped' : '');
+            if (!m.self && !grouped && m.from) {
+              var f = document.createElement('div');
+              f.className = 'nw-collab-from';
+              f.innerHTML = '';
+              var av = document.createElement('b'); av.textContent = m.avatar || '👤';
+              f.appendChild(av);
+              f.appendChild(document.createTextNode(m.from));
+              row.appendChild(f);
+            }
+            var b = document.createElement('div');
+            b.className = 'nw-collab-bubble'; b.textContent = m.text;
+            row.appendChild(b);
+            var t = document.createElement('div');
+            t.className = 'nw-collab-time'; t.textContent = fmtTime(ts);
+            row.appendChild(t);
+            if (grouped && lastMsg.timeEl && lastMsg.timeEl.parentNode) {
+              lastMsg.timeEl.parentNode.removeChild(lastMsg.timeEl);
             }
             msgsEl.appendChild(row);
+            lastMsg = {self: m.self, from: m.from, ts: ts, timeEl: t};
           });
           msgsEl.scrollTop = msgsEl.scrollHeight;
         }
-
         function append(m) {
           cache.push(m);
-          if (cache.length > 200) cache.shift();
+          if (cache.length > 300) cache.shift();
+          if (!m.self && !m.sys && !membersEl.classList.contains('nw-collab-members-open')) {
+            membersBadge.hidden = false;
+            membersBadge.textContent = '1';
+          }
           if (layer && layer.classList.contains('nw-collab-pop-show')) render();
         }
 
-        function send() {
+        function refreshComposer() {
           if (!inputEl) return;
+          var len = inputEl.value.length;
+          sendBtn.disabled = inputEl.value.trim().length === 0;
+          countEl.classList.toggle('nw-collab-count-show', len >= 400);
+          countEl.textContent = len + '/500';
+        }
+        function doSend() {
           var text = inputEl.value.trim();
           if (!text) return;
           inv('collabChat', {text: text});
           inputEl.value = '';
+          refreshComposer();
           inputEl.focus();
         }
 
+        function confirmLeave() {
+          var isHost = role === 'host';
+          modalTitle.textContent = isHost ? '结束协作' : '退出协作';
+          modalText.textContent = isHost
+            ? '结束后房间会关闭，所有协作者都将断开连接。'
+            : '退出后将不再接收房间里的项目更新。';
+          modalConfirm.textContent = isHost ? '结束协作' : '退出';
+          modalEl.classList.add('nw-collab-modal-show');
+        }
+        function closeModal() { modalEl.classList.remove('nw-collab-modal-show'); }
+        function doLeave() {
+          closeModal();
+          leaveBtn.disabled = true;
+          inv('collabEnd').then(function () { hide(); });
+        }
+
         function open() {
-          build(); place();
+          var first = !layer;
+          build();
+          if (first) place(); // 仅首次打开定位；之后保留用户拖动/缩放的位置尺寸
           layer.classList.add('nw-collab-pop-show');
+          snapshot();
           render();
           setTimeout(function () { try { inputEl.focus(); } catch (e) {} }, 40);
         }
@@ -2476,17 +2823,58 @@
 
         window.__nwCollabChat = {open: open, hide: hide};
 
+        /* 事件：Java collabUIEvent 投递到 editor（module=editor, collab-*） */
         on('editor', 'collab-chat-message', function (d) {
           if (!d) return;
           if (d.isSystem || d.type === 'system') {
             append({sys: true, text: d.text || ''});
           } else {
-            append({self: !!d.isSelf, from: d.from || '', text: d.text || '', avatar: d.avatar});
+            append({self: !!d.isSelf, from: d.from || '', text: d.text || '', avatar: d.avatar, ts: d.timestamp});
           }
         });
-        on('editor', 'collab-collaboration-ended', function () { cache = []; hide(); });
+        // 成员加入/离开：补齐在线人数与列表
+        function onMemberChange(d) {
+          if (!d) return;
+          if (typeof d.onlineCount === 'number') setOnline(d.onlineCount);
+          if (Array.isArray(d.members)) setRoster(d.members);
+        }
+        on('editor', 'collab-client-join', function (d) {
+          onMemberChange(d);
+          append({sys: true, text: (d && d.username || '成员') + ' 加入了协作'});
+        });
+        on('editor', 'collab-client-leave', function (d) {
+          onMemberChange(d);
+          append({sys: true, text: (d && d.username || '成员') + ' 离开了协作'});
+        });
+        on('editor', 'collab-member-joined', function (d) {
+          onMemberChange(d);
+          append({sys: true, text: (d && d.username || '成员') + ' 加入了协作'});
+        });
+        on('editor', 'collab-member-left', function (d) {
+          onMemberChange(d);
+          append({sys: true, text: (d && d.username || '成员') + ' 离开了协作'});
+        });
+        on('editor', 'collab-permission-denied', function (d) {
+          append({sys: true, text: (d && d.message) || '项目更新被主机拒绝'});
+        });
+        on('editor', 'collab-collaboration-ended', function (d) {
+          var reasons = {'host-ended': '主机已结束本次协作', 'connection-lost': '与主机的连接已断开'};
+          var reason = reasons[d && d.reason] || '协作已结束';
+          roomDot.classList.add('nw-collab-offline');
+          append({sys: true, text: reason});
+          toggleMembers(false);
+          closeModal();
+          if (inputEl) { inputEl.disabled = true; sendBtn.disabled = true; }
+          role = null;
+        });
+        // 视口变化时只把浮层夹回可见范围，不重置用户自定义的大小/位置
         window.addEventListener('resize', function () {
-          if (layer && layer.classList.contains('nw-collab-pop-show')) place();
+          if (!layer || !layer.classList.contains('nw-collab-pop-show')) return;
+          var r = layer.getBoundingClientRect();
+          var nx = Math.min(Math.max(0, r.left), window.innerWidth - r.width);
+          var ny = Math.min(Math.max(0, r.top), window.innerHeight - r.height);
+          layer.style.left = Math.round(nx) + 'px';
+          layer.style.top = Math.round(ny) + 'px';
         });
       })();
 
