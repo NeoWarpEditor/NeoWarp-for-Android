@@ -213,6 +213,68 @@
         color: var(--text-tertiary);
         font-size: 13px;
       }
+      /* 搜索命中的详细配置项结果（MIUI 风格分组列表） */
+      .search-results {
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        padding: 0 4px;
+        overflow-y: auto;
+        min-height: 0;
+        flex: 1;
+      }
+      .search-results[hidden] { display: none; }
+      .search-group-label {
+        padding: 12px 12px 4px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: .4px;
+        color: var(--text-tertiary);
+      }
+      .search-result {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        min-height: 46px;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--text);
+        text-align: left;
+        cursor: pointer;
+        font: inherit;
+        transition: background 0.14s var(--ease);
+      }
+      .search-result:hover { background: var(--hover-bg); }
+      .search-result:active { background: var(--active-bg); }
+      .search-result .row-icon { width: 30px; height: 30px; flex-shrink: 0; }
+      .search-result .row-icon svg { width: 16px; height: 16px; }
+      .search-result-info { flex: 1; min-width: 0; }
+      .search-result-title {
+        font-size: 13px;
+        font-weight: 500;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .search-result-path {
+        margin-top: 2px;
+        font-size: 11px;
+        color: var(--text-tertiary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .search-result-path em { font-style: normal; color: var(--accent); }
+      .search-hit {
+        animation: search-hit-flash 1.6s var(--ease);
+      }
+      @keyframes search-hit-flash {
+        0%, 55% { background: var(--tint-soft, var(--hover-bg)); }
+        100% { background: transparent; }
+      }
 
       .nav {
         display: flex;
@@ -1920,6 +1982,7 @@
           <button type="button" class="settings-search-clear" id="settings-search-clear" aria-label="清除" hidden>×</button>
         </div>
         <div class="settings-search-empty" id="settings-search-empty" hidden>未找到相关设置项</div>
+        <div class="search-results" id="search-results" hidden></div>
 
         <nav class="nav">
           <button class="nav-item selected" data-page="updates">
@@ -2574,39 +2637,144 @@
         (strings['desktop-settings.title'] || '').replace(/桌面\s*/, '') || '设置';
       document.querySelector('.sidebar-footer').textContent = `NeoWarp ${version}`;
 
-      // ===== 设置项搜索过滤（MIUI 风格）=====
+      // ===== 设置项搜索（MIUI 风格：目录分类 + 二级页详细配置项）=====
       (function () {
         const input = document.getElementById('settings-search-input');
         const clearBtn = document.getElementById('settings-search-clear');
         const emptyTip = document.getElementById('settings-search-empty');
+        const resultsBox = document.getElementById('search-results');
         if (!input) return;
         const allItems = Array.from(document.querySelectorAll('.nav-item'));
         const allNavs = Array.from(document.querySelectorAll('.nav'));
-        function applyFilter() {
+
+        // 搜索时，二级页的详细设置项结果展示区要盖住目录列表。
+        // sidebar 是可滚动 flex 列：有结果时隐藏所有 nav，只显示 resultsBox。
+        function applyFilter () {
           const q = input.value.trim().toLocaleLowerCase();
           clearBtn.hidden = q.length === 0;
-          let visible = 0;
+
+          if (!q) {
+            // 空关键词：恢复目录列表，清空结果
+            resultsBox.hidden = true;
+            resultsBox.innerHTML = '';
+            emptyTip.hidden = true;
+            allItems.forEach((item) => { item.style.display = ''; });
+            allNavs.forEach((nav) => { nav.style.display = ''; });
+            return;
+          }
+
+          // 1) 目录分类命中（保持原过滤逻辑，仅在没有详细明细结果时展示）
+          let dirHits = 0;
           allItems.forEach((item) => {
             const label = (item.querySelector('.nav-label') || {}).textContent || '';
             const page = item.dataset.page || '';
-            const hit = !q || label.toLocaleLowerCase().indexOf(q) >= 0 || page.indexOf(q) >= 0;
+            const hit = label.toLocaleLowerCase().indexOf(q) >= 0 || page.indexOf(q) >= 0;
             item.style.display = hit ? '' : 'none';
-            if (hit) visible++;
+            if (hit) dirHits++;
           });
-          // 整组都隐藏时，把该组 nav 也隐藏；否则显示
-          allNavs.forEach((nav) => {
-            const anyVisible = Array.from(nav.querySelectorAll('.nav-item'))
-              .some((it) => it.style.display !== 'none');
-            nav.style.display = anyVisible ? '' : 'none';
+
+          // 2) 二级页详细配置项命中：实时读取文案（label/desc 由后续脚本填充）
+          const detailHits = [];
+          document.querySelectorAll('.page').forEach((page) => {
+            const pageId = page.dataset.page;
+            const navItem = allItems.find((it) => it.dataset.page === pageId);
+            const groupLabel = navItem
+              ? ((navItem.querySelector('.nav-label') || {}).textContent || pageId)
+              : pageId;
+            page.querySelectorAll('.setting-row').forEach((row) => {
+              if (row.closest('[hidden]')) return;
+              const label = ((row.querySelector('.setting-label') || {}).textContent || '').trim();
+              const desc = ((row.querySelector('.setting-desc') || {}).textContent || '').trim();
+              if (!label && !desc) return;
+              if (label.toLocaleLowerCase().indexOf(q) >= 0 || desc.toLocaleLowerCase().indexOf(q) >= 0) {
+                detailHits.push({ pageId, groupLabel, label: label || desc, desc, row });
+              }
+            });
           });
-          emptyTip.hidden = visible > 0;
+
+          // 有详细配置项命中：优先展示明细结果（覆盖目录）；否则展示过滤后的目录
+          if (detailHits.length > 0) {
+            resultsBox.innerHTML = '';
+            let lastGroup = null;
+            detailHits.forEach((hit) => {
+              if (hit.groupLabel !== lastGroup) {
+                const g = document.createElement('div');
+                g.className = 'search-group-label';
+                g.textContent = hit.groupLabel;
+                resultsBox.appendChild(g);
+                lastGroup = hit.groupLabel;
+              }
+              const btn = document.createElement('button');
+              btn.className = 'search-result';
+              btn.type = 'button';
+              // 复用目标分类的图标，保持视觉一致
+              const navItem = allItems.find((it) => it.dataset.page === hit.pageId);
+              const icon = navItem && navItem.querySelector('.row-icon, .nav-icon');
+              if (icon) {
+                const clone = icon.cloneNode(true);
+                clone.classList.remove('nav-icon');
+                clone.classList.add('row-icon');
+                btn.appendChild(clone);
+              }
+              const info = document.createElement('div');
+              info.className = 'search-result-info';
+              const title = document.createElement('div');
+              title.className = 'search-result-title';
+              title.textContent = hit.label;
+              const path = document.createElement('div');
+              path.className = 'search-result-path';
+              const em = document.createElement('em');
+              em.textContent = hit.label;
+              path.appendChild(em);
+              path.appendChild(document.createTextNode(' › ' + hit.groupLabel));
+              info.appendChild(title);
+              info.appendChild(path);
+              btn.appendChild(info);
+              btn.addEventListener('click', () => {
+                // 先收起搜索态，进入对应二级页，再滚动定位并高亮命中项
+                clearSearch(false);
+                const target = allItems.find((it) => it.dataset.page === hit.pageId);
+                if (target && typeof enterDetail === 'function') enterDetail(target, false);
+                setTimeout(() => {
+                  hit.row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                  hit.row.classList.remove('search-hit');
+                  void hit.row.offsetWidth; // 重置动画
+                  hit.row.classList.add('search-hit');
+                  setTimeout(() => hit.row.classList.remove('search-hit'), 1700);
+                }, 120);
+              });
+              resultsBox.appendChild(btn);
+            });
+            allNavs.forEach((nav) => { nav.style.display = 'none'; });
+            resultsBox.hidden = false;
+            emptyTip.hidden = true;
+          } else {
+            resultsBox.hidden = true;
+            resultsBox.innerHTML = '';
+            let anyVisible = false;
+            allNavs.forEach((nav) => {
+              const show = Array.from(nav.querySelectorAll('.nav-item'))
+                .some((it) => it.style.display !== 'none');
+              nav.style.display = show ? '' : 'none';
+              if (show) anyVisible = true;
+            });
+            emptyTip.hidden = anyVisible;
+          }
+        }
+        function clearSearch (focus) {
+          input.value = '';
+          clearBtn.hidden = true;
+          resultsBox.hidden = true;
+          resultsBox.innerHTML = '';
+          emptyTip.hidden = true;
+          allItems.forEach((item) => { item.style.display = ''; });
+          allNavs.forEach((nav) => { nav.style.display = ''; });
+          if (focus) input.focus();
         }
         input.addEventListener('input', applyFilter);
-        clearBtn.addEventListener('click', () => {
-          input.value = '';
-          applyFilter();
-          input.focus();
-        });
+        clearBtn.addEventListener('click', () => clearSearch(true));
+        // 供进入详情时调用：清理搜索态，避免二级页被搜索结果遮挡
+        window.__nwSettingsClearSearch = () => clearSearch(false);
       })();
 
       // ===== Section switching（单页设置：列表 → 二级页 → 返回）=====

@@ -254,6 +254,9 @@ public class BridgeHub {
             case "extension-editor":
             case "ai-assistant":
             case "solo":
+            // 设置窗口是可导航的多页结构：手势返回应先在 WebView 历史里回退
+            // （二级页 → 目录页），到目录页无历史时才关窗，故不按弹窗型处理。
+            case "desktop-settings":
                 return false;
             default:
                 return true;
