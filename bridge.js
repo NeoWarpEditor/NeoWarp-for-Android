@@ -3099,9 +3099,12 @@
               promise = inv(d.method, d.args);
             }
             Promise.resolve(promise).then(function (result) {
-              try { e.source.postMessage({__nwEmbedCb: 1, id: d.id, json: result === undefined ? null : result}, '*'); } catch (err) {}
+              // 必须 stringify：inv() 的 result 已是解析后的 JS 值（如 'zh'/'dark' 字符串），
+              // 直接把字符串塞进 json 会让 iframe 侧 parseEvtPayload 再 JSON.parse('zh') 抛错→null，
+              // 导致 AI 变英文、主题恒为 light。统一 stringify 后标量/对象都能正确还原。
+              try { e.source.postMessage({__nwEmbedCb: 1, id: d.id, json: JSON.stringify(result === undefined ? null : result)}, '*'); } catch (err) {}
             }).catch(function (err) {
-              try { e.source.postMessage({__nwEmbedCb: 1, id: d.id, json: {__nwError: true, message: String(err && err.message || err)}}, '*'); } catch (err2) {}
+              try { e.source.postMessage({__nwEmbedCb: 1, id: d.id, json: JSON.stringify({__nwError: true, message: String(err && err.message || err)})}, '*'); } catch (err2) {}
             });
           } else if (d.__nwEmbed === 'hub') {
             try { window.__nw.hubRespond(d.requestId, d.data); } catch (err) {}
@@ -3117,9 +3120,30 @@
           if (module === 'editor' && typeof event === 'string' && event.indexOf('collab-') === 0) {
             fm = 'collab'; fe = event.slice(7);
           }
+          // 主题/语言：Java 把这些变更推给编辑器窗口（module='editor'），独立窗口时
+          // 各页面靠自己的 onThemeChanged/onLocaleChanged 收；iframe 没有独立窗口，
+          // 这里按浮窗 uiModule 映射并转发，否则浮窗永远停在浅色/英文。
+          var isTheme = module === 'editor' && (event === 'theme-changed' || event === 'global-ui-theme-changed');
+          var isLocale = module === 'editor' && event === 'locale-changed';
           for (var i = 0; i < order.length; i++) {
             var r = rows[order[i]];
             if (!r || !r.layer.classList.contains('nw-embed-pop-show')) continue;
+            if (isTheme || isLocale) {
+              var um = r.opts.uiModule;
+              if (!um) continue;
+              if (isTheme) {
+                // json 可能是裸主题字符串 '"dark"' 或 {theme:'dark'}，统一成 {theme} 对象
+                var tv = parseEvtPayload(json);
+                var theme = typeof tv === 'string' ? tv : (tv && tv.theme);
+                // bootstrapTheme/broadcastTheme 有时用裸字符串注入，parseEvtPayload 会返回 null，
+                // 这里直接从原始值兜底提取
+                if (!theme && typeof json === 'string') theme = json.replace(/^"+|"+$/g, '');
+                try { r.frame.contentWindow.postMessage({__nwEmbedEvt: 1, module: um, event: 'theme-changed', json: {theme: theme}}, '*'); } catch (e3) {}
+              } else {
+                try { r.frame.contentWindow.postMessage({__nwEmbedEvt: 1, module: um, event: 'locale-changed', json: json}, '*'); } catch (e4) {}
+              }
+              continue;
+            }
             var sub = r.opts.eventModule;
             if (!sub) continue;
             if (fm === 'collab' && sub !== 'collab') continue;
@@ -4471,19 +4495,19 @@
     getTopBarDeviceStats: function () { return sync('getTopBarDeviceStats'); },
     getNeowarpExpands: function () { return inv('getNeowarpExpands'); },
     openAI: function () {
-      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'ai', title: 'NeoWarp AI', url: '/ai-assistant/ai-assistant.html', width: 460, height: 620, eventModule: 'ai'});
+      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'ai', title: 'NeoWarp AI', url: '/ai-assistant/ai-assistant.html', width: 460, height: 620, eventModule: 'ai', uiModule: 'ai'});
       return inv('openWindow', { type: 'ai-assistant' });
     },
     openTodoList: function () {
-      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'todo', title: '待办清单', url: '/todo-list/todo-list.html', width: 440, height: 600});
+      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'todo', title: '待办清单', url: '/todo-list/todo-list.html', width: 440, height: 600, uiModule: 'todo-list'});
       return inv('openWindow', { type: 'todo-list' });
     },
     openProjectAnalysis: function () {
-      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'analysis', title: '项目分析', url: '/project-analysis/project-analysis.html', width: 460, height: 620});
+      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'analysis', title: '项目分析', url: '/project-analysis/project-analysis.html', width: 460, height: 620, uiModule: 'project-analysis'});
       return inv('openWindow', { type: 'project-analysis' });
     },
     openTaskManager: function () {
-      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'taskmgr', title: '任务管理', url: '/task-manager/task-manager.html', width: 460, height: 620});
+      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'taskmgr', title: '任务管理', url: '/task-manager/task-manager.html', width: 460, height: 620, uiModule: 'task-manager'});
       return inv('openWindow', { type: 'task-manager' });
     },
     openMobilePreview: function () { return inv('openWindow', { type: 'mobile-preview' }); },
@@ -4598,11 +4622,11 @@
        加载进 VM，并启动舞台画面流。上游由 Electron 主进程完成，GUI bundle
        不认识这个事件，只能由 bridge 自理。 */
     openCollaborationHost: function () {
-      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'collab', title: '发起协作', url: '/collaboration/collaboration.html', width: 460, height: 620, mode: 'host', eventModule: 'collab'});
+      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'collab', title: '发起协作', url: '/collaboration/collaboration.html', width: 460, height: 620, mode: 'host', eventModule: 'collab', uiModule: 'collaboration'});
       return inv('openWindow', { type: 'collaboration', payload: { mode: 'host' } });
     },
     openCollaborationJoin: function () {
-      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'collab', title: '加入协作', url: '/collaboration/collaboration.html', width: 460, height: 620, mode: 'join', eventModule: 'collab'});
+      if (window.__nwEmbedPop) return window.__nwEmbedPop.open({key: 'collab', title: '加入协作', url: '/collaboration/collaboration.html', width: 460, height: 620, mode: 'join', eventModule: 'collab', uiModule: 'collaboration'});
       return inv('openWindow', { type: 'collaboration', payload: { mode: 'join' } });
     },
     endCollaboration: function () { return inv('collabEnd'); },
