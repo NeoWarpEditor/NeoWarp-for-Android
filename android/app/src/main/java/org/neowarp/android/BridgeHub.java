@@ -282,6 +282,7 @@ public class BridgeHub {
             case "security-prompt": return "/security-prompt/security-prompt.html";
             case "update": return "/update/update.html";
             case "extension-editor": return "/extension-editor/extension-editor.html";
+            case "blocks-preview": return "/extension-editor/blocks-preview.html?nwwin=blocks-preview";
             case "detached-stage": return "/detached-stage/index.html";
             case "solo-stage": return "/solo-stage/index.html";
             case "migrate": return "/migrate/migrate.html";
@@ -367,6 +368,8 @@ public class BridgeHub {
                 }
                 case "getShowSourceCodeButton": return jstr(settings().getBoolean("showSourceCodeButton", true));
                 case "getContextMenuGlass": return jstr(settings().getBoolean("contextMenuGlass", false));
+                // 智能显示舞台（竖屏下编辑 x/y/大小/方向时浮层预览舞台），默认开启
+                case "getSmartStage": return jstr(settings().getBoolean("smartStage", true));
                 case "getEditorLayout": {
                     String v = settings().getString("editorLayout", "");
                     return jstr(v == null || v.isEmpty() ? "horizontal" : v);
@@ -504,6 +507,20 @@ public class BridgeHub {
                     BridgeHub.get(caller).startSoloFramePump();
                 }
                 WindowActivity.show(caller, type, payload == null ? null : payload.toString());
+                // AI 助手「在应用设置中管理模型」：payload.section='ai' 时，
+                // 设置页加载后推 ds-navigate-to 事件直达对应分区（Android onNavigateTo shim）
+                if ("desktop-settings".equals(type) && payload != null && payload.optString("section").length() > 0) {
+                    final String section = payload.optString("section");
+                    main.postDelayed(() -> {
+                        NWActivity ds = findFirstByType("desktop-settings");
+                        if (ds != null) {
+                            try {
+                                ds.evaluateJs("__nw.evt('desktop-settings','navigate-to'," +
+                                    jq(new JSONObject().put("section", section)) + ")");
+                            } catch (Exception ignored) {}
+                        }
+                    }, 700);
+                }
                 // 带 success 标志：页面侧（SOLO 打开舞台窗口等）按 res.success
                 // 判断成败，空 {} 会让它误报「工程尚未加载完成」
                 reply(cbId, "{\"success\":true}");
@@ -647,12 +664,13 @@ public class BridgeHub {
                 // 页面回调按标量消费，此处直接推 value，不包对象
                 if ("toolbarHeight".equals(key) || "showSourceCodeButton".equals(key)
                         || "contextMenuGlass".equals(key) || "compactWindowStyle".equals(key)
-                        || "editorLayout".equals(key)) {
+                        || "editorLayout".equals(key) || "smartStage".equals(key)) {
                     notifyEditorEvent(key.replace("showSourceCodeButton", "show-source-code-button")
                             .replace("contextMenuGlass", "context-menu-glass")
                             .replace("compactWindowStyle", "compact-window-style")
                             .replace("editorLayout", "editor-layout")
-                            .replace("toolbarHeight", "toolbar-height") + "-changed", value);
+                            .replace("toolbarHeight", "toolbar-height")
+                            .replace("smartStage", "smart-stage") + "-changed", value);
                 } else if ("topBarDeviceStats".equals(key)) {
                     notifyEditorEvent("top-bar-device-stats-changed", false);
                 }
@@ -1210,15 +1228,42 @@ public class BridgeHub {
             }
             case "extPopoutGetCode": case "extPopoutInsertCode": case "extPopoutReplaceCode": {
                 NWActivity ee = findFirstByType("extension-editor");
-                String ev = "extPopoutGetCode".equals(method) ? "popout-get-code" : ("popout-insert-code");
-                if (ee != null) ee.evaluateJs("__nw.evt('ext','editor-request'," + jq(new JSONObject().put("type", ev).put("requestId", rid(cbId)).put("code", args.optString("code"))) + ")");
-                else reply(cbId, jstr(null));
+                if (ee == null) { reply(cbId, jstr(null)); return; }
+                String ev = "extPopoutGetCode".equals(method) ? "popout-get-code" :
+                    ("extPopoutReplaceCode".equals(method) ? "popout-replace-code" : "popout-insert-code");
+                String reqId = rid(cbId);
+                // 登记 hub 请求：editor-request 的结果经 hubRespond 回投到本窗口 cbId
+                PendingHub ph = new PendingHub();
+                ph.fromType = winType;
+                ph.deadline = System.currentTimeMillis() + 15000;
+                pendingHubReqs.put(reqId, ph);
+                hubCbIds.put(reqId, cbId);
+                ee.evaluateJs("__nw.evt('ext','editor-request'," + jq(new JSONObject().put("type", ev).put("requestId", reqId).put("code", args.optString("code"))) + ")");
+                main.postDelayed(() -> {
+                    if (pendingHubReqs.remove(reqId) != null) {
+                        hubCbIds.remove(reqId);
+                        reply(cbId, jstr(null));
+                    }
+                }, 15000);
                 return;
             }
             case "extReportPopoutState": case "extDockBack": {
                 NWActivity ee = findFirstByType("extension-editor");
                 if (ee != null) ee.evaluateJs("__nw.evt('ext','ai-popout-closed'," + jq(args.opt("state")) + ")");
                 caller.finish();
+                reply(cbId, ok());
+                return;
+            }
+            case "extBlocksPreviewClose": {
+                // 积木预览弹窗关闭：通知扩展编辑器把停靠面板恢复 active 态，然后关窗
+                NWActivity ee = findFirstByType("extension-editor");
+                if (ee != null) ee.evaluateJs("__nw.evt('ext','blocks-popout-closed',null)");
+                caller.finish();
+                reply(cbId, ok());
+                return;
+            }
+            case "extBlocksPreviewOpened": {
+                // 预留：弹窗加载完成后可推送 init（当前 locale 由前端取 WebView 语言）
                 reply(cbId, ok());
                 return;
             }
@@ -2561,6 +2606,7 @@ public class BridgeHub {
             s.put("contextMenuGlass", settings().getBoolean("contextMenuGlass", false));
             s.put("showSourceCodeButton", settings().getBoolean("showSourceCodeButton", true));
             s.put("editorLayout", settings().getString("editorLayout", "horizontal"));
+            s.put("smartStage", settings().getBoolean("smartStage", true));
             s.put("fileAssociationsAvailable", false); // 文件关联仅 Windows 支持
             s.put("fileAssociations", new JSONObject());
             o.put("settings", s);

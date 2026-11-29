@@ -33,6 +33,7 @@ public class WindowActivity extends NWActivity {
             case "task-manager":
             case "project-analysis":
             case "todo-list":
+            case "blocks-preview":
                 return true;
             default:
                 return false;

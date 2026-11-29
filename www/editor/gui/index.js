@@ -136277,7 +136277,7 @@ MenuItemLink.propTypes = {
 class MenuBar extends react__WEBPACK_IMPORTED_MODULE_7___default.a.Component {
   constructor(props) {
     super(props);
-    lodash_bindall__WEBPACK_IMPORTED_MODULE_5___default()(this, ['handleClickSeeInside', 'handleOpenTaskManager', 'handleClickNew', 'handleClickNewWindow', 'handleClickRemix', 'handleClickSave', 'handleClickSaveAsCopy', 'handleClickPackager', 'handleClickEncryptedSave', 'handleClickDesktopSettings', 'handleClickRestorePoints', 'handleClickSeeCommunity', 'handleClickShare', 'handleSetMode', 'handleKeyPress', 'handleRestoreOption', 'getSaveToComputerHandler', 'restoreOptionMessage', 'handleOpenMoreMenu', 'handleMobilePreview', 'handleCloseMoreMenu', 'handleProjectAnalysis', 'handleTodoList', 'handleDetachStage', 'handleOpenCollabMenu', 'handleCloseCollabMenu', 'handleOpenCollabSubMenu', 'handleCloseCollabSubMenu', 'handleCollaborationHost', 'handleCollaborationJoin', 'handleCollaborationChat', 'handleEndOrLeaveCollaboration']);
+    lodash_bindall__WEBPACK_IMPORTED_MODULE_5___default()(this, ['handleClickSeeInside', 'handleOpenTaskManager', 'handleClickNew', 'handleClickNewWindow', 'handleClickRemix', 'handleClickSave', 'handleClickSaveAsCopy', 'handleClickPackager', 'handleClickEncryptedSave', 'handleClickDesktopSettings', 'handleClickRestorePoints', 'handleClickSeeCommunity', 'handleClickShare', 'handleSetMode', 'handleKeyPress', 'handleRestoreOption', 'getSaveToComputerHandler', 'restoreOptionMessage', 'handleOpenMoreMenu', 'handleCloseMoreMenu', 'handleProjectAnalysis', 'handleTodoList', 'handleOpenCollabMenu', 'handleCloseCollabMenu', 'handleOpenCollabSubMenu', 'handleCloseCollabSubMenu', 'handleCollaborationHost', 'handleCollaborationJoin', 'handleCollaborationChat', 'handleEndOrLeaveCollaboration']);
     this.state = {
       cpuUsage: '0%',
       ramUsage: '0MB',
@@ -136498,18 +136498,6 @@ class MenuBar extends react__WEBPACK_IMPORTED_MODULE_7___default.a.Component {
     this.handleCloseMoreMenu();
     if (this.props.onClickTodoList) {
       this.props.onClickTodoList();
-    }
-  }
-  handleDetachStage() {
-    this.handleCloseMoreMenu();
-    if (this.props.onClickDetachStage) {
-      this.props.onClickDetachStage();
-    }
-  }
-  handleMobilePreview() {
-    this.handleCloseMoreMenu();
-    if (this.props.onClickMobilePreview) {
-      this.props.onClickMobilePreview();
     }
   }
   handleOpenCollabMenu() {
@@ -137042,11 +137030,7 @@ class MenuBar extends react__WEBPACK_IMPORTED_MODULE_7___default.a.Component {
       onClick: this.handleProjectAnalysis
     }, "\u9879\u76EE\u5206\u6790"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(_menu_menu_jsx__WEBPACK_IMPORTED_MODULE_19__["MenuItem"], {
       onClick: this.handleTodoList
-    }, "\u5F85\u529E\u6E05\u5355"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(_menu_menu_jsx__WEBPACK_IMPORTED_MODULE_19__["MenuItem"], {
-      onClick: this.handleDetachStage
-    }, "\u5206\u79BB\u821E\u53F0"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(_menu_menu_jsx__WEBPACK_IMPORTED_MODULE_19__["MenuItem"], {
-      onClick: this.handleMobilePreview
-    }, "\u624B\u673A\u9884\u89C8"), this.props.collaborationState && this.props.collaborationState.isCollaborating ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(_menu_menu_jsx__WEBPACK_IMPORTED_MODULE_19__["MenuItem"], {
+    }, "\u5F85\u529E\u6E05\u5355"), this.props.collaborationState && this.props.collaborationState.isCollaborating ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(_menu_menu_jsx__WEBPACK_IMPORTED_MODULE_19__["MenuItem"], {
       onClick: this.handleEndOrLeaveCollaboration
     }, this.props.collaborationState.role === 'host' ? '结束协作' : '退出协作') : /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_7___default.a.Fragment, null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(_menu_menu_jsx__WEBPACK_IMPORTED_MODULE_19__["MenuItem"], {
       onClick: this.handleCollaborationHost

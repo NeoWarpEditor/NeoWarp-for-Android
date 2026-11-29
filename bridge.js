@@ -27,6 +27,8 @@
   var WIN_TYPE = (function () {
     // solo 助手窗口：/ai-assistant/ai-assistant.html?nwwin=solo（Electron 独立窗口入口）
     if (/[?&]nwwin=solo(&|$)/.test(location.search)) return 'solo';
+    // 积木预览弹窗：/extension-editor/blocks-preview.html?nwwin=blocks-preview
+    if (/[?&]nwwin=blocks-preview(&|$)/.test(location.search)) return 'blocks-preview';
     var p = location.pathname;
     if (p.indexOf('/editor/') === 0) return 'editor';
     var m = p.match(/^\/([a-z-]+)\//);
@@ -619,7 +621,7 @@
 
       /* ---------------- 竖屏 CSS ---------------- */
       var css = [
-        P0 + '{--nw-tab-h:40px;--nw-target-h:132px;--nw-menu-h:46px;--nw-zoom-y:400px;'
+        P0 + '{--nw-tab-h:40px;--nw-target-h:132px;--nw-menu-h:44px;--nw-zoom-y:400px;'
           + '--nw-top-right:172px}',
         /* (1) 去掉桌面端 1024×640 最小尺寸——这是竖屏页面被整体缩放的根因 */
         P0 + ', ' + P0 + ' body{width:100% !important;height:100% !important;'
@@ -670,7 +672,7 @@
            均分行整体推偏；改为脱离流贴右 */
         P + '[class*="menu-bar_menu-bar_"] > [class*="menu-bar_menu-bar-item_"]{'
           + 'position:absolute !important;right:2px !important;top:1px !important;'
-          + 'z-index:2 !important;max-height:44px !important}',
+          + 'z-index:2 !important;max-height:36px !important}',
         /* 按钮触控目标 26×34：图标 22px + padding 2px×2 */
         P + '[class*="menu-bar_menu-bar-item_"], ' + P + '[class*="menu-bar_menu-bar-button_"]{'
           + 'min-width:26px;min-height:34px;max-height:40px !important;margin:0 !important;padding:2px !important}',
@@ -1248,7 +1250,10 @@
           + P + '[class*="gui_tab-panel_"], ' + P + '[class*="gui_stage-and-target-wrapper_"], '
           + P + '[class*="gui_target-wrapper_"], ' + P + '[class*="target-pane_target-pane_"], '
           + P + '[class*="gui_blocks-wrapper_"], ' + P + '[class*="blocks_blocks_"], '
-          + P + '[class*="injectionDiv"], ' + P + '.blocklySvg, ' + P + 'body{'
+          + P + '[class*="injectionDiv"], ' + P + '.blocklySvg, '
+          /* 注释气泡的 foreignObject 内也是一个 <body>（.scratchCommentBody），
+             必须排除：否则被强制成 nw-bg 深色盖住淡黄底，注释变纯黑看不见 */
+          + P + 'body:not(.scratchCommentBody){'
           + 'background:var(--nw-bg) !important}',
 
         /* ---- 顶部 Tab 条：胶囊分段控件（图三）----
@@ -1432,6 +1437,38 @@
         P + '[class*="backpack_more_"]{background:var(--nw-card2) !important;'
           + 'color:var(--nw-text) !important;border-radius:12px !important}',
 
+        /* ---- 智能显示舞台：覆盖代码区的实时舞台预览浮层 ----
+           fixed 定位由 JS 按 injectionDiv 矩形写入；平时 display:none，
+           点 x/y/大小/方向 输入框时加 .nw-smart-stage-show 显示。 */
+        /* z-index 必须高于分类栏(80)/扩展按钮(60)/属性栏，低于添加菜单(140)、
+           下拉(150)——否则这些元素会错误地浮在舞台预览上面。 */
+        P + '.nw-smart-stage{display:none !important;position:fixed !important;'
+          + 'z-index:100 !important;flex-direction:column !important;'
+          + 'border-radius:16px !important;overflow:hidden !important;'
+          + 'background:var(--nw-card) !important;'
+          + 'box-shadow:0 8px 30px rgba(0,0,0,.5) !important;'
+          + 'border:1px solid var(--nw-line) !important}',
+        P + '.nw-smart-stage.nw-smart-stage-show{display:flex !important}',
+        P + '.nw-smart-stage-bar{flex:0 0 auto !important;display:flex !important;'
+          + 'align-items:center !important;justify-content:space-between !important;'
+          + 'height:34px !important;padding:0 10px !important;box-sizing:border-box !important;'
+          + 'background:var(--nw-card2) !important}',
+        P + '.nw-smart-stage-bar span{color:var(--nw-dim) !important;'
+          + 'font-size:12px !important;font-weight:600 !important}',
+        P + '.nw-smart-stage-close{position:static !important;'
+          + 'border:0 !important;outline:0 !important;'
+          + 'background:var(--nw-pill) !important;color:var(--nw-text) !important;'
+          + 'font-size:11px !important;font-weight:600 !important;'
+          + 'height:24px !important;padding:0 10px !important;'
+          + 'border-radius:12px !important;cursor:pointer !important;'
+          + 'white-space:nowrap !important}',
+        P + '.nw-smart-stage-canvas{flex:1 1 auto !important;min-height:0 !important;'
+          + 'display:flex !important;align-items:center !important;justify-content:center !important;'
+          + 'background:var(--nw-bg) !important}',
+        P + '.nw-smart-stage-canvas img{display:block !important;'
+          + 'max-width:100% !important;max-height:100% !important;'
+          + 'object-fit:contain !important}',
+
         /* ---- 属性栏：按图一重排（角色名→X→Y→大小→方向→显示/隐藏）----
            两个 row 已 display:contents 进同一 flex 序列，用 order 重排：
            row-primary 的 3 组 = 名/x/y（order 1-3），第二行 大小/方向 提到
@@ -1471,8 +1508,44 @@
         /* label 与输入间距 */
         P + '[class*="sprite-info_sprite-info_"] [class*="label_input-group_"]{gap:4px !important}',
 
-        /* ---- 底部工具栏：圆角灰条 ---- */
-        P0 + '{--nw-menu-h:52px}',
+        /* ---- X / Y / 大小 弹出式滑动轴（参考方向拨盘的弹出方式）----
+           点输入框 → 输入框上方弹出横向滑条浮层；浮层挂在 body 上，
+           z-index 高于智能舞台(100)与菜单(140/150)。圆点直径大于轨道
+           高度（Apple 滑块风格，上下溢出 4px），故轨道 overflow:visible。 */
+        P + '.nw-jog-pop{position:fixed !important;z-index:200 !important;'
+          + 'width:300px !important;max-width:calc(100vw - 24px) !important;'
+          + 'padding:8px 12px 10px !important;box-sizing:border-box !important;'
+          + 'background:var(--nw-card2) !important;border:1px solid var(--nw-line) !important;'
+          + 'border-radius:18px !important;box-shadow:0 10px 34px rgba(0,0,0,.45) !important;'
+          + 'display:none !important;transform-origin:50% 100% !important;'
+          + 'touch-action:none !important;pointer-events:auto !important;'
+          + '-webkit-user-select:none !important;user-select:none !important;'
+          + '-webkit-touch-callout:none !important}',
+        P + '.nw-jog-pop.nw-jog-show{display:block !important;'
+          + 'animation:nwjogIn .14s ease-out !important}',
+        '@keyframes nwjogIn{from{opacity:0;transform:scale(.86)}'
+          + 'to{opacity:1;transform:scale(1)}}',
+        P + '.nw-jog-pop-label{color:var(--nw-dim) !important;font-size:11px !important;'
+          + 'font-weight:700 !important;margin:0 0 5px 2px !important}',
+        P + '.nw-jog-pop-track{position:relative !important;height:30px !important;'
+          + 'border-radius:15px !important;background:var(--nw-pill) !important;'
+          + 'border:1px solid var(--nw-line) !important;box-sizing:border-box !important;'
+          + 'touch-action:none !important;overflow:visible !important;cursor:ew-resize !important}',
+        /* 轨道中心刻度：提示圆点回中位 */
+        P + '.nw-jog-pop-track::after{content:"" !important;position:absolute !important;'
+          + 'left:50% !important;top:50% !important;width:1px !important;height:10px !important;'
+          + 'transform:translate(-50%,-50%) !important;background:var(--nw-line) !important}',
+        P + '.nw-jog-pop-knob{position:absolute !important;top:50% !important;left:50% !important;'
+          + 'width:38px !important;height:38px !important;margin:-19px 0 0 -19px !important;'
+          + 'border-radius:50% !important;background:var(--nw-text) !important;'
+          + 'box-shadow:0 2px 10px rgba(0,0,0,.45) !important;'
+          + 'pointer-events:none !important}',
+        /* 松手后非线性弹回中间（回弹曲线），拖动中由 JS 去掉 transition */
+        P + '.nw-jog-pop-track.nw-jog-ret .nw-jog-pop-knob{'
+          + 'transition:transform .45s cubic-bezier(.34,1.56,.64,1) !important}',
+
+        /* ---- 底部工具栏：圆角灰条（高度压缩为 44px，用户要求） ---- */
+        P0 + '{--nw-menu-h:44px}',
         P + '[class*="gui_menu-bar-position_"]{margin:0 8px !important;'
           + 'width:calc(100% - 16px) !important;box-sizing:border-box !important;'
           + 'padding-bottom:calc(6px + env(safe-area-inset-bottom,0px)) !important;background:var(--nw-bg) !important}',
@@ -1759,6 +1832,507 @@
         }
         if (stageBtn.parentNode !== list) list.appendChild(stageBtn);
       }
+
+      /* ================= X / Y / 大小 弹出式滑动轴（竖屏） =================
+         参考「方向」拨盘的弹出方式：点击输入框 → 输入框上方弹出大号横向
+         滑条浮层（圆角矩形轨道 + 居中圆点）。按住圆点左右拖：离中心越远，
+         数值变化越快（速度 ∝ 偏移³）；松手后圆点非线性弹回中间，数值保持。
+         数值写回走 input 的 React onSubmit，与键盘输入完全等价；大小最小 1。
+
+         浮层挂在 body 上、整个轨道都是拖拽面，且所有触摸事件 preventDefault：
+         ① 拖动中 onSubmit 触发 React 重渲染也不影响浮层自身（旧版把滑条塞进
+            target-pane，会被 React 摘挂导致触摸链断裂、拖不动）；
+         ② preventDefault 不产生合成点击 → 输入框不失焦 → 智能舞台预览
+            与本浮层都不会中途消失。 */
+      (function () {
+        var pop = null, labelEl = null, track = null, knob = null;
+        var cur = null; // 当前轴 {ax, inp}
+        var drag = {on: false, value: 0, offset: 0, timer: 0, last: 0};
+
+        // 三根轴：输入框定位沿用 DOM 顺序（nth-child 与 CSS order 重排无关）
+        function axisDefs() {
+          return [
+            {key: 'X', sel: '[class*="row-primary_"] > :nth-child(2) input[type=number]', min: -1e9, max: 1e9, rate: 360},
+            {key: 'Y', sel: '[class*="row-primary_"] > :nth-child(3) input[type=number]', min: -1e9, max: 1e9, rate: 360},
+            {key: '大小', sel: '[class*="row_"]:not([class*="row-primary_"]) > :nth-child(2) input[type=number]', min: 1, max: 1e9, rate: 180}
+          ];
+        }
+
+        // 从 DOM 元素拿 React props（键带 hash 后缀，用前缀匹配）
+        function reactProps(el, prefix) {
+          if (!el) return null;
+          for (var k in el) {
+            if (k.indexOf(prefix) === 0) return el[k];
+          }
+          return null;
+        }
+        function findInput(ax) {
+          var info = document.querySelector('[class*="sprite-info_sprite-info_"]');
+          return info ? info.querySelector(ax.sel) : null;
+        }
+        function axisOfInput(inp) {
+          if (!inp || inp.tagName !== 'INPUT' || inp.type !== 'number') return null;
+          if (!inp.closest('[class*="sprite-info_sprite-info_"]')) return null;
+          var defs = axisDefs();
+          for (var i = 0; i < defs.length; i++) {
+            if (findInput(defs[i]) === inp) return defs[i];
+          }
+          return null; // 方向等其它输入框不弹（方向有自己的拨盘）
+        }
+        function submitValue(input, value) {
+          var p = reactProps(input, '__reactEventHandlers');
+          if (p && typeof p.onSubmit === 'function') p.onSubmit(value);
+          else input.value = String(value); // 兜底：无 React 时直接写
+        }
+
+        function build() {
+          if (pop) return;
+          pop = document.createElement('div');
+          pop.className = 'nw-jog-pop';
+          labelEl = document.createElement('div');
+          labelEl.className = 'nw-jog-pop-label';
+          track = document.createElement('div');
+          track.className = 'nw-jog-pop-track';
+          knob = document.createElement('div');
+          knob.className = 'nw-jog-pop-knob';
+          track.appendChild(knob);
+          pop.appendChild(labelEl);
+          pop.appendChild(track);
+          document.body.appendChild(pop);
+          window.addEventListener('resize', function () { if (cur) place(); });
+        }
+
+        // 锚定输入框、水平居中弹出（方向拨盘同款位置逻辑：优先上方，放不下放下方）
+        function place() {
+          if (!pop || !cur) return;
+          var inp = cur.inp;
+          if (!inp || !document.contains(inp)) { // React 重渲染换了节点 → 重新找
+            var fresh = findInput(cur.ax);
+            if (!fresh) { hide(); return; }
+            cur.inp = inp = fresh;
+          }
+          var r = inp.getBoundingClientRect();
+          var vw = window.innerWidth;
+          var w = pop.offsetWidth, h = pop.offsetHeight;
+          var left = r.left + r.width / 2 - w / 2;
+          left = Math.max(12, Math.min(vw - w - 12, left));
+          var top = r.top - h - 10;
+          if (top < 8) top = r.bottom + 10;
+          pop.style.left = Math.round(left) + 'px';
+          pop.style.top = Math.round(top) + 'px';
+        }
+
+        function show(inp, ax) {
+          build();
+          cur = {ax: ax, inp: inp};
+          labelEl.textContent = ax.key;
+          knob.style.setProperty('transform', 'translateX(0px)', 'important');
+          track.classList.remove('nw-jog-ret');
+          pop.classList.add('nw-jog-show');
+          place();
+        }
+        function hide() {
+          dragEnd();
+          if (pop) pop.classList.remove('nw-jog-show');
+          cur = null;
+        }
+
+        /* 拖拽实现 v3：
+           ① 监听在脚本加载时就注册到 document 捕获阶段（不等浮层创建），
+              早于页面任何脚本——没有任何后注册的全局 handler 能掐掉我们；
+           ② 命中判断用坐标（按点落在轨道/浮层区域 ±12px 内），不依赖
+              e.target——事件目标即使被别的层劫持也能接管拖动；
+           ③ Pointer 为主、touch / mouse 双兜底，标志互斥防重复计值。 */
+        var usingPointer = false, touchActive = false, mouseActive = false;
+        var lastMoveAt = 0; // 最近一次跟手移动时间（真机 pointerup 会丢，靠它断流收杆）
+
+        function hitTrack(x, y) {
+          if (!track) return false;
+          var r = track.getBoundingClientRect();
+          return x >= r.left - 12 && x <= r.right + 12 &&
+                 y >= r.top - 12 && y <= r.bottom + 12;
+        }
+        function hitPop(x, y) {
+          if (!pop) return false;
+          var r = pop.getBoundingClientRect();
+          return x >= r.left - 8 && x <= r.right + 8 &&
+                 y >= r.top - 8 && y <= r.bottom + 8;
+        }
+        function inPopEl(el) { return !!(pop && el && (el === pop || pop.contains(el))); }
+        function takeDown(x, y, target) {
+          if (!cur) return false;
+          if (!hitTrack(x, y) && !inPopEl(target) && !hitPop(x, y)) return false;
+          return dragBegin(x);
+        }
+
+        function installDragListeners() {
+          // 主路径：Pointer Events（触屏/鼠标/笔统一），捕获阶段第一站
+          document.addEventListener('pointerdown', function (e) {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            var was = drag.on;
+            if (takeDown(e.clientX, e.clientY, e.target)) {
+              usingPointer = true;
+              if (e.cancelable) e.preventDefault(); // 无合成 mousedown → 不失焦
+              if (!was) { // 只对第一根手指 capture，多指不抢
+                try { track.setPointerCapture(e.pointerId); } catch (err) {}
+              }
+            }
+          }, {capture: true, passive: false});
+          document.addEventListener('pointermove', function (e) {
+            if (!usingPointer || mouseActive) return;
+            // 断流收杆后手指仍按着继续拖 → 自动重新接管
+            if (!drag.on) {
+              if (hitTrack(e.clientX, e.clientY) || hitPop(e.clientX, e.clientY) || inPopEl(e.target)) {
+                dragBegin(e.clientX);
+              }
+              return;
+            }
+            if (e.cancelable) e.preventDefault();
+            updateOffset(e.clientX);
+          }, {capture: true, passive: false});
+          document.addEventListener('pointerup', function () {
+            usingPointer = false; // 抬手即复位，万一 pointer 流死亡 touch 可接管
+            if (drag.on && !mouseActive) dragEnd();
+          }, {capture: true, passive: false});
+          document.addEventListener('pointercancel', function () {
+            if (drag.on && !mouseActive) dragEnd();
+          }, {capture: true, passive: false});
+          // 兜底①：touch（pointer 因故未接管时也能拖）；浮层区域触摸一律吞默认行为
+          document.addEventListener('touchstart', function (e) {
+            var t = e.touches ? e.touches[0] : null;
+            if (t) {
+              var onPop = cur && (inPopEl(e.target) || hitTrack(t.clientX, t.clientY) || hitPop(t.clientX, t.clientY));
+              if (onPop && e.cancelable) e.preventDefault();
+              if (onPop && !usingPointer && !touchActive && dragBegin(t.clientX)) {
+                touchActive = true;
+              }
+            }
+          }, {capture: true, passive: false});
+          document.addEventListener('touchmove', function (e) {
+            if (usingPointer || mouseActive) return;
+            // 断流收杆后手指仍按着继续拖 → 自动重新接管
+            var t = e.touches ? e.touches[0] : null;
+            if (!t) return;
+            if (!touchActive) return;
+            if (!drag.on) {
+              if (hitTrack(t.clientX, t.clientY) || hitPop(t.clientX, t.clientY) || inPopEl(e.target)) {
+                dragBegin(t.clientX);
+              }
+              return;
+            }
+            if (e.cancelable) e.preventDefault();
+            updateOffset(t.clientX);
+          }, {capture: true, passive: false});
+          // touchend/touchcancel 不被互斥标志锁死——真机 pointerup 会丢失，touchend 是可靠收杆信号
+          document.addEventListener('touchend', function () {
+            touchActive = false;
+            if (drag.on && !mouseActive) dragEnd();
+          }, {capture: true, passive: false});
+          document.addEventListener('touchcancel', function () {
+            touchActive = false;
+            if (drag.on && !mouseActive) dragEnd();
+          }, {capture: true, passive: false});
+          // 兜底②：mouse（极旧 WebView 无 PointerEvent 时）
+          document.addEventListener('mousedown', function (e) {
+            if (!cur || usingPointer || touchActive || !takeDown(e.clientX, e.clientY, e.target)) return;
+            mouseActive = true;
+            if (e.cancelable) e.preventDefault();
+          }, {capture: true, passive: false});
+          window.addEventListener('mousemove', function (e) {
+            if (!mouseActive || !drag.on) return;
+            updateOffset(e.clientX);
+          }, {capture: true, passive: false});
+          window.addEventListener('mouseup', function () {
+            if (mouseActive) {
+              mouseActive = false;
+              if (drag.on) dragEnd();
+            }
+          }, {capture: true, passive: false});
+        }
+
+        function dragBegin(x) {
+          if (!cur || !track) return false;
+          if (drag.on) return true; // 已在拖动（如第二根手指按下），不重置
+          drag.on = true;
+          drag.value = parseFloat(cur.inp.value);
+          if (isNaN(drag.value)) drag.value = 0;
+          drag.last = performance.now();
+          lastMoveAt = drag.last;
+          track.classList.remove('nw-jog-ret');
+          updateOffset(x);
+          if (drag.timer) clearInterval(drag.timer);
+          drag.timer = setInterval(tick, 16);
+          return true;
+        }
+        function updateOffset(x) {
+          var r = track.getBoundingClientRect();
+          var h = half();
+          var t = Math.max(-1, Math.min(1, (x - (r.left + r.width / 2)) / h));
+          drag.offset = t;
+          lastMoveAt = performance.now();
+          knob.style.setProperty('transform', 'translateX(' + (t * h) + 'px)', 'important');
+          if (labelEl && cur) labelEl.textContent = cur.ax.key + ' ' + Math.round(drag.value);
+        }
+        function half() {
+          var hw = (track.clientWidth - knob.offsetWidth) / 2;
+          return hw > 8 ? hw : 8;
+        }
+        function tick() {
+          if (!drag.on || !cur) return;
+          // 终极保险：移动流断供 200ms 自动收杆（真机实测 up/cancel 可能全丢，
+          // 症状为圆点卡死、数值狂飙不回中）。手指按住不动 200ms 视同松手，
+          // 之后继续移动会由 move 事件自动重新接管，交互无感。
+          if (lastMoveAt && performance.now() - lastMoveAt > 200) {
+            dragEnd();
+            return;
+          }
+          var now = performance.now();
+          var dt = Math.min(64, now - drag.last) / 1000;
+          drag.last = now;
+          // 非线性：越靠两侧速度越快（三次方）
+          var speed = Math.sign(drag.offset) * Math.pow(Math.abs(drag.offset), 3) * cur.ax.rate;
+          var nv = Math.round(drag.value + speed * dt);
+          if (nv < cur.ax.min) nv = cur.ax.min;
+          if (nv > cur.ax.max) nv = cur.ax.max;
+          if (nv !== Math.round(drag.value)) {
+            drag.value = nv;
+            submitValue(cur.inp, nv);
+            if (labelEl) labelEl.textContent = cur.ax.key + ' ' + nv;
+          }
+        }
+        function dragEnd() {
+          if (drag.timer) { clearInterval(drag.timer); drag.timer = 0; }
+          if (!drag.on) return;
+          drag.on = false;
+          drag.offset = 0;
+          if (track) {
+            track.classList.add('nw-jog-ret');
+            knob.style.setProperty('transform', 'translateX(0px)', 'important');
+          }
+          if (labelEl && cur) labelEl.textContent = cur.ax.key;
+        }
+
+        // 拖拽监听立即注册（脚本加载时，早于页面一切脚本的任何全局处理）
+        installDragListeners();
+        // 页面切后台/失焦时兜底收杆
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden && drag.on) dragEnd();
+        });
+
+        // 点 X / Y / 大小 输入框弹出；点方向等其它输入框不弹
+        document.addEventListener('focusin', function (e) {
+          var ax = axisOfInput(e.target);
+          if (!ax) return;
+          show(e.target, ax);
+        }, true);
+        // 失焦（取消输入 / 点到别处）后延迟收起；x→y 切换时 focusin 会重新锚定
+        document.addEventListener('focusout', function (e) {
+          if (!axisOfInput(e.target)) return;
+          setTimeout(function () {
+            if (!cur) return;
+            var act = document.activeElement;
+            if (act && axisOfInput(act)) return;
+            hide();
+          }, 80);
+        }, true);
+      })();
+
+      /* ================= 智能显示舞台（竖屏） =================
+         用户点属性栏的 x / y / 大小 / 方向 输入框时，在代码区（积木工作区）浮出
+         一块舞台实时预览，边改数值边看角色在舞台上的变化；预览右下角有
+         「关闭智能显示舞台」按钮。行为由设置项 smartStage 控制（默认开启），
+         本次会话内点关闭即隐藏并停用，直到设置里重新打开或进入新工程。
+
+         舞台画面不另起渲染器：直接复用 VM 的 requestSnapshot + draw 抓当前帧
+         （与 SOLO 舞台帧泵同源），画到浮层 <img> 上，零额外渲染开销。 */
+      (function () {
+        var enabled = null; // null=未读取；true/false=会话内状态（关闭按钮可改写）
+        var layer = null, img = null, closeBtn = null;
+        var pumpTimer = null, pumping = false;
+
+        function readSetting() {
+          if (enabled !== null) return enabled;
+          var v = true;
+          try {
+            if (window.EditorPreload && window.EditorPreload.getSmartStage) {
+              v = window.EditorPreload.getSmartStage();
+            }
+          } catch (e) {}
+          enabled = v !== false; // 默认开启
+          return enabled;
+        }
+
+        function buildLayer() {
+          if (layer) return;
+          layer = document.createElement('div');
+          layer.className = 'nw-smart-stage';
+          layer.innerHTML =
+            '<div class="nw-smart-stage-bar">' +
+              '<span>舞台预览</span>' +
+              '<button type="button" class="nw-smart-stage-close">关闭智能显示舞台</button>' +
+            '</div>' +
+            '<div class="nw-smart-stage-canvas"><img alt="舞台预览"></div>';
+          (document.body || document.documentElement).appendChild(layer);
+          img = layer.querySelector('img');
+          closeBtn = layer.querySelector('.nw-smart-stage-close');
+          closeBtn.addEventListener('touchstart', function (e) { e.stopPropagation(); }, {passive: true});
+          closeBtn.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            enabled = false;
+            hide();
+          });
+        }
+
+        // 舞台宽高比：优先用 VM 里项目的实际舞台尺寸（自定义舞台会由
+        // setStageSize 更新 runtime.stageWidth/Height），其次 renderer 画布像素，
+        // 最后兜底 Scratch 默认 4:3。这样自定义比例舞台也能按真实比例显示。
+        function stageRatio() {
+          try {
+            var vm = window.vm;
+            if (vm && vm.runtime) {
+              var w = vm.runtime.stageWidth, h = vm.runtime.stageHeight;
+              if (w > 0 && h > 0) return w / h;
+              if (vm.runtime.renderer) {
+                var rw = vm.runtime.renderer._width, rh = vm.runtime.renderer._height;
+                if (rw > 0 && rh > 0) return rw / rh;
+              }
+            }
+          } catch (e) {}
+          return 4 / 3;
+        }
+
+        // 把浮层定位到代码区，但高度按舞台比例算（不是占满代码区高度），
+        // 否则舞台图用 object-fit:contain 居中后会留下大片黑边。
+        // 宽度取代码区宽度，画面高度 = 宽 / 比例；整窗在代码区内居中。
+        function place() {
+          if (!layer) return;
+          var inj = document.querySelector('.injectionDiv');
+          if (!inj) return;
+          var r = inj.getBoundingClientRect();
+          var pad = 8;
+          var barH = 34; // 与 .nw-smart-stage-bar 高度一致
+          var ratio = stageRatio();
+          var availW = Math.max(120, r.width - pad * 2);
+          var availH = Math.max(60, r.height - pad * 2);
+          var w = availW;
+          var h = Math.round(w / ratio) + barH; // 画面按舞台比例 + 标题栏
+          if (h > availH) { // 代码区太矮时缩到刚好放下
+            h = availH;
+            w = Math.max(120, Math.round((h - barH) * ratio));
+          }
+          layer.style.width = w + 'px';
+          layer.style.height = h + 'px';
+          layer.style.left = (r.left + (r.width - w) / 2) + 'px';
+          layer.style.top = (r.top + pad + Math.max(0, (availH - h) / 2)) + 'px';
+        }
+
+        function pumpOnce() {
+          if (!pumping) return;
+          try {
+            var vm = window.vm;
+            if (vm && vm.runtime && vm.renderer && vm.renderer.draw && vm.renderer.requestSnapshot) {
+              var r = vm.renderer;
+              if (r._snapshotCallbacks && r._snapshotCallbacks.length > 1) r._snapshotCallbacks.length = 1;
+              r.requestSnapshot(function (dataURL) {
+                if (img && dataURL) img.src = dataURL;
+              });
+              r.draw();
+            }
+          } catch (e) {}
+        }
+        function startPump() {
+          if (pumpTimer) return;
+          pumping = true;
+          pumpOnce();
+          pumpTimer = setInterval(pumpOnce, 100);
+        }
+        function stopPump() {
+          pumping = false;
+          if (pumpTimer) { clearInterval(pumpTimer); pumpTimer = null; }
+        }
+
+        function show() {
+          if (!readSetting()) return;
+          if (!active() || !portrait()) return;
+          buildLayer();
+          place();
+          layer.classList.add('nw-smart-stage-show');
+          startPump();
+        }
+        function hide() {
+          stopPump();
+          if (layer) layer.classList.remove('nw-smart-stage-show');
+        }
+
+        // 属性栏输入框（x / y / 大小 / 方向）聚焦时显示；用 focusin 冒泡捕获
+        function isSmartInput(el) {
+          return !!(el && el.tagName === 'INPUT' &&
+            el.closest('[class*="sprite-info_sprite-info_"]'));
+        }
+        // 显示/隐藏（眼睛）按钮：按住时也显示舞台
+        function isVisBtn(el) {
+          return !!(el && el.closest &&
+            el.closest('[class*="sprite-info_sprite-info_"] [class*="toggle-buttons_button_"]'));
+        }
+        var visBtnHeld = false; // 眼睛按钮是否被按住（防止与输入框失焦隐藏冲突）
+
+        document.addEventListener('focusin', function (e) {
+          if (!isSmartInput(e.target)) return;
+          visBtnHeld = false;
+          show();
+        }, true);
+        // 取消输入（输入框失焦 / 收起键盘 / 点到别处）后隐藏舞台。
+        // 延迟 80ms 再判断 activeElement，避免 x→y 等输入框之间切换时误隐藏。
+        document.addEventListener('focusout', function (e) {
+          if (!isSmartInput(e.target)) return;
+          setTimeout(function () {
+            if (!visBtnHeld && !isSmartInput(document.activeElement)) hide();
+          }, 80);
+        }, true);
+
+        // 按住显示/隐藏按钮 → 显示舞台；松开后延迟隐藏，让用户看到切换效果。
+        // 不 preventDefault，保证按钮自身的 click 仍能切换角色可见性。
+        function pressVisBtn() { visBtnHeld = true; show(); }
+        function releaseVisBtn() {
+          if (!visBtnHeld) return;
+          visBtnHeld = false;
+          setTimeout(function () {
+            if (!visBtnHeld && !isSmartInput(document.activeElement)) hide();
+          }, 700);
+        }
+        document.addEventListener('touchstart', function (e) {
+          if (isVisBtn(e.target)) pressVisBtn();
+        }, {capture: true, passive: true});
+        document.addEventListener('touchend', function (e) {
+          if (isVisBtn(e.target)) releaseVisBtn();
+        }, {capture: true, passive: true});
+        document.addEventListener('touchcancel', function (e) {
+          if (isVisBtn(e.target)) releaseVisBtn();
+        }, {capture: true, passive: true});
+        document.addEventListener('mousedown', function (e) {
+          if (isVisBtn(e.target)) pressVisBtn();
+        }, true);
+        document.addEventListener('mouseup', function (e) {
+          if (isVisBtn(e.target)) releaseVisBtn();
+        }, true);
+        // 视口/键盘变化重排浮层
+        window.addEventListener('resize', function () {
+          if (layer && layer.classList.contains('nw-smart-stage-show')) place();
+        });
+        // 设置项变化（设置页改了 smartStage）
+        function bindChange() {
+          try {
+            if (window.EditorPreload && window.EditorPreload.onSmartStageChanged) {
+              window.EditorPreload.onSmartStageChanged(function (v) {
+                enabled = v !== false;
+                if (!enabled) hide();
+              });
+            }
+          } catch (e) {}
+        }
+        // EditorPreload 在本 IIFE 之后才赋值，延后绑定
+        setTimeout(bindChange, 0);
+      })();
 
       /* ---------------- #3 工具栏「添加角色/添加背景」下拉按钮 ----------------
          两个红色圆按钮由 CSS 隐藏（DOM 保留），这里在工具栏内建两个文字按钮，
@@ -2425,6 +2999,128 @@
         document.addEventListener('touchcancel', cleanup, {capture: true, passive: true});
       })();
 
+      /* ---------------- 书包拖放：触屏补发悬停事件（拖进/取出都靠它） ----------------
+         书包（backpack）的放置判定完全依赖 React 的 onMouseEnter/onMouseLeave：
+           · 角色/造型/声音拖进书包：DropAreaHOC 的 dragOver 由 book list 的
+             onMouseEnter/onMouseLeave 置位，dragging 从 true→false 时若 dragOver
+             为真才调用 onDrop 保存；
+           · 积木拖进书包：BackpackContainer.handleMouseEnter 置 blockDragOverBackpack，
+             BLOCK_DRAG_END 时据此保存。
+         Android WebView 的触摸拖拽不产生任何悬停（mouseover/mouseenter）事件——
+         只有 touchend 后浏览器才可能补一个 click，但那时 dragging 已结束、判定
+         早已错过。上游只给「被拖的 sprite-selector-item」加了 handleTouchEnd
+         补丁（用于自身 hover 高亮），并没有给「作为放置目标的书包 list」补，
+         所以真机上书包既拖不进、也（拖出后放不回）不成。
+
+         修复：拖拽进行中（DOM 里有 .drag-layer_drag-layer_ 幽灵层，或 Blockly
+         正在拖积木）在 document 捕获阶段跟踪触摸点，向手指下方的目标元素补发
+         mouseover / mouseout（bubbles），让 React 的合成事件系统触发对应的
+         onMouseEnter/onMouseLeave。离开书包时补 mouseout，进入时补 mouseover。
+         仅竖屏编辑器、仅拖拽中生效；鼠标桌面操作完全不碰。 */
+      (function () {
+        var DRAG_LAYER = '[class*="drag-layer_drag-layer_"]';
+        var BP_LIST = '[class*="backpack_backpack-list_"]';
+        var lastBp = null; // 上一次手指所在的书包 list（用于离开时发 mouseout）
+
+        function dragging() {
+          if (!active() || !portrait()) return false;
+          // 素材拖拽：drag-layer 幽灵层存在即代表 dragging=true
+          if (document.querySelector(DRAG_LAYER)) return true;
+          // 积木拖拽：Blockly 会给正在拖的 SVG 加 blocklyDragging 标记
+          if (document.querySelector('.blocklyDragging')) return true;
+          return false;
+        }
+        function nodeAt(x, y) {
+          var el = document.elementFromPoint(x, y);
+          return el && el.nodeType === 3 ? el.parentElement : el;
+        }
+        function bpOf(el) {
+          return el && el.closest ? el.closest(BP_LIST) : null;
+        }
+        function fireMouse(el, type, x, y) {
+          if (!el) return;
+          try {
+            var ev = new MouseEvent(type, {
+              bubbles: true, cancelable: false, view: window,
+              clientX: x, clientY: y, buttons: 1
+            });
+            el.dispatchEvent(ev);
+          } catch (e) {
+            try {
+              var ev2 = document.createEvent('MouseEvents');
+              ev2.initMouseEvent(type, true, false, window, 1, x, y, x, y,
+                false, false, false, false, 0, null);
+              el.dispatchEvent(ev2);
+            } catch (e2) {}
+          }
+        }
+        function track(e) {
+          if (!dragging()) { clear(); return; }
+          var t = e.touches && e.touches[0];
+          if (!t) return;
+          var bp = bpOf(nodeAt(t.clientX, t.clientY));
+          if (bp && bp !== lastBp) {
+            // 进入书包：先让上一个目标离开，再进入新目标
+            if (lastBp && lastBp !== bp) fireMouse(lastBp, 'mouseout', t.clientX, t.clientY);
+            lastBp = bp;
+            fireMouse(bp, 'mouseover', t.clientX, t.clientY);
+          } else if (!bp && lastBp) {
+            // 离开书包
+            fireMouse(lastBp, 'mouseout', t.clientX, t.clientY);
+            lastBp = null;
+          }
+        }
+        function clear() {
+          // ★ 不派发 mouseout：积木入包由 VM 的 BLOCK_DRAG_END → handleBlockDragEnd()
+          //   读取 blockDragOverBackpack 决定，它内部会自行把 state 清干净。
+          //   若这里抢先发 mouseout 触发 handleMouseLeave()，状态被清成 false，
+          //   就变成「拖到书包变色了、松手却没添加」。只置空引用即可。
+          lastBp = null;
+        }
+        document.addEventListener('touchmove', track, {capture: true, passive: true});
+        document.addEventListener('touchend', clear, {capture: true, passive: true});
+        document.addEventListener('touchcancel', clear, {capture: true, passive: true});
+      })();
+
+      /* ---------------- 书包项「取出」：纵向拖拽放行 ----------------
+         书包项拖出用的是 SpriteSelectorItem 的 DragRecognizer，它默认只把
+         「与水平夹角 ≤70°」的手势判为拖拽，垂直方向一律判成滚动。书包位于
+         角色列表上方、代码区在上方——从书包往上/往下拖都是纵向，于是被判成
+         滚动、onDrag 永不触发，表现为「取不出来」。
+         这里对「起点在书包 item 内」的触摸拖拽做专门桥接：
+           · touchmove 在捕获阶段拦下，不让 DragRecognizer 的 touchmove 监听
+             （window 冒泡阶段）把它判成 SCROLL；
+           · 转派一个 mousemove 到 window——DragRecognizer 对 mouse 移动不做
+             角度判定、一律视为 DRAG，于是 onDrag 正常触发、currentOffset 更新，
+             DropAreaHOC 的坐标法即可把积木/角色放进代码区或舞台。
+         touchend 仍原样到达 DragRecognizer 的 _handleEnd，正常收尾。 */
+      (function () {
+        var BP_ITEM = '[class*="backpack_backpack-item_"]';
+        var fromBp = false;
+        function inBp(e) {
+          var t = e.target;
+          if (t && t.nodeType === 3) t = t.parentElement;
+          return !!(t && t.closest && t.closest(BP_ITEM));
+        }
+        document.addEventListener('touchstart', function (e) {
+          fromBp = active() && portrait() && inBp(e);
+        }, {capture: true, passive: true});
+        document.addEventListener('touchmove', function (e) {
+          if (!fromBp || !active() || !portrait()) return;
+          var t = e.touches && e.touches[0];
+          if (!t) return;
+          e.stopPropagation(); // 掐断给 DragRecognizer 的 touchmove（避免判 SCROLL）
+          try {
+            window.dispatchEvent(new MouseEvent('mousemove', {
+              bubbles: true, cancelable: true, view: window,
+              clientX: t.clientX, clientY: t.clientY, buttons: 1
+            }));
+          } catch (err) {}
+        }, {capture: true, passive: true});
+        document.addEventListener('touchend', function () { fromBp = false; }, {capture: true, passive: true});
+        document.addEventListener('touchcancel', function () { fromBp = false; }, {capture: true, passive: true});
+      })();
+
       injectCss();
       bindSubmenuToggle();
       bindMenuAlign();
@@ -2874,6 +3570,9 @@
     onShowSourceCodeButtonChanged: function (cb) { on('editor', 'show-source-code-button-changed', cb); },
     getContextMenuGlass: function () { var v = sync('getContextMenuGlass'); return v === null ? false : !!v; },
     onContextMenuGlassChanged: function (cb) { on('editor', 'context-menu-glass-changed', cb); },
+    // 智能显示舞台：竖屏下编辑 x/y/大小/方向时浮层预览舞台（默认开启）
+    getSmartStage: function () { var v = sync('getSmartStage'); return v === null ? true : !!v; },
+    onSmartStageChanged: function (cb) { on('editor', 'smart-stage-changed', cb); },
     onTopBarDeviceStatsChanged: function (cb) { on('editor', 'top-bar-device-stats-changed', cb); },
     getWindowControlsOverlayState: function () { return sync('getWindowControlsOverlayState') || { hasOverlay: false, compact: false }; },
     onCompactWindowStyleChanged: function (cb) { on('editor', 'compact-window-style-changed', cb); },
@@ -2947,7 +3646,9 @@
       var bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
       return uploadBytes('encryptSaveViewsb3', { fileId: fileId }, bytes);
     },
-    openDesktopSettings: function () { return inv('openWindow', { type: 'desktop-settings' }); },
+    openDesktopSettings: function (section) {
+      return inv('openWindow', { type: 'desktop-settings', payload: section ? { section: section } : null });
+    },
     openPrivacy: function () { return inv('openWindow', { type: 'privacy' }); },
     openAbout: function () { return inv('openWindow', { type: 'about' }); },
     openContact: function () { return inv('openWindow', { type: 'contact' }); },
@@ -3444,6 +4145,7 @@
       setContextMenuGlass: function (v) { return inv('setSetting', { key: 'contextMenuGlass', value: v }); },
       setShowSourceCodeButton: function (v) { return inv('setSetting', { key: 'showSourceCodeButton', value: v }); },
       setEditorLayout: function (v) { return inv('setSetting', { key: 'editorLayout', value: v }); },
+      setSmartStage: function (v) { return inv('setSetting', { key: 'smartStage', value: v }); },
       setLocale: function (v) { sync('setLocale', { locale: v }); return inv('applyLocale', { locale: v }); },
       getFileAssociations: function () { return inv('getFileAssociations'); },
       setFileAssociation: function (ext, enabled) { return inv('setFileAssociation', { ext: ext, enabled: enabled }); },
@@ -3458,6 +4160,9 @@
       onAiModelConfigsChanged: function (callback) { on('settings', 'ai-model-configs-changed', callback); },
       getTheme: function () { return inv('getTheme'); },
       onThemeChanged: function (callback) { on('desktop-settings', 'theme-changed', callback); },
+      // 分区跳转：AI 助手/SOLO 请求直达设置里的 AI 模型页（section='ai'）。
+      // Java 侧经 BridgeHub 推 'ds-navigate-to' 事件；此处注册监听。
+      onNavigateTo: function (callback) { on('desktop-settings', 'navigate-to', callback); },
       getStorageInfo: function () { return inv('getStorageInfo'); },
       clearCache: function () { return inv('clearCache'); },
       openAppDetails: function () { return inv('openAppDetails'); }
@@ -3623,6 +4328,9 @@
       openDesktopSettings: function () { return inv('openWindow', { type: 'desktop-settings' }); },
       popoutAi: function (state) { return inv('openWindow', { type: 'ai-assistant', payload: { popout: true, state: state } }); },
       onPopoutClosed: function (callback) { on('ext', 'ai-popout-closed', callback); },
+      // 积木预览弹窗：开窗 + 关闭回调。解析在页面内完成，无需 IPC 传积木数据。
+      popoutBlocks: function () { return inv('openWindow', { type: 'blocks-preview' }); },
+      onBlocksPopoutClosed: function (callback) { on('ext', 'blocks-popout-closed', callback); },
       onEditorRequest: function (callback) { on('ext', 'editor-request', callback); },
       sendEditorResponse: function (requestId, result) { window.__nw.hubRespond(WIN_TYPE, requestId, JSON.stringify(result)); },
       getPopoutInitial: function () { return inv('extGetPopoutInitial'); },
@@ -3647,6 +4355,22 @@
         if (ta && document.activeElement !== ta) ta.focus();
       } catch (err) {}
     }, true);
+  }
+
+  if (WIN_TYPE === 'blocks-preview') {
+    // 积木预览弹窗：复用扩展编辑器的跨窗口中继读取当前代码，locale 取 WebView 语言。
+    window.ExtensionEditorPreload = {
+      getBlocksPopoutInitial: function () {
+        return Promise.resolve({locale: navigator.language || 'en'});
+      },
+      onBlocksPopoutInit: function (callback) {
+        on('blocks-preview', 'init', callback);
+      },
+      // 通过 Java 中继向扩展编辑器窗口请求当前代码（复用 extPopoutGetCode 通道）
+      popoutGetCode: function () { return inv('extPopoutGetCode'); },
+      // 关闭弹窗并通知扩展编辑器重新停靠
+      close: function () { return inv('extBlocksPreviewClose'); }
+    };
   }
 
   if (WIN_TYPE === 'detached-stage') {
