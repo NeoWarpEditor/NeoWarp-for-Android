@@ -49,6 +49,10 @@ public class BridgeWebViewClient extends WebViewClient {
                     String handleId = path.substring("/__file/".length());
                     return hub.serveFileHandle(handleId);
                 }
+                if (path != null && path.startsWith("/__thumb/")) {
+                    // NeoWarp: 最近项目的舞台缩略图（filesDir/recent_thumbs）
+                    return hub.serveRecentThumb(path.substring("/__thumb/".length()));
+                }
                 if (path != null && path.startsWith("/__fetch/")) {
                     // 传完整 URL，proxyFetch 会解析 u/m/h/b（method/headers/body）
                     return hub.proxyFetch(url.toString());

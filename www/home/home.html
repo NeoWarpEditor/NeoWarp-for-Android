@@ -1134,6 +1134,183 @@
         }
       }
     </style>
+
+    <style id="nw-home-v2">
+      /* ============================================================
+         NeoWarp 主页 v2：任务优先布局
+         顶栏（小 Logo + 问候 + 设置）→ 继续上次项目 → 主操作并排
+         → 2×2 功能方块 → 更早的项目。深色玻璃质感保留。
+         ============================================================ */
+
+      /* hidden 属性必须真正隐藏（display:flex 会覆盖 UA 规则） */
+      .menu-button[hidden],
+      .continue-thumb[hidden],
+      .continue-icon[hidden],
+      .recent-all[hidden],
+      .recent-section[hidden] { display: none !important; }
+
+      /* ---- 顶栏：窄栏 ---- */
+      .topbar { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
+      .topbar-left { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; }
+      .logo-wrap { width: 54px !important; height: 54px !important; flex-shrink: 0; }
+      .logo-wrap::before { display: none !important; }
+      .logo-wrap img { border-radius: 15px !important; }
+      .topbar-text { flex: 1; min-width: 0; }
+      .brand-name {
+        font-size: 11.5px !important;
+        font-weight: 700;
+        letter-spacing: 1.6px;
+        color: var(--text-faint) !important;
+      }
+      .brand-name.swap { animation: brand-in 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
+      #greeting {
+        font-size: 22px !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #date-line { font-size: 12.5px !important; }
+      #settings-button {
+        position: static !important;
+        bottom: auto !important;
+        right: auto !important;
+        flex-shrink: 0;
+      }
+      #settings-button:hover { transform: rotate(40deg); }
+
+      /* ---- 继续上次项目：大卡片 ---- */
+      .continue-card { padding: 12px 14px !important; gap: 13px !important; }
+      .continue-label {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+        color: #4c97ff;
+      }
+      .continue-thumb {
+        width: 86px;
+        height: 64px;
+        flex-shrink: 0;
+        border-radius: 11px;
+        overflow: hidden;
+        background: rgba(120, 120, 128, 0.18);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .continue-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .continue-icon {
+        width: 86px;
+        height: 64px;
+        flex-shrink: 0;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .continue-icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .continue-card .btn-title { font-size: 15.5px !important; }
+      .continue-card .btn-desc { font-size: 12px !important; }
+
+      /* ---- 主操作并排：SOLO（品牌渐变）+ 新建 Scratch ---- */
+      .hero-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .hero-pair .menu-button { min-height: 96px; padding: 14px 16px !important; gap: 12px; }
+      .hero-pair .btn-icon { width: 42px; height: 42px; }
+      .btn-hero {
+        background-image: linear-gradient(135deg, rgba(255, 76, 76, 0.92), rgba(133, 92, 214, 0.88)) !important;
+        border-color: transparent !important;
+      }
+      .btn-hero .btn-icon { background: rgba(255, 255, 255, 0.22) !important; color: #fff !important; }
+      .btn-hero .btn-title, .btn-hero .btn-desc { color: #fff !important; }
+      .btn-hero .btn-desc { opacity: 0.85; }
+      .btn-hero .btn-arrow { stroke: #fff !important; }
+
+      /* ---- 2×2 功能方块：统一强调色 ---- */
+      .tile-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+      @media (max-width: 380px) { .tile-grid { grid-template-columns: repeat(2, 1fr); } }
+      .tile {
+        flex-direction: column !important;
+        align-items: center !important;
+        text-align: center;
+        gap: 9px !important;
+        padding: 14px 6px 12px !important;
+      }
+      .tile .btn-icon { width: 44px; height: 44px; margin: 0 auto; }
+      .tile .btn-icon.icon-blue { background: rgba(76, 151, 255, 0.15); color: #4c97ff; }
+      .tile .btn-text { align-items: center; }
+      .tile .btn-title { font-size: 13px !important; }
+
+      /* ---- 更早的项目 ---- */
+      .recent { margin-top: 2px; }
+      .recent-title {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.4px;
+        text-transform: uppercase;
+        color: var(--text-faint) !important;
+      }
+      .recent-item.recent-missing { opacity: 0.45; }
+      .recent-all {
+        appearance: none;
+        border: none;
+        background: transparent;
+        width: 100%;
+        padding: 10px 0 2px;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        color: #4c97ff;
+        cursor: pointer;
+        text-align: center;
+      }
+      .recent-all:active { opacity: 0.7; }
+
+      /* ---- 协作弹窗 → 底部抽屉 ---- */
+      #collab-modal {
+        align-items: flex-end !important;
+        padding: 0 !important;
+        background: rgba(0, 0, 0, 0.5) !important;
+        -webkit-backdrop-filter: blur(14px) !important;
+        backdrop-filter: blur(14px) !important;
+        z-index: 60 !important;
+      }
+      #collab-modal .collab-card {
+        width: 100% !important;
+        max-width: 500px !important;
+        margin: 0 auto !important;
+        border-radius: 26px 26px 0 0 !important;
+        animation: nwHomeSheetIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both !important;
+        padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+      }
+      @keyframes nwHomeSheetIn { from { transform: translateY(110%); } to { transform: none; } }
+      #collab-modal .collab-card::before {
+        content: "";
+        position: absolute;
+        top: 9px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 44px;
+        height: 5px;
+        border-radius: 3px;
+        background: var(--ui-black-transparent, rgba(128, 128, 128, 0.4));
+      }
+      @media (min-width: 640px) {
+        #collab-modal { align-items: center !important; padding: 24px !important; }
+        #collab-modal .collab-card { border-radius: 24px !important; }
+      }
+
+      /* ---- 悬浮元素与底部留白 ---- */
+      .container {
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+        align-items: flex-start !important;
+        justify-content: center !important;
+      }
+      .panel { width: min(560px, 100%) !important; gap: 16px !important; }
+      .panel-header { display: none !important; }
+      #update-capsule { bottom: 18px !important; }
+
+      @media (max-width: 420px) { #greeting { font-size: 20px !important; } }
+    </style>
   </head>
   <body>
     <div class="ambient" aria-hidden="true"></div>
@@ -1141,21 +1318,41 @@
     <div class="bg-scrim" id="bg-scrim" hidden></div>
 
     <main class="container">
-      <section class="brand">
-        <div class="logo-wrap" id="logo-wrap">
-          <img id="logo" src="logo.png" alt="NeoWarp" draggable="false">
-        </div>
-        <div class="brand-name" id="brand-name">NeoWarp</div>
-        <div class="brand-version" id="brand-version" hidden></div>
-      </section>
       <section class="panel">
-        <header class="panel-header">
-          <h1 id="greeting"></h1>
-          <div id="date-line"></div>
+        <header class="topbar">
+          <div class="topbar-left">
+            <div class="logo-wrap" id="logo-wrap">
+              <img id="logo" src="logo.png" alt="NeoWarp" draggable="false">
+            </div>
+            <div class="topbar-text">
+              <div class="brand-name" id="brand-name">NeoWarp</div>
+              <h1 id="greeting"></h1>
+              <div id="date-line"></div>
+            </div>
+          </div>
+          <button id="settings-button" title="">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+            </svg>
+          </button>
         </header>
-        <div class="buttons">
+
+        <button class="menu-button continue-card" id="btn-continue" hidden>
+          <span class="continue-thumb" id="continue-thumb" hidden>
+            <img id="continue-thumb-img" alt="" draggable="false">
+          </span>
+          <span class="continue-icon icon-blue" id="continue-icon" hidden></span>
+          <span class="btn-text">
+            <span class="continue-label"></span>
+            <span class="btn-title"></span>
+            <span class="btn-desc"></span>
+          </span>
+          <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+
+        <div class="hero-pair">
           <button class="menu-button btn-hero" id="btn-solo">
-            <span class="btn-icon icon-blue">
+            <span class="btn-icon">
               <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>
             </span>
             <span class="btn-text">
@@ -1164,76 +1361,57 @@
             </span>
             <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
           </button>
-          <div class="buttons-pair">
-            <button class="menu-button" id="btn-new-scratch">
-              <span class="btn-icon icon-green">
-                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-              </span>
-              <span class="btn-text">
-                <span class="btn-title"></span>
-                <span class="btn-desc"></span>
-              </span>
-              <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-            </button>
-            <button class="menu-button" id="btn-new-extension">
-              <span class="btn-icon icon-purple">
-                <svg viewBox="0 0 24 24"><rect x="14" y="2" width="8" height="8" rx="1.5"/><path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2"/></svg>
-              </span>
-              <span class="btn-text">
-                <span class="btn-title"></span>
-                <span class="btn-desc"></span>
-              </span>
-              <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-            </button>
-          </div>
-          <div class="buttons-pair">
-            <button class="menu-button" id="btn-open-file">
-              <span class="btn-icon icon-orange">
-                <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
-              </span>
-              <span class="btn-text">
-                <span class="btn-title"></span>
-                <span class="btn-desc"></span>
-              </span>
-              <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-            </button>
-            <button class="menu-button" id="btn-image-editor">
-              <span class="btn-icon icon-pink">
-                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15.5l-4.2-4.2a1.5 1.5 0 0 0-2.1 0L6 20"/></svg>
-              </span>
-              <span class="btn-text">
-                <span class="btn-title"></span>
-                <span class="btn-desc"></span>
-              </span>
-              <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-            </button>
-          </div>
-          <div class="buttons-pair">
-            <button class="menu-button" id="btn-collab-host">
-              <span class="btn-icon icon-teal">
-                <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-              </span>
-              <span class="btn-text">
-                <span class="btn-title"></span>
-                <span class="btn-desc"></span>
-              </span>
-              <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-            </button>
-            <button class="menu-button" id="btn-collab-join">
-              <span class="btn-icon icon-indigo">
-                <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
-              </span>
-              <span class="btn-text">
-                <span class="btn-title"></span>
-                <span class="btn-desc"></span>
-              </span>
-              <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-            </button>
-          </div>
+          <button class="menu-button" id="btn-new-scratch">
+            <span class="btn-icon icon-blue">
+              <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+            <span class="btn-text">
+              <span class="btn-title"></span>
+              <span class="btn-desc"></span>
+            </span>
+            <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
         </div>
+
+        <div class="tile-grid">
+          <button class="menu-button tile" id="btn-open-file">
+            <span class="btn-icon icon-blue">
+              <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+            </span>
+            <span class="btn-text">
+              <span class="btn-title"></span>
+            </span>
+          </button>
+          <button class="menu-button tile" id="btn-image-editor">
+            <span class="btn-icon icon-blue">
+              <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15.5l-4.2-4.2a1.5 1.5 0 0 0-2.1 0L6 20"/></svg>
+            </span>
+            <span class="btn-text">
+              <span class="btn-title"></span>
+            </span>
+          </button>
+          <button class="menu-button tile" id="btn-new-extension">
+            <span class="btn-icon icon-blue">
+              <svg viewBox="0 0 24 24"><rect x="14" y="2" width="8" height="8" rx="1.5"/><path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2"/></svg>
+            </span>
+            <span class="btn-text">
+              <span class="btn-title"></span>
+            </span>
+          </button>
+          <button class="menu-button tile" id="btn-collab">
+            <span class="btn-icon icon-blue">
+              <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <span class="btn-text">
+              <span class="btn-title"></span>
+            </span>
+          </button>
+        </div>
+
         <div class="recent" id="recent-section" hidden>
           <div class="recent-title" id="recent-title"></div>
           <div class="recent-list" id="recent-list"></div>
+          <button class="recent-all" id="btn-recent-all" hidden></button>
         </div>
       </section>
     </main>
@@ -1248,26 +1426,24 @@
       </span>
     </a>
 
-    <a id="github-button" href="https://github.com/NeoWarpEditor/NeoWarp-for-Android" title="">
-      <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
-      </svg>
-    </a>
-
-    <button id="settings-button" title="">
-      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-        <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
-      </svg>
-    </button>
-
     <div class="modal-overlay" id="collab-modal">
       <div class="collab-card" role="dialog" aria-modal="true" aria-labelledby="collab-modal-title">
         <div class="collab-card-header">
           <h2 id="collab-modal-title"></h2>
           <p id="collab-modal-subtitle"></p>
         </div>
+        <button class="menu-button" id="btn-collab-join">
+          <span class="btn-icon icon-blue">
+            <svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+          </span>
+          <span class="btn-text">
+            <span class="btn-title"></span>
+            <span class="btn-desc"></span>
+          </span>
+          <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
         <button class="menu-button" id="btn-collab-open-file">
-          <span class="btn-icon icon-orange">
+          <span class="btn-icon icon-blue">
             <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
           </span>
           <span class="btn-text">
@@ -1277,7 +1453,7 @@
           <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
         </button>
         <button class="menu-button" id="btn-collab-new">
-          <span class="btn-icon icon-green">
+          <span class="btn-icon icon-blue">
             <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           </span>
           <span class="btn-text">
@@ -1321,12 +1497,26 @@
           openFileDesc: '打开本地已有的项目',
           imageEditor: '图片编辑器',
           imageEditorDesc: '裁剪、滤镜与美化图片',
+          collab: '协作',
+          collabDesc: '发起或加入协作',
           collabHost: '发起协作',
           collabHostDesc: '邀请伙伴一起编辑项目',
           collabJoin: '加入协作',
           collabJoinDesc: '加入局域网内的协作房间',
-          collabModalTitle: '发起协作',
-          collabModalSubtitle: '选择要协作的项目',
+          collabModalTitle: '协作',
+          collabModalSubtitle: '选择加入房间或发起协作',
+          continue: '继续上次项目',
+          editedAgo: '{time}编辑',
+          timeJust: '刚刚',
+          timeMin: ' 分钟',
+          timeHour: ' 小时',
+          timeDay: ' 天',
+          ago: '前',
+          earlier: '更早的项目',
+          viewAll: '查看全部',
+          viewLess: '收起',
+          unavailable: '文件不可用',
+          missingFile: '（文件不可用）',
           collabOpenFile: '打开 sb3 文件',
           collabOpenFileDesc: '选择本地已有的项目',
           collabNew: '新建空白项目',
@@ -1350,12 +1540,26 @@
           openFileDesc: 'Open an existing local project',
           imageEditor: 'Image Editor',
           imageEditorDesc: 'Crop, filter and beautify images',
+          collab: 'Collaboration',
+          collabDesc: 'Host or join a session',
           collabHost: 'Start Collaboration',
           collabHostDesc: 'Invite others to edit together',
           collabJoin: 'Join Collaboration',
           collabJoinDesc: 'Join a room on your LAN',
-          collabModalTitle: 'Start Collaboration',
-          collabModalSubtitle: 'Choose a project to collaborate on',
+          collabModalTitle: 'Collaboration',
+          collabModalSubtitle: 'Join a room or start hosting',
+          continue: 'Continue',
+          editedAgo: 'Edited {time}',
+          timeJust: 'just now',
+          timeMin: ' min',
+          timeHour: ' h',
+          timeDay: ' d',
+          ago: ' ago',
+          earlier: 'Earlier Projects',
+          viewAll: 'Show all',
+          viewLess: 'Show less',
+          unavailable: 'File unavailable',
+          missingFile: ' (file unavailable)',
           collabOpenFile: 'Open an sb3 File',
           collabOpenFileDesc: 'Open an existing local project',
           collabNew: 'New Blank Project',
@@ -1541,7 +1745,7 @@
         parts.feDisp.setAttribute('scale', amount);
       }
 
-      const LG_SELECTOR = '.menu-button:not(#btn-collab-open-file):not(#btn-collab-new), .recent-item, #github-button, #settings-button, #update-capsule';
+      const LG_SELECTOR = '.menu-button:not(#btn-collab-open-file):not(#btn-collab-new):not(#btn-collab-join), .recent-item, #settings-button, #update-capsule';
       let lgObserver = null;
 
       function lgApply(el) {
@@ -1683,12 +1887,7 @@
 
       const logoWrap = document.getElementById('logo-wrap');
       const brandName = document.getElementById('brand-name');
-      const brandVersion = document.getElementById('brand-version');
-
-      if (info.version) {
-        brandVersion.textContent = 'v' + info.version;
-        brandVersion.hidden = false;
-      }
+      // NeoWarp: 版本号与 GitHub 入口已移至 设置 → 关于
 
       const applyBranding = (logo, text) => {
         const name = text || 'NeoWarp';
@@ -1839,26 +2038,26 @@
       // ===== 填充按钮与文案 =====
       function fillButton(id, title, desc) {
         const button = document.getElementById(id);
+        if (!button) return;
         button.querySelector('.btn-title').textContent = title;
-        button.querySelector('.btn-desc').textContent = desc;
+        const descEl = button.querySelector('.btn-desc');
+        if (descEl) descEl.textContent = desc;
       }
 
       fillButton('btn-solo', strings.solo, strings.soloDesc);
       fillButton('btn-new-scratch', strings.newScratch, strings.newScratchDesc);
       fillButton('btn-new-extension', strings.newExtension, strings.newExtensionDesc);
+      fillButton('btn-collab', strings.collab, strings.collabDesc);
       fillButton('btn-open-file', strings.openFile, strings.openFileDesc);
       fillButton('btn-image-editor', strings.imageEditor, strings.imageEditorDesc);
-      fillButton('btn-collab-host', strings.collabHost, strings.collabHostDesc);
       fillButton('btn-collab-join', strings.collabJoin, strings.collabJoinDesc);
       fillButton('btn-collab-open-file', strings.collabOpenFile, strings.collabOpenFileDesc);
       fillButton('btn-collab-new', strings.collabNew, strings.collabNewDesc);
       document.getElementById('collab-modal-title').textContent = strings.collabModalTitle;
+      document.querySelector('.continue-label').textContent = strings.continue;
       document.getElementById('collab-modal-subtitle').textContent = strings.collabModalSubtitle;
       document.getElementById('btn-collab-cancel').textContent = strings.cancel;
-      const githubButton = document.getElementById('github-button');
       const settingsButton = document.getElementById('settings-button');
-      githubButton.title = strings.github;
-      githubButton.setAttribute('aria-label', strings.github);
       settingsButton.title = strings.settings;
       settingsButton.setAttribute('aria-label', strings.settings);
 
@@ -1879,47 +2078,112 @@
       const ICON_JS = '<svg viewBox="0 0 24 24"><path d="M8 6 3 12l5 6"/><path d="M16 6l5 6-5 6"/></svg>';
       const recentSection = document.getElementById('recent-section');
       const recentList = document.getElementById('recent-list');
-      document.getElementById('recent-title').textContent = strings.recent;
+      // recent-title 在 renderRecent 中按「更早的项目」填充
+
+      // 相对时间："2 小时前"；超过一周显示日期
+      function relativeTime(ts) {
+        if (!ts) return '';
+        const diff = Date.now() - ts;
+        const min = Math.floor(diff / 60000);
+        if (min < 1) return strings.timeJust;
+        if (min < 60) return min + strings.timeMin + strings.ago;
+        const hr = Math.floor(min / 60);
+        if (hr < 24) return hr + strings.timeHour + strings.ago;
+        const day = Math.floor(hr / 24);
+        if (day < 7) return day + strings.timeDay + strings.ago;
+        const d = new Date(ts);
+        if (lang === 'zh') return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      }
+
+      function buildRecentRow(project) {
+        const missing = project.exists === false;
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'recent-item' + (missing ? ' recent-missing' : '');
+        row.title = missing ? strings.unavailable : project.path;
+        const badge = document.createElement('span');
+        badge.className = 'recent-badge ' + (project.type === 'extension' ? 'recent-icon-js' : 'recent-icon-scratch');
+        badge.innerHTML = project.type === 'extension' ? ICON_JS : ICON_SCRATCH;
+        const text = document.createElement('span');
+        text.className = 'recent-text';
+        const name = document.createElement('span');
+        name.className = 'recent-name';
+        name.textContent = project.name + (missing ? strings.missingFile : '');
+        const itemTime = document.createElement('span');
+        itemTime.className = 'recent-path';
+        itemTime.textContent = relativeTime(project.mtime);
+        text.appendChild(name);
+        text.appendChild(itemTime);
+        row.appendChild(badge);
+        row.appendChild(text);
+        row.addEventListener('click', () => {
+          if (missing) {
+            showToast(strings.unavailable);
+            return;
+          }
+          HomePreload.openRecentProject(project.path).then((result) => {
+            if (result === 'not-found') {
+              showToast(strings.recentMissing);
+              renderRecent();
+            }
+          });
+        });
+        return row;
+      }
+
+      // ===== 「继续上次项目」大卡片 + 更早的项目列表 =====
+      const continueCard = document.getElementById('btn-continue');
+      const continueThumbWrap = document.getElementById('continue-thumb');
+      const continueThumbImg = document.getElementById('continue-thumb-img');
+      const continueIcon = document.getElementById('continue-icon');
+      const recentAllButton = document.getElementById('btn-recent-all');
+      let recentShowAll = false;
+      recentAllButton.addEventListener('click', () => {
+        recentShowAll = !recentShowAll;
+        renderRecent();
+      });
 
       function renderRecent() {
         HomePreload.getRecentProjects().then((data) => {
-          if (!data || !data.show || !data.projects || !data.projects.length) {
-            recentSection.hidden = true;
-            recentList.textContent = '';
-            return;
-          }
-          recentSection.hidden = false;
-          recentList.textContent = '';
-          for (const project of data.projects) {
-            const row = document.createElement('button');
-            row.type = 'button';
-            row.className = 'recent-item';
-            row.title = project.path;
-            const badge = document.createElement('span');
-            badge.className = 'recent-badge ' + (project.type === 'extension' ? 'recent-icon-js' : 'recent-icon-scratch');
-            badge.innerHTML = project.type === 'extension' ? ICON_JS : ICON_SCRATCH;
-            const text = document.createElement('span');
-            text.className = 'recent-text';
-            const name = document.createElement('span');
-            name.className = 'recent-name';
-            name.textContent = project.name;
-            const itemPath = document.createElement('span');
-            itemPath.className = 'recent-path';
-            itemPath.textContent = project.path;
-            text.appendChild(name);
-            text.appendChild(itemPath);
-            row.appendChild(badge);
-            row.appendChild(text);
-            row.addEventListener('click', () => {
-              HomePreload.openRecentProject(project.path).then((result) => {
+          const projects = (data && data.projects) || [];
+          const enabled = !!(data && data.show);
+          // 「继续上次项目」：最近一条可用的项目；无历史时整块隐藏
+          const first = projects.find(p => p.exists !== false);
+          const hasContinue = enabled && !!first;
+          continueCard.hidden = !hasContinue;
+          if (hasContinue) {
+            document.querySelector('#btn-continue .btn-title').textContent = first.name;
+            document.querySelector('#btn-continue .btn-desc').textContent =
+              strings.editedAgo.replace('{time}', relativeTime(first.mtime));
+            if (first.thumb) {
+              continueThumbImg.src = '/__thumb/' + first.thumb;
+              continueThumbWrap.hidden = false;
+              continueIcon.hidden = true;
+            } else {
+              continueIcon.innerHTML = first.type === 'extension' ? ICON_JS : ICON_SCRATCH;
+              continueThumbWrap.hidden = true;
+              continueIcon.hidden = false;
+            }
+            continueCard.onclick = () => {
+              HomePreload.openRecentProject(first.path).then((result) => {
                 if (result === 'not-found') {
                   showToast(strings.recentMissing);
                   renderRecent();
                 }
               });
-            });
-            recentList.appendChild(row);
+            };
           }
+          // 更早的项目：其余条目（默认 3 条，可展开全部；失效条目置灰）
+          const rest = projects.filter(p => p !== first);
+          recentSection.hidden = !(enabled && rest.length);
+          recentList.textContent = '';
+          const shown = recentShowAll ? rest : rest.slice(0, 3);
+          for (const project of shown) {
+            recentList.appendChild(buildRecentRow(project));
+          }
+          recentAllButton.hidden = !(rest.length > 3);
+          recentAllButton.textContent = recentShowAll ? strings.viewLess : strings.viewAll;
           updateLiquidGlass();
         });
       };
@@ -1955,16 +2219,17 @@
         // 弹窗内的两个按钮不走液态玻璃（见 LG_SELECTOR），
         // 这里仅为其它玻璃目标的状态兜底刷新
         updateLiquidGlass();
-        document.getElementById('btn-collab-open-file').focus();
+        document.getElementById('btn-collab-join').focus();
       }
 
       function hideCollabModal() {
         collabModal.classList.remove('open');
       }
 
-      document.getElementById('btn-collab-host').addEventListener('click', showCollabModal);
+      document.getElementById('btn-collab').addEventListener('click', showCollabModal);
 
       document.getElementById('btn-collab-join').addEventListener('click', () => {
+        hideCollabModal();
         HomePreload.openCollabJoin();
       });
 

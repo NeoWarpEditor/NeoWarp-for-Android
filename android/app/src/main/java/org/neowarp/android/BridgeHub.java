@@ -25,6 +25,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import java.net.HttpURLConnection;
@@ -2447,14 +2448,94 @@ public class BridgeHub {
         try {
             JSONArray list = new JSONArray(settings().getString("recentProjects", "[]"));
             JSONArray out = new JSONArray();
-            for (int i = 0; i < list.length() && out.length() < 6; i++) {
+            for (int i = 0; i < list.length() && out.length() < MAX_RECENT; i++) {
                 JSONObject it = list.getJSONObject(i);
                 Uri u = Uri.parse(it.optString("path"));
-                if (fileExists(u)) out.put(it);
+                // NeoWarp: 不再直接过滤失效文件 —— 返回 exists 字段由主页置灰
+                // 并提示「文件不可用」；mtime 取保存时间（缺省为加入时间）；
+                // thumb 为主页保存时截取的舞台缩略图文件名。
+                boolean exists = fileExists(u);
+                it.put("exists", exists);
+                long mtime = it.optLong("savedAt", 0);
+                if (mtime <= 0) mtime = it.optLong("openedAt", 0);
+                it.put("mtime", mtime);
+                String thumb = it.optString("thumb", "");
+                if (thumb.isEmpty() || !new File(app.getFilesDir(), "recent_thumbs/" + thumb).exists()) {
+                    it.remove("thumb");
+                }
+                out.put(it);
             }
             return out;
         } catch (Exception e) {
             return new JSONArray();
+        }
+    }
+
+    /* ============================================================
+     * 最近项目缩略图（保存时由编辑器截取舞台画面）
+     * ============================================================ */
+
+    private static String thumbKey(String path) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("MD5")
+                    .digest(path.getBytes("UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : digest) sb.append(String.format("%02x", b));
+            return sb.toString() + ".jpg";
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** 编辑器保存完成时调用：按写流句柄定位最近项目记录，更新保存时间与缩略图 */
+    @android.webkit.JavascriptInterface
+    public void saveRecentThumb(String handleId, String dataUrl) {
+        try {
+            FileHandle h = handle(handleId);
+            if (h == null || dataUrl == null || !dataUrl.startsWith("data:image/")) return;
+            String key = thumbKey(h.uri.toString());
+            if (key == null) return;
+            String b64 = dataUrl.substring(dataUrl.indexOf(',') + 1);
+            byte[] bytes = Base64.decode(b64, Base64.NO_WRAP);
+            if (bytes.length < 64) return;
+            File dir = new File(app.getFilesDir(), "recent_thumbs");
+            if (!dir.exists()) dir.mkdirs();
+            try (FileOutputStream fos = new FileOutputStream(new File(dir, key))) {
+                fos.write(bytes);
+            }
+            updateRecentMeta(h.uri.toString(), key);
+        } catch (Exception e) {
+            android.util.Log.e("NeoWarp", "saveRecentThumb", e);
+        }
+    }
+
+    private void updateRecentMeta(String path, String thumbName) {
+        try {
+            JSONArray list = new JSONArray(settings().getString("recentProjects", "[]"));
+            boolean changed = false;
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject it = list.getJSONObject(i);
+                if (path.equals(it.optString("path"))) {
+                    it.put("savedAt", System.currentTimeMillis());
+                    if (thumbName != null) it.put("thumb", thumbName);
+                    changed = true;
+                    break;
+                }
+            }
+            if (changed) settings().edit().putString("recentProjects", list.toString()).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    /** 主页缩略图伺服：/__thumb/<md5>.jpg -> filesDir/recent_thumbs/<md5>.jpg */
+    public WebResourceResponse serveRecentThumb(String name) {
+        try {
+            if (name == null || !name.matches("[0-9a-f]{32}\\.jpg")) return null;
+            File f = new File(new File(app.getFilesDir(), "recent_thumbs"), name);
+            if (!f.exists()) return null;
+            return new WebResourceResponse("image/jpeg", null, new java.io.FileInputStream(f));
+        } catch (Exception e) {
+            return null;
         }
     }
 

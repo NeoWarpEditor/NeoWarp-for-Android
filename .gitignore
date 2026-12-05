@@ -30,3 +30,4 @@ android/capacitor-cordova-android-plugins/build/
 *.idsig
 NeoWarp-source-*.zip
 pnpm-lock.yaml
+*.html.tmp

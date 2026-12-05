@@ -326,6 +326,33 @@
         port.postMessage({ response: { id: data.id, result: null } });
       } else if (data.finish) {
         java.writeFinish(handleId);
+        // NeoWarp: 保存完成 -> 截取舞台画面作为最近项目缩略图（失败静默，
+        // 不影响保存流程）。取舞台 canvas 中尺寸最大的一帧（渲染层），
+        // cover 裁剪到 384x288，JPEG 压缩后交给 Java 存入最近项目记录。
+        try {
+          var nwCanvasList = document.querySelectorAll('[class*="stage_stage_"] canvas');
+          var nwCv = null;
+          for (var ni = 0; ni < nwCanvasList.length; ni++) {
+            if (!nwCv || nwCanvasList[ni].width * nwCanvasList[ni].height > nwCv.width * nwCv.height) {
+              nwCv = nwCanvasList[ni];
+            }
+          }
+          if (nwCv && nwCv.width > 8 && nwCv.height > 8) {
+            var nwSmall = document.createElement('canvas');
+            nwSmall.width = 384;
+            nwSmall.height = 288;
+            var nwCtx = nwSmall.getContext('2d');
+            nwCtx.fillStyle = '#0e0e10';
+            nwCtx.fillRect(0, 0, nwSmall.width, nwSmall.height);
+            var nwS = Math.max(nwSmall.width / nwCv.width, nwSmall.height / nwCv.height);
+            var nwDw = nwCv.width * nwS, nwDh = nwCv.height * nwS;
+            try {
+              nwCtx.drawImage(nwCv, (nwSmall.width - nwDw) / 2, (nwSmall.height - nwDh) / 2, nwDw, nwDh);
+              var nwUrl = nwSmall.toDataURL('image/jpeg', 0.62);
+              if (java.saveRecentThumb) java.saveRecentThumb(handleId, nwUrl);
+            } catch (nwErr) {}
+          }
+        } catch (nwErr) {}
         port.postMessage({ response: { id: data.id, result: null } });
       } else if (data.abort) {
         java.writeAbort(handleId);
