@@ -60109,7 +60109,7 @@ exports = module.exports = __webpack_require__(/*! ../../../node_modules/css-loa
 
 
 // module
-exports.push([module.i, "#app {\n  position: absolute;\n  top: 0;\n  left: 0;\n  width: 100%;\n  height: 100%;\n  min-width: 1024px;\n  min-height: 640px;\n}\na {\n  color: #25d;\n  text-decoration: underline;\n  cursor: pointer;\n}\n[theme=\"dark\"] a {\n  color: #4af;\n}\np {\n  margin: 0;\n}\n/* NeoWarp: Blockly 右键菜单圆角 */\n.blocklyContextMenu {\n  border-radius: 12px !important;\n  overflow: hidden;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18) !important;\n  border: 1px solid rgba(0, 0, 0, 0.1) !important;\n}\n.blocklyContextMenu .goog-menuitem {\n  border-radius: 8px;\n  margin: 2px 4px;\n  transition: background 0.12s ease, color 0.12s ease;\n}\n/* NeoWarp: 分隔行去白线。\n   scratch-gui 的 addons api.js 会给分隔项写内联\n   border-top: 1px solid var(--ui-black-transparent)，而深色主题下该变量\n   是发白的 #ffffff26，积木描边主题（editor-colored-context-menus）还会把\n   线改成积木描边色，菜单里因此出现两条突兀的白线。这里统一去掉线，\n   只保留分隔间距（分隔项本身禁用、无 hover，方角不影响观感）。\n   .goog-menuitem 写两遍提高优先级，压过上面两个 !important 覆盖。 */\n.blocklyContextMenu .goog-menuitem.goog-menuitem[style*=\"border-top\"] {\n  border-top: none !important;\n  padding-top: 6px !important;\n  border-radius: 0 !important;\n}\n/* NeoWarp: 右键菜单毛玻璃（桌面设置 → UI 设置开关）。\n   半透明底 + backdrop 模糊，随编辑器深浅主题切换底色；关闭开关时\n   任何属性都不存在，菜单完全回到原生不透明样式。 */\n[data-ctx-menu-glass=\"on\"] .blocklyContextMenu {\n  backdrop-filter: blur(22px) saturate(160%) !important;\n  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;\n}\n[data-gui-theme=\"dark\"][data-ctx-menu-glass=\"on\"] .blocklyContextMenu {\n  background: rgba(17, 17, 17, 0.55) !important;\n  border-color: rgba(255, 255, 255, 0.14) !important;\n  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45) !important;\n}\n[data-gui-theme=\"light\"][data-ctx-menu-glass=\"on\"] .blocklyContextMenu {\n  background: rgba(255, 255, 255, 0.62) !important;\n  border-color: rgba(0, 0, 0, 0.08) !important;\n}\n/* 毛玻璃开启时悬停块也改为半透明，让模糊背景透出来 */\n[data-ctx-menu-glass=\"on\"] .blocklyContextMenu .goog-menuitem-highlight {\n  background-color: rgba(128, 128, 128, 0.16) !important;\n}\n/* NeoWarp: 角色与造型右键菜单（react-contextmenu）圆角\n   scratch-gui 的 ContextMenu 组件（context-menu.css）被角色列表与造型列表\n   共用的 SpriteSelectorItem 复用，此处一处覆盖即可同时作用于两个菜单。\n   CSS Modules 编译后类名带 hash，沿用 [class*=\"...\"] 属性选择器匹配，\n   与上方 .blocklyContextMenu 及 menu-bar 覆盖写法一致。 */\n[class*=\"context-menu_context-menu_\"] {\n  border-radius: 12px !important;\n  overflow: hidden;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18) !important;\n  border: 1px solid rgba(0, 0, 0, 0.1) !important;\n}\n[class*=\"context-menu_context-menu_\"] [class*=\"context-menu_menu-item\"] {\n  border-radius: 8px;\n  margin: 2px 4px;\n}\n/* ============================================================\n   NeoWarp: 扩展库面板（Library / Extension Modal）Apple Design 风格\n   说明：\n   1. CSS Modules 编译后类名带 hash，使用属性选择器覆盖；\n   2. 颜色一律使用 scratch-gui 的主题 CSS 变量（var(--ui-*) / var(--text-primary)\n      / var(--looks-secondary) 等），深浅主题自动适配，无需 [theme=\"dark\"]；\n   3. 卡片用直接子选择器 \">\" 精确匹配，避免误伤 library-item-name /\n      library-item-image 等内部子元素；\n   4. 区分「容器」与「内容」类名时利用编译后类名的尾部下划线，\n      如 [class*=\"library-item-image_\"] 只命中 <img>，不会命中\n      library-item-image-container（后者编译为 ...-image-container_hash）。\n   ============================================================ */\n/* 动效令牌：统一缓动曲线与时长，便于整体调节节奏 */\n:root {\n  /* 标准进入/退出曲线，接近 Apple 的 ease-out 观感 */\n  --nw-ease: cubic-bezier(0.22, 0.61, 0.36, 1);\n  /* 轻微回弹，用于选中态强调 */\n  --nw-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);\n  --nw-dur-fast: 0.16s;\n  --nw-dur: 0.26s;\n  --nw-dur-slow: 0.4s;\n}\n/* 弹窗遮罩：更柔和的暗化 + 更强模糊，并淡入出现 */\n@keyframes gui_neowarpOverlayIn_14bKs {\n  from { opacity: 0; }\n  to { opacity: 1; }\n}\n[class*=\"modal-overlay\"] {\n  background-color: var(--ui-modal-overlay) !important;\n  backdrop-filter: saturate(160%) blur(20px) !important;\n  -webkit-backdrop-filter: saturate(160%) blur(20px) !important;\n  animation: gui_neowarpOverlayIn_14bKs var(--nw-dur) var(--nw-ease) backwards;\n}\n/* NeoWarp: 弹窗主体通用规则（所有模态）——去白色描边，背景/前景跟随主题 */\n[class*=\"modal-content\"] {\n  border: none !important;\n  overflow: hidden;\n  background: var(--ui-modal-background) !important;\n  color: var(--ui-modal-foreground) !important;\n}\n/* 全屏模态（扩展库）：整体从 98% 缩放淡入，营造\"面板推进\"观感 */\n@keyframes gui_neowarpPanelIn_xxIMh {\n  from { opacity: 0; transform: scale(0.985); }\n  to { opacity: 1; transform: scale(1); }\n}\n/* 非全屏模态（设置、我的扩展等）：从下方微微升起 */\n@keyframes gui_neowarpDialogIn_1T9vV {\n  from { opacity: 0; transform: translateY(12px) scale(0.97); }\n  to { opacity: 1; transform: translateY(0) scale(1); }\n}\n/* NeoWarp: 全屏模态（扩展库）专属——去掉圆角与阴影，呈全屏面板观感。\n   动画不用 both 填充，避免结束后残留 transform：全屏面板一旦成为\n   containing block，内部 position: fixed 元素的定位基准会改变。 */\n[class*=\"modal-content\"][class*=\"full-screen\"] {\n  border-radius: 0 !important;\n  box-shadow: none !important;\n  animation: gui_neowarpPanelIn_xxIMh var(--nw-dur-slow) var(--nw-ease);\n  transform-origin: center center;\n}\n/* NeoWarp: 非全屏模态（如高级设置弹窗）——恢复圆角与柔和阴影，与右键菜单风格一致 */\n[class*=\"modal-content\"]:not([class*=\"full-screen\"]) {\n  border-radius: 16px !important;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), 0 24px 64px rgba(0, 0, 0, 0.16) !important;\n  animation: gui_neowarpDialogIn_1T9vV var(--nw-dur-slow) var(--nw-ease);\n}\n/* 头部：毛玻璃 + 主题色，去掉原 Scratch 蓝色。\n   注意选择器必须是 [class*=\"header_\"]（含编译后哈希的类名形如 modal_header_xxx），\n   不能写成 [class*=\"header\"]：后者会误命中 header 的 flex 子项\n   （modal_header-item_*、modal_header-item-title_*、modal_header-item-close_*），\n   给它们也加上半透明背景与 backdrop-filter。 */\n[class*=\"modal-content\"] [class*=\"header_\"] {\n  background: color-mix(in srgb, var(--ui-modal-header-background) 72%, transparent) !important;\n  backdrop-filter: saturate(180%) blur(20px) !important;\n  -webkit-backdrop-filter: saturate(180%) blur(20px) !important;\n  color: var(--ui-modal-header-foreground) !important;\n  border-bottom: 0.5px solid var(--ui-black-transparent) !important;\n  font-weight: 600 !important;\n  letter-spacing: -0.2px !important;\n}\n/* scratch-gui 的弹窗标题采用负 margin 居中：header-item-title 借\n   margin: 0 -20rem 0 0 把文本居中到整个标题栏，文本两端会从左右两侧\n   20rem 宽的子项下方穿过（header-item-close 还带 z-index: 1）。\n   原版这些子项背景透明所以文本可见；若按子串匹配把背景/毛玻璃套到\n   子项上，右侧 20rem 宽的关闭区会变成一块磨砂面板，恰好把居中标题\n   盖到只剩第一个字的左边缘（还原点弹窗标题被裁成一条缝即此因）。\n   这里显式把子项重置回透明，毛玻璃只保留在标题栏整条上。 */\n[class*=\"modal-content\"] [class*=\"header-item\"] {\n  background: transparent !important;\n  backdrop-filter: none !important;\n  -webkit-backdrop-filter: none !important;\n}\n/* NeoWarp: 分节标题（位于 .body 内的 .header，如高级设置弹窗的\"特色/移除限制/外观\"等）\n   还原为简洁样式，避免被上方标题栏主题色规则误伤 */\n[class*=\"modal-content\"] [class*=\"body\"] [class*=\"header\"] {\n  background: transparent !important;\n  backdrop-filter: none !important;\n  -webkit-backdrop-filter: none !important;\n  border-bottom: none !important;\n  color: var(--text-primary) !important;\n  font-weight: 700 !important;\n  letter-spacing: normal !important;\n}\n/* 标题栏左侧「返回」按钮与右侧关闭按钮：加入 hover/active 反馈。\n   scratch-gui 的 Button 组件本身无过渡，这里补齐。 */\n[class*=\"modal-content\"] [class*=\"back-button\"] {\n  border-radius: 999px !important;\n  padding: 0.25rem 0.6rem !important;\n  transition:\n    background var(--nw-dur-fast) var(--nw-ease),\n    transform var(--nw-dur-fast) var(--nw-ease) !important;\n}\n[class*=\"modal-content\"] [class*=\"back-button\"]:hover {\n  background: color-mix(in srgb, var(--ui-modal-header-foreground) 16%, transparent) !important;\n}\n[class*=\"modal-content\"] [class*=\"back-button\"]:active {\n  transform: scale(0.94);\n}\n[class*=\"modal-content\"] [class*=\"close-button\"] {\n  transition:\n    background var(--nw-dur-fast) var(--nw-ease),\n    transform var(--nw-dur-fast) var(--nw-ease) !important;\n}\n[class*=\"modal-content\"] [class*=\"close-button\"]:hover {\n  transform: scale(1.08);\n}\n[class*=\"modal-content\"] [class*=\"close-button\"]:active {\n  transform: scale(0.92);\n}\n/* 过滤栏：背景透明，与头部融合。\n   注意：library.jsx 给搜索框、分隔条、每个标签都加了 filterBarItem，\n   编译后类名含 \"filter-bar\"，所以只能用 library_filter-bar_ 精确命中\n   容器本身，否则 padding/背景会被错误地套到子元素上。 */\n[class*=\"library_filter-bar_\"] {\n  background: transparent !important;\n  padding: 0.85rem 1.25rem !important;\n}\n/* 标签容器：原生固定 2.5rem 高且顶对齐，chip 变矮后会贴顶，改为垂直居中 */\n[class*=\"library_tag-wrapper_\"] {\n  align-items: center;\n  gap: 0.4rem;\n}\n/* 标签由 gap 控制间距，去掉原生 filterBarItem 的 margin-right 避免间距翻倍 */\n[class*=\"library_tag-wrapper_\"] [class*=\"tag-button_tag-button_\"] {\n  margin-right: 0 !important;\n  margin-left: 0 !important;\n}\n/* 过滤栏内的竖直虚线分隔条：改为极细实线，降低视觉噪声 */\n[class*=\"library_divider_\"] {\n  border-right: 1px solid var(--ui-black-transparent) !important;\n  transform: none !important;\n  height: 1.25rem !important;\n  align-self: center;\n  opacity: 0.7;\n}\n/* 搜索框：Filter 组件是\"外层大胶囊容器 div.filter + 内层 input.filter-input\"。\n   容器用 filter.css 的编译名 filter_filter_ 精确命中（不会误伤\n   filter_filter-icon_ / filter_filter-input_，它们第二段后接连字符），\n   保留外层大圆角胶囊，内层 input 完全透明无框。 */\n[class*=\"filter_filter_\"] {\n  border-radius: 999px !important;\n  background: var(--input-background) !important;\n  border: 0.5px solid var(--ui-black-transparent) !important;\n  transition:\n    background var(--nw-dur) var(--nw-ease),\n    border-color var(--nw-dur) var(--nw-ease),\n    box-shadow var(--nw-dur) var(--nw-ease) !important;\n}\n[class*=\"filter_filter_\"]:focus-within {\n  background: var(--ui-white) !important;\n  border-color: var(--looks-secondary) !important;\n  box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--looks-secondary) 22%, transparent) !important;\n}\n/* 内层输入框：透明无框，仅保留文字与宽度动画 */\n[class*=\"filter-input\"] {\n  border: none !important;\n  background: transparent !important;\n  font-size: 13px !important;\n  color: var(--text-primary) !important;\n  transition: width var(--nw-dur-slow) var(--nw-ease) !important;\n}\n/* 清空按钮（x）：hover 由原生 scale(1.2) 改为更克制的缩放并加过渡 */\n[class*=\"filter_x-icon-wrapper_\"] {\n  transition: opacity var(--nw-dur-fast) var(--nw-ease), transform var(--nw-dur-fast) var(--nw-ease) !important;\n}\n[class*=\"filter_x-icon-wrapper_\"]:hover {\n  transform: scale(1.12) !important;\n}\n/* 标签按钮：iOS 风格胶囊 chip，颜色跟随主题，切换带平滑过渡。\n   原生 height 固定为 2.5rem（filter bar 高度），会把 12px 文字撑成方块观感，\n   改为由 padding 决定高度。 */\n[class*=\"tag-button_tag-button_\"] {\n  border-radius: 999px !important;\n  border: 0.5px solid var(--ui-black-transparent) !important;\n  background: color-mix(in srgb, var(--ui-black-transparent) 40%, transparent) !important;\n  color: var(--text-primary) !important;\n  font-weight: 500 !important;\n  padding: 0.35rem 0.9rem !important;\n  font-size: 12px !important;\n  height: auto !important;\n  transition:\n    background var(--nw-dur) var(--nw-ease),\n    color var(--nw-dur) var(--nw-ease),\n    border-color var(--nw-dur) var(--nw-ease),\n    transform var(--nw-dur-fast) var(--nw-ease),\n    box-shadow var(--nw-dur) var(--nw-ease) !important;\n}\n[class*=\"tag-button_tag-button_\"]:hover {\n  background: color-mix(in srgb, var(--ui-black-transparent) 70%, transparent) !important;\n  transform: translateY(-1px);\n}\n[class*=\"tag-button_tag-button_\"]:active {\n  transform: scale(0.96);\n}\n@keyframes gui_neowarpTagPop_2WJR- {\n  0% { transform: scale(0.92); }\n  60% { transform: scale(1.06); }\n  100% { transform: scale(1); }\n}\n[class*=\"tag-button_tag-button_\"][class*=\"active\"] {\n  background: var(--looks-secondary) !important;\n  color: #ffffff !important;\n  border-color: transparent !important;\n  box-shadow: 0 2px 8px color-mix(in srgb, var(--looks-secondary) 35%, transparent) !important;\n  animation: gui_neowarpTagPop_2WJR- var(--nw-dur-slow) var(--nw-ease-spring) !important;\n}\n[class*=\"tag-button_tag-button_\"][class*=\"active\"]:hover {\n  background: var(--looks-secondary) !important;\n  transform: translateY(-1px);\n}\n/* 切换顶部分类时，卡片网格内容错落淡入过渡 */\n@keyframes gui_neowarpLibraryFadeIn_3X0mx {\n  from { opacity: 0; transform: translateY(10px) scale(0.97); }\n  to { opacity: 1; transform: translateY(0) scale(1); }\n}\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"],\n[class*=\"library-scroll-grid\"] > [class*=\"featured-item\"] {\n  animation: gui_neowarpLibraryFadeIn_3X0mx var(--nw-dur-slow) var(--nw-ease) backwards;\n}\n/* 前 12 张卡片错开延迟营造瀑布感；超出部分立即播放避免等待过久。\n   注意 :nth-child 基于\"父元素的子元素位置\"，Separator 分隔符也计入计数，\n   但视觉上仍能呈现自然的错落效果，无需精确按可见卡片序号延迟。 */\n[class*=\"library-scroll-grid\"] > *:nth-child(1) { animation-delay: 0ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(2) { animation-delay: 30ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(3) { animation-delay: 60ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(4) { animation-delay: 90ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(5) { animation-delay: 120ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(6) { animation-delay: 150ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(7) { animation-delay: 180ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(8) { animation-delay: 205ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(9) { animation-delay: 230ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(10) { animation-delay: 250ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(11) { animation-delay: 270ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(12) { animation-delay: 285ms; }\n/* 滚动网格：底色跟随主题，卡片间距更均匀，滚动更顺滑。\n   注意卡片自带 margin: 0.5rem，gap 仅做微调，避免行列间距过宽。 */\n[class*=\"library-scroll-grid\"] {\n  background: var(--ui-secondary) !important;\n  padding: 0.75rem 1rem 1.5rem 1rem !important;\n  gap: 0.25rem;\n  scroll-behavior: smooth;\n  overscroll-behavior: contain;\n}\n/* 细滚动条，避免默认宽滚动条割裂全屏面板 */\n[class*=\"library-scroll-grid\"]::-webkit-scrollbar {\n  width: 10px;\n}\n[class*=\"library-scroll-grid\"]::-webkit-scrollbar-track {\n  background: transparent;\n}\n[class*=\"library-scroll-grid\"]::-webkit-scrollbar-thumb {\n  background: color-mix(in srgb, var(--text-primary) 22%, transparent);\n  border-radius: 999px;\n  border: 3px solid transparent;\n  background-clip: content-box;\n}\n[class*=\"library-scroll-grid\"]::-webkit-scrollbar-thumb:hover {\n  background: color-mix(in srgb, var(--text-primary) 38%, transparent);\n  background-clip: content-box;\n}\n/* 扩展卡片：直接子选择器精确匹配卡片容器本身，排除 name/image 等子元素\n   去掉粗描边 → 柔和阴影 + 圆角，hover 微浮起；颜色跟随主题 */\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"] {\n  background: var(--ui-modal-background) !important;\n  border: none !important;\n  border-radius: 16px !important;\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.06) !important;\n  transition:\n    transform var(--nw-dur) var(--nw-ease),\n    box-shadow var(--nw-dur) var(--nw-ease) !important;\n  color: var(--text-primary) !important;\n}\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"]:hover {\n  transform: translateY(-4px);\n  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08), 0 14px 32px rgba(0, 0, 0, 0.13) !important;\n  border: none !important;\n}\n/* 按下时轻微回落，形成\"可点击\"的物理反馈 */\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"]:active {\n  transform: translateY(-1px) scale(0.985);\n  transition-duration: var(--nw-dur-fast) !important;\n}\n/* 键盘聚焦可见轮廓，保证无障碍可达性 */\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"]:focus-visible {\n  outline: none;\n  box-shadow:\n    0 0 0 3px color-mix(in srgb, var(--looks-secondary) 55%, transparent),\n    0 14px 32px rgba(0, 0, 0, 0.13) !important;\n}\n/* 禁用（Coming Soon）卡片不参与浮起反馈 */\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"][class*=\"disabled\"]:hover,\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"][class*=\"disabled\"]:active {\n  transform: none;\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.06) !important;\n}\n/* featured 大卡片同样匹配 */\n[class*=\"library-scroll-grid\"] > [class*=\"featured-item\"] {\n  border: none !important;\n  border-radius: 16px !important;\n  overflow: hidden;\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.06) !important;\n}\n/* 卡片图标：hover 时随卡片一起轻微放大，增强响应感。\n   末尾下划线确保只命中 <img class=\"library-item-image_hash\">，\n   不会误伤 library-item-image-container_hash。 */\n[class*=\"library-item-image_\"],\n[class*=\"featured-image_\"] {\n  transition: transform var(--nw-dur-slow) var(--nw-ease);\n}\n[class*=\"library-item\"]:hover [class*=\"library-item-image_\"],\n[class*=\"library-item\"]:hover [class*=\"featured-image_\"] {\n  transform: scale(1.05);\n}\n/* 卡片标题与描述：文字层级更清晰 */\n[class*=\"library-scroll-grid\"] [class*=\"library-item-name\"] {\n  letter-spacing: -0.1px;\n}\n[class*=\"library-scroll-grid\"] [class*=\"featured-description\"] {\n  opacity: 0.78;\n}\n/* NeoWarp 本地扩展（Expands 目录）：\n   大图与 Logo 均要求\"自适应填充\"，img 默认的 fill 拉伸会变形，改用 cover 裁切。\n   library-item-extension 类挂在所有扩展卡片上（不含服装/造型库）。 */\n[class*=\"library-item-extension\"] [class*=\"featured-image_\"] {\n  object-fit: cover;\n}\n[class*=\"library-item-inset-image\"] {\n  object-fit: cover;\n  border-radius: 8px;\n}\n/* 收藏按钮：从\"display 切换\"改为透明度+缩放淡入，避免突然弹出 */\n[class*=\"favorite-container\"] {\n  display: block !important;\n  opacity: 0;\n  transform: scale(0.8);\n  pointer-events: none;\n  transition:\n    opacity var(--nw-dur) var(--nw-ease),\n    transform var(--nw-dur) var(--nw-ease);\n}\n[class*=\"favorite-container\"][class*=\"active\"],\n[class*=\"library-item\"]:hover [class*=\"favorite-container\"],\n[class*=\"library-item\"]:focus-within [class*=\"favorite-container\"] {\n  opacity: 1;\n  transform: scale(1);\n  pointer-events: auto;\n}\n[class*=\"favorite-container\"]:hover {\n  transform: scale(1.12);\n}\n[class*=\"favorite-container\"]:active {\n  transform: scale(0.92);\n}\n/* 分隔符：更细更柔，替换原生 2px 实线。\n   编译后类名为 separator_separator_hash（[name]_[local]_[hash]）。 */\n[class*=\"separator_separator\"] {\n  border-top: 0.5px solid var(--ui-black-transparent) !important;\n  margin: 1rem 0 0.75rem 0 !important;\n  opacity: 0.8;\n}\n/* 加载 spinner 区域：淡入，避免闪烁 */\n[class*=\"spinner-wrapper\"] {\n  animation: gui_neowarpOverlayIn_14bKs var(--nw-dur) var(--nw-ease) both;\n}\n/* 深色模式下阴影增强。\n   跟随 scratch-gui 应用内主题（desktop-hoc.jsx 在 <html> 上维护\n   data-gui-theme），而非 OS 的 prefers-color-scheme——应用设为深色但系统为\n   浅色时，深色卡片上不应继续使用浅色阴影。 */\n[data-gui-theme=\"dark\"] [class*=\"library-scroll-grid\"] > [class*=\"library-item\"] {\n  box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.06) inset, 0 4px 14px rgba(0, 0, 0, 0.4) !important;\n}\n[data-gui-theme=\"dark\"] [class*=\"library-scroll-grid\"] > [class*=\"library-item\"]:hover {\n  box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.08) inset, 0 12px 32px rgba(0, 0, 0, 0.55) !important;\n}\n[data-gui-theme=\"dark\"] [class*=\"library-scroll-grid\"] > [class*=\"library-item\"][class*=\"disabled\"]:hover {\n  box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.06) inset, 0 4px 14px rgba(0, 0, 0, 0.4) !important;\n}\n/* 尊重系统\"减弱动态效果\"设置：关闭位移/缩放类动效，仅保留必要的淡入 */\n@media (prefers-reduced-motion: reduce) {\n  [class*=\"modal-content\"],\n  [class*=\"library-scroll-grid\"] > [class*=\"library-item\"],\n  [class*=\"library-scroll-grid\"] > [class*=\"featured-item\"],\n  [class*=\"tag-button_tag-button_\"][class*=\"active\"] {\n    animation: none !important;\n  }\n  [class*=\"library-scroll-grid\"] > [class*=\"library-item\"]:hover,\n  [class*=\"library-scroll-grid\"] > [class*=\"library-item\"]:active,\n  [class*=\"tag-button_tag-button_\"]:hover,\n  [class*=\"library-item\"]:hover [class*=\"library-item-image_\"],\n  [class*=\"library-item\"]:hover [class*=\"featured-image_\"] {\n    transform: none !important;\n  }\n  [class*=\"library-scroll-grid\"] {\n    scroll-behavior: auto;\n  }\n}\n/* ============================================================\n   NeoWarp: 扩展卡片右键菜单（extension-library.css）\n   编译后类名为 extension-library_context-menu_hash，与上方\n   react-contextmenu 的 context-menu_context-menu_ 不同，需单独覆盖。\n   ============================================================ */\n@keyframes gui_neowarpMenuIn_3XIZz {\n  from { opacity: 0; transform: translateY(-4px) scale(0.96); }\n  to { opacity: 1; transform: translateY(0) scale(1); }\n}\n[class*=\"extension-library_context-menu_\"] {\n  background: color-mix(in srgb, var(--ui-modal-background) 88%, transparent) !important;\n  backdrop-filter: saturate(180%) blur(20px);\n  -webkit-backdrop-filter: saturate(180%) blur(20px);\n  border: 0.5px solid var(--ui-black-transparent) !important;\n  border-radius: 12px !important;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.1) !important;\n  animation: gui_neowarpMenuIn_3XIZz var(--nw-dur-fast) var(--nw-ease);\n  transform-origin: top left;\n}\n[class*=\"extension-library_context-menu-button_\"] {\n  transition:\n    background var(--nw-dur-fast) var(--nw-ease),\n    color var(--nw-dur-fast) var(--nw-ease),\n    transform var(--nw-dur-fast) var(--nw-ease) !important;\n}\n[class*=\"extension-library_context-menu-button_\"]:active {\n  transform: scale(0.97);\n}\n/* ============================================================\n   NeoWarp: 我的扩展弹窗（tw-my-extension-modal）\n   与扩展库卡片风格对齐：更大圆角、更清晰的输入态、按钮反馈。\n   ============================================================ */\n[class*=\"my-extension-modal_setting_\"] {\n  border-radius: 12px !important;\n  transition: background var(--nw-dur) var(--nw-ease) !important;\n}\n[class*=\"my-extension-modal_setting-input_\"] {\n  border: 0.5px solid var(--ui-black-transparent) !important;\n  border-radius: 10px !important;\n  background: var(--input-background) !important;\n  color: var(--text-primary) !important;\n  transition:\n    border-color var(--nw-dur) var(--nw-ease),\n    box-shadow var(--nw-dur) var(--nw-ease),\n    background var(--nw-dur) var(--nw-ease) !important;\n}\n[class*=\"my-extension-modal_setting-input_\"]:focus {\n  outline: none;\n  border-color: var(--looks-secondary) !important;\n  box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--looks-secondary) 22%, transparent) !important;\n}\n[class*=\"my-extension-modal_file-button_\"],\n[class*=\"my-extension-modal_save-button_\"],\n[class*=\"my-extension-modal_cancel-button_\"] {\n  border-radius: 10px !important;\n  transition:\n    background var(--nw-dur-fast) var(--nw-ease),\n    box-shadow var(--nw-dur-fast) var(--nw-ease),\n    transform var(--nw-dur-fast) var(--nw-ease),\n    opacity var(--nw-dur-fast) var(--nw-ease) !important;\n}\n[class*=\"my-extension-modal_file-button_\"]:hover,\n[class*=\"my-extension-modal_save-button_\"]:not(:disabled):hover {\n  box-shadow: 0 4px 12px color-mix(in srgb, var(--looks-secondary) 35%, transparent) !important;\n}\n[class*=\"my-extension-modal_cancel-button_\"]:hover {\n  background: color-mix(in srgb, var(--ui-black-transparent) 50%, transparent) !important;\n}\n[class*=\"my-extension-modal_file-button_\"]:active,\n[class*=\"my-extension-modal_save-button_\"]:not(:disabled):active,\n[class*=\"my-extension-modal_cancel-button_\"]:active {\n  transform: scale(0.96);\n}\n[class*=\"my-extension-modal_image-preview_\"] {\n  border-radius: 12px !important;\n  border: 0.5px solid var(--ui-black-transparent) !important;\n}\n/* 警告条：从生硬的红框改为柔和的强调条，并淡入出现 */\n[class*=\"my-extension-modal_warning_\"] {\n  border: none !important;\n  border-radius: 10px !important;\n  border-left: 3px solid var(--error-primary, #ff5151) !important;\n  background: color-mix(in srgb, var(--error-primary, #ff5151) 14%, transparent) !important;\n  animation: gui_neowarpDialogIn_1T9vV var(--nw-dur) var(--nw-ease);\n}\n/* 减弱动态效果时，这两处也只保留淡入 */\n@media (prefers-reduced-motion: reduce) {\n  [class*=\"extension-library_context-menu_\"],\n  [class*=\"my-extension-modal_warning_\"] {\n    animation: none !important;\n  }\n  [class*=\"extension-library_context-menu-button_\"]:active,\n  [class*=\"my-extension-modal_file-button_\"]:active,\n  [class*=\"my-extension-modal_save-button_\"]:not(:disabled):active,\n  [class*=\"my-extension-modal_cancel-button_\"]:active {\n    transform: none !important;\n  }\n}\n/* ============================================================\n   NeoWarp: 编辑器顶栏（menu-bar）主题适配\n   亮色模式：原生样式（直角贴边），不做任何覆盖\n   深色模式：圆角悬浮 + 柔和阴影\n   ============================================================ */\n/* 注意：css-loader v1 camelCase:true 只转换 JS 导出的 key，\n   DOM 上实际 class 的 [local] 部分仍是原始类名（含连字符）。\n   因此选择器用 menu-bar_menu-bar_（连字符），而非 menu-bar_menuBar_（驼峰）。 */\n/* 深色模式（跟随 scratch-gui 应用内主题设置，而非 OS 偏好）：圆角悬浮 */\n[data-gui-theme=\"dark\"] [class*=\"menu-bar_menu-bar_\"] {\n  margin: 6px 10px 0 10px !important;\n  height: calc(3rem - 6px) !important;\n  border-radius: 12px !important;\n  background-color: var(--menu-bar-background, #333333) !important;\n  box-shadow:\n    0 0.5px 0 rgba(255, 255, 255, 0.08) inset,\n    0 8px 28px rgba(0, 0, 0, 0.45) !important;\n  outline: 0.5px solid var(--ui-black-transparent) !important;\n  outline-offset: -0.5px;\n}\n/* ============================================================\n   NeoWarp: 顶部工具栏高度自定义（桌面设置 → UI 设置）\n   高度档位：normal（默认，3rem）/ narrow（2.25rem）。\n   切换方式：desktop-hoc.jsx 在 <html> 上写 data-toolbar-height，\n   本节样式据此生效，无需重新渲染 React 树。\n\n   为什么不能只改 .menu-bar 的 height：scratch-gui 把 3rem 这个值\n   编译进了多处（$menu-bar-height 用于 .menu-bar、.menu-bar-item、\n   .menu-bar-menu 的 margin-top、.user-info 等），少改一处就会\n   出现\"工具栏变矮了但下拉菜单仍按 3rem 偏移\"之类的错位。\n   因此这里把所有受 3rem 影响的选择器一并覆盖。\n\n   选择器沿用 [class*=\"<文件名>_<类名>_\"] 属性写法匹配 CSS Modules\n   编译后的哈希类名；末尾下划线可确保 menu-bar_menu-bar_ 只命中\n   工具栏本身，不会误伤 menu-bar_menu-bar-item_ / -menu_。\n   ============================================================ */\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_menu-bar_\"] {\n  height: 2.25rem !important;\n  font-size: 0.72rem;\n  gap: 0.35rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_main-menu_\"] {\n  gap: 0.35rem;\n}\n/* 菜单项等高，与工具栏对齐 */\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_menu-bar-item_\"] {\n  height: 2.25rem;\n}\n/* 下拉菜单靠 margin-top 3rem 定位到工具栏下方，必须同步缩短，\n   否则窄模式时下拉面板会整体下移 0.75rem，与工具栏脱开。 */\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_menu-bar-menu_\"] {\n  margin-top: 2.25rem;\n}\n/* 工具栏内的图形元素按同一比例（0.75x）缩小，保持原有视觉比例 */\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_scratch-logo_\"] {\n  height: 1.2rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_menu-bar-button_\"] {\n  height: 1.5rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_profile-icon_\"],\n[data-toolbar-height=\"narrow\"] [class*=\"user-avatar_user-thumbnail_\"] {\n  width: 1.5rem;\n  height: 1.5rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_mystuff-icon_\"] {\n  height: 0.8rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_dropdown-caret-icon_\"] {\n  width: 0.4rem;\n  height: 0.4rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_help-icon_\"],\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_about-icon_\"],\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_remix-button-icon_\"] {\n  height: 1rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_divider_\"] {\n  height: 26px;\n}\n/* 作者信息两行文字：随行高一起收窄 */\n[data-toolbar-height=\"narrow\"] [class*=\"author-info_project-title_\"] {\n  font-size: 0.8rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"author-info_username-line_\"] {\n  font-size: 0.7rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"author-info_avatar_\"] {\n  margin-right: 0.4rem;\n}\n/* 工程名输入框：原生上下各 0.5rem 内边距，在 2.25rem 里会溢出，\n   这里改用更小的内边距由内容撑高。 */\n[data-toolbar-height=\"narrow\"] [class*=\"project-title-input_title-field_\"] {\n  padding: 0.3rem 0.7rem;\n  font-size: 0.72rem;\n}\n/* 顶栏设备占用（CPU/内存）指示条 */\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_system-stats_\"] {\n  font-size: 0.68rem;\n  padding: 0.15rem 0.4rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_stat-value_\"] {\n  min-width: 2rem;\n}\n/* 深色模式：工具栏是\"上边距 + 自身高度\"的组合（见上方深色规则），\n   窄模式同样把两者按 2.25rem 的总高重新分配。 */\n[data-toolbar-height=\"narrow\"][data-gui-theme=\"dark\"] [class*=\"menu-bar_menu-bar_\"] {\n  margin: 4px 10px 0 10px !important;\n  height: calc(2.25rem - 4px) !important;\n}\n/* ============================================================\n   NeoWarp: Windows 窗口样式（桌面设置 → UI 设置，仅 Windows）\n   编辑器窗口始终以\"隐藏原生标题栏 + 原生窗口控制覆盖层\"创建（见\n   editor.js），本节依据 <html> 上的 data-compact-window-style 切换：\n\n   - \"normal\"（开关关闭，默认）：渲染层画一条 32px 自绘标题条，内容区\n     整体下移补偿；\n   - \"compact\"（开关开启）：隐藏自绘标题条，编辑器顶栏（menu-bar）\n     兼作标题栏，右上角系统按钮覆盖在顶栏右侧（主进程把覆盖层高度\n     设为 36px，恰等于窄档顶栏 2.25rem）；\n   - data-os-fullscreen=\"true\"：F11 等 OS 级全屏，隐藏标题条并取消\n     内容区补偿（编辑器自身的全屏模式不与标题条重叠，无需处理）。\n\n   环境变量 titlebar-area-* 由系统窗口控制覆盖层提供：\n   titlebar-area-width/x 圈出系统按钮区（x 为窗口贴到屏幕右半时非 0），\n   titlebar-area-height 为覆盖层高度。未启用覆盖层的平台不会挂这些\n   data 属性，本节全部规则不会命中，零影响。\n   ============================================================ */\n/* ---- 自绘标题条：仅在 normal 模式显示 ---- */\n#neowarp-titlebar {\n  display: none;\n  position: fixed;\n  top: 0;\n  left: 0;\n  /* 宽度只画到系统按钮区左侧，按钮区由系统绘制（底色与主进程同步） */\n  width: env(titlebar-area-width, 100%);\n  height: env(titlebar-area-height, 32px);\n  /* 可拖动窗口；双击最大化/右键系统菜单由系统对拖动区的默认行为提供 */\n  -webkit-app-region: drag;\n  -webkit-user-select: none;\n  -moz-user-select: none;\n   -ms-user-select: none;\n       user-select: none;\n  cursor: default;\n  /* 亮色 = 顶栏同款主题色（含强调色变体），深色 = 顶栏同款深灰 */\n  background-color: var(--looks-secondary, #ff4c4c);\n  color: #ffffff;\n  z-index: 2147483646;\n}\n[data-gui-theme=\"dark\"] #neowarp-titlebar {\n  background-color: var(--menu-bar-background, #333333);\n}\n#neowarp-titlebar-title {\n  position: absolute;\n  top: 0;\n  left: 10px;\n  height: 100%;\n  display: flex;\n  align-items: center;\n  font-size: 12px;\n  font-family: \"Segoe UI\", system-ui, sans-serif;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  padding-right: 14px;\n}\n[data-compact-window-style=\"normal\"] #neowarp-titlebar {\n  display: block;\n}\n[data-compact-window-style=\"normal\"][data-os-fullscreen=\"true\"] #neowarp-titlebar {\n  display: none;\n}\n/* ---- 内容区补偿：标题条占掉窗口顶部一行 ---- */\n[data-compact-window-style=\"normal\"] #app {\n  top: env(titlebar-area-height, 32px);\n  height: calc(100% - env(titlebar-area-height, 32px));\n}\n[data-compact-window-style=\"normal\"][data-os-fullscreen=\"true\"] #app {\n  top: 0;\n  height: 100%;\n}\n/* ---- compact 模式：顶栏兼作标题栏 ----\n   允许从顶栏空白处拖动；顶栏内部所有后代显式 no-drag 以免盖住\n   可点击元素，再对分组容器恢复 drag，使组内空白也能拖动。 */\n[data-compact-window-style=\"compact\"] [class*=\"menu-bar_menu-bar_\"] {\n  -webkit-app-region: drag;\n  /* 预留系统按钮区宽度，避免顶栏项被系统按钮盖住 */\n  padding-right: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));\n}\n[data-compact-window-style=\"compact\"] [class*=\"menu-bar_menu-bar_\"] * {\n  -webkit-app-region: no-drag;\n}\n/* 注意：这两条必须放在上面的 no-drag 通配之后，同级选择器后者生效 */\n[data-compact-window-style=\"compact\"] [class*=\"menu-bar_main-menu_\"],\n[data-compact-window-style=\"compact\"] [class*=\"menu-bar_account-info-group_\"] {\n  -webkit-app-region: drag;\n}\n/* 深色模式顶栏是悬浮圆角样式（见上方深色规则），兼作标题栏时必须变成\n   通顶直角贴边的一行，与系统按钮区底色拼成同一行标题栏 */\n[data-compact-window-style=\"compact\"][data-gui-theme=\"dark\"] [class*=\"menu-bar_menu-bar_\"] {\n  margin: 0 !important;\n  height: 2.25rem !important;\n  border-radius: 0 !important;\n}\n/* ============================================================\n   NeoWarp: 「源代码Beta」标签页面板（desktop-hoc.jsx SourceCodePanel）。\n   内嵌在编辑器第 4 个 TabPanel 中，与造型/声音同级：左侧行号 +\n   可编辑 DSL 文本 + 应用到积木。浅色为默认，data-gui-theme=\"dark\"\n   时切换深色（与编辑器主题属性保持同一来源）。\n   ============================================================ */\n.neo-source-panel {\n  /* 绝对定位填满 .tab-panel（其 position: relative）：不能依赖 height:100%，\n     flex 链上的 min-height:auto 会让行号槽内容高度（长脚本可达数千 px）撑破\n     布局、把 body 撑出整页滚动条（滚轮变成滚整页）。绝对定位后本面板不\n     参与内容高度计算，与 Blockly 工作区（.blocks-wrapper + 绝对定位\n     injectionDiv）同一技巧，滚动只发生在 textarea 内部。 */\n  position: absolute;\n  top: 0;\n  right: 0;\n  bottom: 0;\n  left: 0;\n  display: flex;\n  flex-direction: column;\n  background: #fcfcfe;\n  color: #33373d;\n  font-family: \"Helvetica Neue\", Helvetica, Arial, sans-serif;\n  min-width: 0;\n  min-height: 0;\n}\n.neo-source-toolbar {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 8px 12px;\n  border-bottom: 1px solid rgba(0, 0, 0, 0.08);\n  flex-shrink: 0;\n}\n.neo-source-title-text {\n  font-size: 13px;\n  font-weight: 600;\n  white-space: nowrap;\n}\n.neo-source-beta {\n  font-size: 9px;\n  font-weight: 600;\n  color: #4c97ff;\n  border: 1px solid rgba(76, 151, 255, 0.5);\n  border-radius: 6px;\n  padding: 0 5px;\n  margin-left: 3px;\n}\n.neo-source-target {\n  font-size: 12px;\n  color: rgba(51, 55, 61, 0.6);\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  min-width: 0;\n}\n.neo-source-toolbar-actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin-left: auto;\n  flex-shrink: 0;\n}\n.neo-source-btn {\n  font-family: inherit;\n  font-size: 12px;\n  cursor: pointer;\n  color: #33373d;\n  background: #ffffff;\n  border: 1px solid rgba(0, 0, 0, 0.15);\n  border-radius: 8px;\n  padding: 4px 12px;\n  transition: background 0.12s ease, border-color 0.12s ease;\n}\n.neo-source-btn:hover:not(:disabled) {\n  background: #f2f4f8;\n  border-color: rgba(0, 0, 0, 0.25);\n}\n.neo-source-btn:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n.neo-source-apply {\n  color: #ffffff;\n  background: #4c97ff;\n  border-color: #4c97ff;\n}\n.neo-source-apply:hover:not(:disabled) {\n  background: #3d86ea;\n  border-color: #3d86ea;\n}\n.neo-source-status {\n  padding: 6px 12px;\n  font-size: 12px;\n  flex-shrink: 0;\n  border-bottom: 1px solid rgba(0, 0, 0, 0.08);\n  white-space: pre-wrap;\n  word-break: break-all;\n  max-height: 96px;\n  overflow: auto;\n}\n.neo-source-status-ok {\n  color: #2b7a2b;\n  background: rgba(75, 180, 75, 0.12);\n}\n.neo-source-status-error {\n  color: #c62828;\n  background: rgba(230, 80, 80, 0.10);\n}\n/* 编辑区：行号槽 + 文本域共用同一套等宽字体/字号/行高，保证逐行对齐 */\n.neo-source-editor {\n  flex: 1;\n  display: flex;\n  min-height: 0;\n  overflow: hidden;\n  font-family: Consolas, \"Cascadia Mono\", Menlo, monospace;\n  font-size: 12.5px;\n  line-height: 1.55;\n}\n.neo-source-gutter {\n  flex-shrink: 0;\n  min-width: 44px;\n  overflow: hidden;\n  padding: 10px 0;\n  text-align: right;\n  background: rgba(0, 0, 0, 0.04);\n  border-right: 1px solid rgba(0, 0, 0, 0.08);\n  -webkit-user-select: none;\n     -moz-user-select: none;\n      -ms-user-select: none;\n          user-select: none;\n}\n.neo-source-line-no {\n  padding-right: 10px;\n  color: rgba(51, 55, 61, 0.4);\n  height: 1.55em; /* 等于 textarea 一行的高度 */\n  line-height: 1.55;\n}\n.neo-source-textarea {\n  flex: 1;\n  min-width: 0;\n  border: none;\n  outline: none;\n  resize: none;\n  padding: 10px 14px;\n  background: transparent;\n  color: inherit;\n  font: inherit; /* 继承 .neo-source-editor 的等宽字体/字号/行高 */\n  white-space: pre;\n  overflow: auto;\n  -moz-tab-size: 2;\n       tab-size: 2;\n  /* 滚到头/顶时不再把滚轮“链”给外层，避免代码区滚完后整页跟着滚 */\n  overscroll-behavior: contain;\n}\n.neo-source-footer {\n  padding: 6px 12px;\n  font-size: 11px;\n  color: rgba(51, 55, 61, 0.5);\n  border-top: 1px solid rgba(0, 0, 0, 0.08);\n  flex-shrink: 0;\n}\n/* 深色主题（编辑器 → 深色时由 html[data-gui-theme=\"dark\"] 驱动） */\n[data-gui-theme=\"dark\"] .neo-source-panel {\n  background: #202124;\n  color: #e8eaf0;\n}\n[data-gui-theme=\"dark\"] .neo-source-toolbar,\n[data-gui-theme=\"dark\"] .neo-source-status,\n[data-gui-theme=\"dark\"] .neo-source-footer {\n  border-color: rgba(255, 255, 255, 0.10);\n}\n[data-gui-theme=\"dark\"] .neo-source-target {\n  color: rgba(232, 234, 240, 0.6);\n}\n[data-gui-theme=\"dark\"] .neo-source-btn {\n  color: #e8eaf0;\n  background: rgba(255, 255, 255, 0.08);\n  border-color: rgba(255, 255, 255, 0.16);\n}\n[data-gui-theme=\"dark\"] .neo-source-btn:hover:not(:disabled) {\n  background: rgba(255, 255, 255, 0.16);\n  border-color: rgba(255, 255, 255, 0.24);\n}\n[data-gui-theme=\"dark\"] .neo-source-apply {\n  color: #ffffff;\n  background: #4c97ff;\n  border-color: #4c97ff;\n}\n[data-gui-theme=\"dark\"] .neo-source-apply:hover:not(:disabled) {\n  background: #63a7ff;\n  border-color: #63a7ff;\n}\n[data-gui-theme=\"dark\"] .neo-source-status-ok {\n  color: #7bd47b;\n  background: rgba(75, 180, 75, 0.15);\n}\n[data-gui-theme=\"dark\"] .neo-source-status-error {\n  color: #ff8a80;\n  background: rgba(230, 80, 80, 0.15);\n}\n[data-gui-theme=\"dark\"] .neo-source-gutter {\n  background: rgba(255, 255, 255, 0.04);\n  border-right-color: rgba(255, 255, 255, 0.10);\n}\n[data-gui-theme=\"dark\"] .neo-source-line-no {\n  color: rgba(232, 234, 240, 0.4);\n}\n", ""]);
+exports.push([module.i, "#app {\n  position: absolute;\n  top: 0;\n  left: 0;\n  width: 100%;\n  height: 100%;\n  min-width: 1024px;\n  min-height: 640px;\n}\na {\n  color: #25d;\n  text-decoration: underline;\n  cursor: pointer;\n}\n[theme=\"dark\"] a {\n  color: #4af;\n}\np {\n  margin: 0;\n}\n/* NeoWarp: Blockly 右键菜单圆角 */\n.blocklyContextMenu {\n  border-radius: 12px !important;\n  overflow: hidden;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18) !important;\n  border: 1px solid rgba(0, 0, 0, 0.1) !important;\n}\n.blocklyContextMenu .goog-menuitem {\n  border-radius: 8px;\n  margin: 2px 4px;\n  transition: background 0.12s ease, color 0.12s ease;\n}\n/* NeoWarp: 分隔行去白线。\n   scratch-gui 的 addons api.js 会给分隔项写内联\n   border-top: 1px solid var(--ui-black-transparent)，而深色主题下该变量\n   是发白的 #ffffff26，积木描边主题（editor-colored-context-menus）还会把\n   线改成积木描边色，菜单里因此出现两条突兀的白线。这里统一去掉线，\n   只保留分隔间距（分隔项本身禁用、无 hover，方角不影响观感）。\n   .goog-menuitem 写两遍提高优先级，压过上面两个 !important 覆盖。 */\n.blocklyContextMenu .goog-menuitem.goog-menuitem[style*=\"border-top\"] {\n  border-top: none !important;\n  padding-top: 6px !important;\n  border-radius: 0 !important;\n}\n/* NeoWarp: 右键菜单毛玻璃（桌面设置 → UI 设置开关）。\n   半透明底 + backdrop 模糊，随编辑器深浅主题切换底色；关闭开关时\n   任何属性都不存在，菜单完全回到原生不透明样式。 */\n[data-ctx-menu-glass=\"on\"] .blocklyContextMenu {\n  backdrop-filter: blur(22px) saturate(160%) !important;\n  -webkit-backdrop-filter: blur(22px) saturate(160%) !important;\n}\n[data-gui-theme=\"dark\"][data-ctx-menu-glass=\"on\"] .blocklyContextMenu {\n  background: rgba(17, 17, 17, 0.55) !important;\n  border-color: rgba(255, 255, 255, 0.14) !important;\n  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45) !important;\n}\n[data-gui-theme=\"light\"][data-ctx-menu-glass=\"on\"] .blocklyContextMenu {\n  background: rgba(255, 255, 255, 0.62) !important;\n  border-color: rgba(0, 0, 0, 0.08) !important;\n}\n/* 毛玻璃开启时悬停块也改为半透明，让模糊背景透出来 */\n[data-ctx-menu-glass=\"on\"] .blocklyContextMenu .goog-menuitem-highlight {\n  background-color: rgba(128, 128, 128, 0.16) !important;\n}\n/* NeoWarp: 角色与造型右键菜单（react-contextmenu）圆角\n   scratch-gui 的 ContextMenu 组件（context-menu.css）被角色列表与造型列表\n   共用的 SpriteSelectorItem 复用，此处一处覆盖即可同时作用于两个菜单。\n   CSS Modules 编译后类名带 hash，沿用 [class*=\"...\"] 属性选择器匹配，\n   与上方 .blocklyContextMenu 及 menu-bar 覆盖写法一致。 */\n[class*=\"context-menu_context-menu_\"] {\n  border-radius: 12px !important;\n  overflow: hidden;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18) !important;\n  border: 1px solid rgba(0, 0, 0, 0.1) !important;\n}\n[class*=\"context-menu_context-menu_\"] [class*=\"context-menu_menu-item\"] {\n  border-radius: 8px;\n  margin: 2px 4px;\n}\n/* ============================================================\n   NeoWarp: 扩展库面板（Library / Extension Modal）Apple Design 风格\n   说明：\n   1. CSS Modules 编译后类名带 hash，使用属性选择器覆盖；\n   2. 颜色一律使用 scratch-gui 的主题 CSS 变量（var(--ui-*) / var(--text-primary)\n      / var(--looks-secondary) 等），深浅主题自动适配，无需 [theme=\"dark\"]；\n   3. 卡片用直接子选择器 \">\" 精确匹配，避免误伤 library-item-name /\n      library-item-image 等内部子元素；\n   4. 区分「容器」与「内容」类名时利用编译后类名的尾部下划线，\n      如 [class*=\"library-item-image_\"] 只命中 <img>，不会命中\n      library-item-image-container（后者编译为 ...-image-container_hash）。\n   ============================================================ */\n/* 动效令牌：统一缓动曲线与时长，便于整体调节节奏 */\n:root {\n  /* 标准进入/退出曲线，接近 Apple 的 ease-out 观感 */\n  --nw-ease: cubic-bezier(0.22, 0.61, 0.36, 1);\n  /* 轻微回弹，用于选中态强调 */\n  --nw-ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);\n  --nw-dur-fast: 0.16s;\n  --nw-dur: 0.26s;\n  --nw-dur-slow: 0.4s;\n}\n/* 弹窗遮罩：更柔和的暗化 + 更强模糊，并淡入出现 */\n@keyframes gui_neowarpOverlayIn_14bKs {\n  from { opacity: 0; }\n  to { opacity: 1; }\n}\n[class*=\"modal-overlay\"] {\n  background-color: var(--ui-modal-overlay) !important;\n  backdrop-filter: saturate(160%) blur(20px) !important;\n  -webkit-backdrop-filter: saturate(160%) blur(20px) !important;\n  animation: gui_neowarpOverlayIn_14bKs var(--nw-dur) var(--nw-ease) backwards;\n}\n/* NeoWarp: 弹窗主体通用规则（所有模态）——去白色描边，背景/前景跟随主题 */\n[class*=\"modal-content\"] {\n  border: none !important;\n  overflow: hidden;\n  background: var(--ui-modal-background) !important;\n  color: var(--ui-modal-foreground) !important;\n}\n/* 全屏模态（扩展库）：整体从 98% 缩放淡入，营造\"面板推进\"观感 */\n@keyframes gui_neowarpPanelIn_xxIMh {\n  from { opacity: 0; transform: scale(0.985); }\n  to { opacity: 1; transform: scale(1); }\n}\n/* 非全屏模态（设置、我的扩展等）：从下方微微升起 */\n@keyframes gui_neowarpDialogIn_1T9vV {\n  from { opacity: 0; transform: translateY(12px) scale(0.97); }\n  to { opacity: 1; transform: translateY(0) scale(1); }\n}\n/* NeoWarp: 全屏模态（扩展库）专属——去掉圆角与阴影，呈全屏面板观感。\n   动画不用 both 填充，避免结束后残留 transform：全屏面板一旦成为\n   containing block，内部 position: fixed 元素的定位基准会改变。 */\n[class*=\"modal-content\"][class*=\"full-screen\"] {\n  border-radius: 0 !important;\n  box-shadow: none !important;\n  animation: gui_neowarpPanelIn_xxIMh var(--nw-dur-slow) var(--nw-ease);\n  transform-origin: center center;\n}\n/* NeoWarp: 非全屏模态（如高级设置弹窗）——恢复圆角与柔和阴影，与右键菜单风格一致 */\n[class*=\"modal-content\"]:not([class*=\"full-screen\"]) {\n  border-radius: 16px !important;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), 0 24px 64px rgba(0, 0, 0, 0.16) !important;\n  animation: gui_neowarpDialogIn_1T9vV var(--nw-dur-slow) var(--nw-ease);\n}\n/* 头部：毛玻璃 + 主题色，去掉原 Scratch 蓝色。\n   注意选择器必须是 [class*=\"header_\"]（含编译后哈希的类名形如 modal_header_xxx），\n   不能写成 [class*=\"header\"]：后者会误命中 header 的 flex 子项\n   （modal_header-item_*、modal_header-item-title_*、modal_header-item-close_*），\n   给它们也加上半透明背景与 backdrop-filter。 */\n[class*=\"modal-content\"] [class*=\"header_\"] {\n  background: color-mix(in srgb, var(--ui-modal-header-background) 72%, transparent) !important;\n  backdrop-filter: saturate(180%) blur(20px) !important;\n  -webkit-backdrop-filter: saturate(180%) blur(20px) !important;\n  color: var(--ui-modal-header-foreground) !important;\n  border-bottom: 0.5px solid var(--ui-black-transparent) !important;\n  font-weight: 600 !important;\n  letter-spacing: -0.2px !important;\n}\n/* scratch-gui 的弹窗标题采用负 margin 居中：header-item-title 借\n   margin: 0 -20rem 0 0 把文本居中到整个标题栏，文本两端会从左右两侧\n   20rem 宽的子项下方穿过（header-item-close 还带 z-index: 1）。\n   原版这些子项背景透明所以文本可见；若按子串匹配把背景/毛玻璃套到\n   子项上，右侧 20rem 宽的关闭区会变成一块磨砂面板，恰好把居中标题\n   盖到只剩第一个字的左边缘（还原点弹窗标题被裁成一条缝即此因）。\n   这里显式把子项重置回透明，毛玻璃只保留在标题栏整条上。 */\n[class*=\"modal-content\"] [class*=\"header-item\"] {\n  background: transparent !important;\n  backdrop-filter: none !important;\n  -webkit-backdrop-filter: none !important;\n}\n/* NeoWarp: 分节标题（位于 .body 内的 .header，如高级设置弹窗的\"特色/移除限制/外观\"等）\n   还原为简洁样式，避免被上方标题栏主题色规则误伤 */\n[class*=\"modal-content\"] [class*=\"body\"] [class*=\"header\"] {\n  background: transparent !important;\n  backdrop-filter: none !important;\n  -webkit-backdrop-filter: none !important;\n  border-bottom: none !important;\n  color: var(--text-primary) !important;\n  font-weight: 700 !important;\n  letter-spacing: normal !important;\n}\n/* 标题栏左侧「返回」按钮与右侧关闭按钮：加入 hover/active 反馈。\n   scratch-gui 的 Button 组件本身无过渡，这里补齐。 */\n[class*=\"modal-content\"] [class*=\"back-button\"] {\n  border-radius: 999px !important;\n  padding: 0.25rem 0.6rem !important;\n  transition:\n    background var(--nw-dur-fast) var(--nw-ease),\n    transform var(--nw-dur-fast) var(--nw-ease) !important;\n}\n[class*=\"modal-content\"] [class*=\"back-button\"]:hover {\n  background: color-mix(in srgb, var(--ui-modal-header-foreground) 16%, transparent) !important;\n}\n[class*=\"modal-content\"] [class*=\"back-button\"]:active {\n  transform: scale(0.94);\n}\n[class*=\"modal-content\"] [class*=\"close-button\"] {\n  transition:\n    background var(--nw-dur-fast) var(--nw-ease),\n    transform var(--nw-dur-fast) var(--nw-ease) !important;\n}\n[class*=\"modal-content\"] [class*=\"close-button\"]:hover {\n  transform: scale(1.08);\n}\n[class*=\"modal-content\"] [class*=\"close-button\"]:active {\n  transform: scale(0.92);\n}\n/* 过滤栏：背景透明，与头部融合。\n   注意：library.jsx 给搜索框、分隔条、每个标签都加了 filterBarItem，\n   编译后类名含 \"filter-bar\"，所以只能用 library_filter-bar_ 精确命中\n   容器本身，否则 padding/背景会被错误地套到子元素上。 */\n[class*=\"library_filter-bar_\"] {\n  background: transparent !important;\n  padding: 0.85rem 1.25rem !important;\n}\n/* 标签容器：原生固定 2.5rem 高且顶对齐，chip 变矮后会贴顶，改为垂直居中 */\n[class*=\"library_tag-wrapper_\"] {\n  align-items: center;\n  gap: 0.4rem;\n}\n/* 标签由 gap 控制间距，去掉原生 filterBarItem 的 margin-right 避免间距翻倍 */\n[class*=\"library_tag-wrapper_\"] [class*=\"tag-button_tag-button_\"] {\n  margin-right: 0 !important;\n  margin-left: 0 !important;\n}\n/* 过滤栏内的竖直虚线分隔条：改为极细实线，降低视觉噪声 */\n[class*=\"library_divider_\"] {\n  border-right: 1px solid var(--ui-black-transparent) !important;\n  transform: none !important;\n  height: 1.25rem !important;\n  align-self: center;\n  opacity: 0.7;\n}\n/* 搜索框：Filter 组件是\"外层大胶囊容器 div.filter + 内层 input.filter-input\"。\n   容器用 filter.css 的编译名 filter_filter_ 精确命中（不会误伤\n   filter_filter-icon_ / filter_filter-input_，它们第二段后接连字符），\n   保留外层大圆角胶囊，内层 input 完全透明无框。 */\n[class*=\"filter_filter_\"] {\n  border-radius: 999px !important;\n  background: var(--input-background) !important;\n  border: 0.5px solid var(--ui-black-transparent) !important;\n  transition:\n    background var(--nw-dur) var(--nw-ease),\n    border-color var(--nw-dur) var(--nw-ease),\n    box-shadow var(--nw-dur) var(--nw-ease) !important;\n}\n[class*=\"filter_filter_\"]:focus-within {\n  background: var(--ui-white) !important;\n  border-color: var(--looks-secondary) !important;\n  box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--looks-secondary) 22%, transparent) !important;\n}\n/* 内层输入框：透明无框，仅保留文字与宽度动画 */\n[class*=\"filter-input\"] {\n  border: none !important;\n  background: transparent !important;\n  font-size: 13px !important;\n  color: var(--text-primary) !important;\n  transition: width var(--nw-dur-slow) var(--nw-ease) !important;\n}\n/* 清空按钮（x）：hover 由原生 scale(1.2) 改为更克制的缩放并加过渡 */\n[class*=\"filter_x-icon-wrapper_\"] {\n  transition: opacity var(--nw-dur-fast) var(--nw-ease), transform var(--nw-dur-fast) var(--nw-ease) !important;\n}\n[class*=\"filter_x-icon-wrapper_\"]:hover {\n  transform: scale(1.12) !important;\n}\n/* 标签按钮：iOS 风格胶囊 chip，颜色跟随主题，切换带平滑过渡。\n   原生 height 固定为 2.5rem（filter bar 高度），会把 12px 文字撑成方块观感，\n   改为由 padding 决定高度。 */\n[class*=\"tag-button_tag-button_\"] {\n  border-radius: 999px !important;\n  border: 0.5px solid var(--ui-black-transparent) !important;\n  background: color-mix(in srgb, var(--ui-black-transparent) 40%, transparent) !important;\n  color: var(--text-primary) !important;\n  font-weight: 500 !important;\n  padding: 0.35rem 0.9rem !important;\n  font-size: 12px !important;\n  height: auto !important;\n  transition:\n    background var(--nw-dur) var(--nw-ease),\n    color var(--nw-dur) var(--nw-ease),\n    border-color var(--nw-dur) var(--nw-ease),\n    transform var(--nw-dur-fast) var(--nw-ease),\n    box-shadow var(--nw-dur) var(--nw-ease) !important;\n}\n[class*=\"tag-button_tag-button_\"]:hover {\n  background: color-mix(in srgb, var(--ui-black-transparent) 70%, transparent) !important;\n  transform: translateY(-1px);\n}\n[class*=\"tag-button_tag-button_\"]:active {\n  transform: scale(0.96);\n}\n@keyframes gui_neowarpTagPop_2WJR- {\n  0% { transform: scale(0.92); }\n  60% { transform: scale(1.06); }\n  100% { transform: scale(1); }\n}\n[class*=\"tag-button_tag-button_\"][class*=\"active\"] {\n  background: var(--looks-secondary) !important;\n  color: #ffffff !important;\n  border-color: transparent !important;\n  box-shadow: 0 2px 8px color-mix(in srgb, var(--looks-secondary) 35%, transparent) !important;\n  animation: gui_neowarpTagPop_2WJR- var(--nw-dur-slow) var(--nw-ease-spring) !important;\n}\n[class*=\"tag-button_tag-button_\"][class*=\"active\"]:hover {\n  background: var(--looks-secondary) !important;\n  transform: translateY(-1px);\n}\n/* 切换顶部分类时，卡片网格内容错落淡入过渡 */\n@keyframes gui_neowarpLibraryFadeIn_3X0mx {\n  from { opacity: 0; transform: translateY(10px) scale(0.97); }\n  to { opacity: 1; transform: translateY(0) scale(1); }\n}\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"],\n[class*=\"library-scroll-grid\"] > [class*=\"featured-item\"] {\n  animation: gui_neowarpLibraryFadeIn_3X0mx var(--nw-dur-slow) var(--nw-ease) backwards;\n}\n/* 前 12 张卡片错开延迟营造瀑布感；超出部分立即播放避免等待过久。\n   注意 :nth-child 基于\"父元素的子元素位置\"，Separator 分隔符也计入计数，\n   但视觉上仍能呈现自然的错落效果，无需精确按可见卡片序号延迟。 */\n[class*=\"library-scroll-grid\"] > *:nth-child(1) { animation-delay: 0ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(2) { animation-delay: 30ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(3) { animation-delay: 60ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(4) { animation-delay: 90ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(5) { animation-delay: 120ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(6) { animation-delay: 150ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(7) { animation-delay: 180ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(8) { animation-delay: 205ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(9) { animation-delay: 230ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(10) { animation-delay: 250ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(11) { animation-delay: 270ms; }\n[class*=\"library-scroll-grid\"] > *:nth-child(12) { animation-delay: 285ms; }\n/* 滚动网格：底色跟随主题，卡片间距更均匀，滚动更顺滑。\n   注意卡片自带 margin: 0.5rem，gap 仅做微调，避免行列间距过宽。 */\n[class*=\"library-scroll-grid\"] {\n  background: var(--ui-secondary) !important;\n  padding: 0.75rem 1rem 1.5rem 1rem !important;\n  gap: 0.25rem;\n  scroll-behavior: smooth;\n  overscroll-behavior: contain;\n}\n/* 细滚动条，避免默认宽滚动条割裂全屏面板 */\n[class*=\"library-scroll-grid\"]::-webkit-scrollbar {\n  width: 10px;\n}\n[class*=\"library-scroll-grid\"]::-webkit-scrollbar-track {\n  background: transparent;\n}\n[class*=\"library-scroll-grid\"]::-webkit-scrollbar-thumb {\n  background: color-mix(in srgb, var(--text-primary) 22%, transparent);\n  border-radius: 999px;\n  border: 3px solid transparent;\n  background-clip: content-box;\n}\n[class*=\"library-scroll-grid\"]::-webkit-scrollbar-thumb:hover {\n  background: color-mix(in srgb, var(--text-primary) 38%, transparent);\n  background-clip: content-box;\n}\n/* 扩展卡片：直接子选择器精确匹配卡片容器本身，排除 name/image 等子元素\n   去掉粗描边 → 柔和阴影 + 圆角，hover 微浮起；颜色跟随主题 */\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"] {\n  background: var(--ui-modal-background) !important;\n  border: none !important;\n  border-radius: 16px !important;\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.06) !important;\n  transition:\n    transform var(--nw-dur) var(--nw-ease),\n    box-shadow var(--nw-dur) var(--nw-ease) !important;\n  color: var(--text-primary) !important;\n}\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"]:hover {\n  transform: translateY(-4px);\n  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08), 0 14px 32px rgba(0, 0, 0, 0.13) !important;\n  border: none !important;\n}\n/* 按下时轻微回落，形成\"可点击\"的物理反馈 */\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"]:active {\n  transform: translateY(-1px) scale(0.985);\n  transition-duration: var(--nw-dur-fast) !important;\n}\n/* 键盘聚焦可见轮廓，保证无障碍可达性 */\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"]:focus-visible {\n  outline: none;\n  box-shadow:\n    0 0 0 3px color-mix(in srgb, var(--looks-secondary) 55%, transparent),\n    0 14px 32px rgba(0, 0, 0, 0.13) !important;\n}\n/* 禁用（Coming Soon）卡片不参与浮起反馈 */\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"][class*=\"disabled\"]:hover,\n[class*=\"library-scroll-grid\"] > [class*=\"library-item\"][class*=\"disabled\"]:active {\n  transform: none;\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.06) !important;\n}\n/* featured 大卡片同样匹配 */\n[class*=\"library-scroll-grid\"] > [class*=\"featured-item\"] {\n  border: none !important;\n  border-radius: 16px !important;\n  overflow: hidden;\n  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 14px rgba(0, 0, 0, 0.06) !important;\n}\n/* 卡片图标：hover 时随卡片一起轻微放大，增强响应感。\n   末尾下划线确保只命中 <img class=\"library-item-image_hash\">，\n   不会误伤 library-item-image-container_hash。 */\n[class*=\"library-item-image_\"],\n[class*=\"featured-image_\"] {\n  transition: transform var(--nw-dur-slow) var(--nw-ease);\n}\n[class*=\"library-item\"]:hover [class*=\"library-item-image_\"],\n[class*=\"library-item\"]:hover [class*=\"featured-image_\"] {\n  transform: scale(1.05);\n}\n/* 卡片标题与描述：文字层级更清晰 */\n[class*=\"library-scroll-grid\"] [class*=\"library-item-name\"] {\n  letter-spacing: -0.1px;\n}\n[class*=\"library-scroll-grid\"] [class*=\"featured-description\"] {\n  opacity: 0.78;\n}\n/* NeoWarp 本地扩展（Expands 目录）：\n   大图与 Logo 均要求\"自适应填充\"，img 默认的 fill 拉伸会变形，改用 cover 裁切。\n   library-item-extension 类挂在所有扩展卡片上（不含服装/造型库）。 */\n[class*=\"library-item-extension\"] [class*=\"featured-image_\"] {\n  object-fit: cover;\n}\n[class*=\"library-item-inset-image\"] {\n  object-fit: cover;\n  border-radius: 8px;\n}\n/* 收藏按钮：从\"display 切换\"改为透明度+缩放淡入，避免突然弹出 */\n[class*=\"favorite-container\"] {\n  display: block !important;\n  opacity: 0;\n  transform: scale(0.8);\n  pointer-events: none;\n  transition:\n    opacity var(--nw-dur) var(--nw-ease),\n    transform var(--nw-dur) var(--nw-ease);\n}\n[class*=\"favorite-container\"][class*=\"active\"],\n[class*=\"library-item\"]:hover [class*=\"favorite-container\"],\n[class*=\"library-item\"]:focus-within [class*=\"favorite-container\"] {\n  opacity: 1;\n  transform: scale(1);\n  pointer-events: auto;\n}\n[class*=\"favorite-container\"]:hover {\n  transform: scale(1.12);\n}\n[class*=\"favorite-container\"]:active {\n  transform: scale(0.92);\n}\n/* 分隔符：更细更柔，替换原生 2px 实线。\n   编译后类名为 separator_separator_hash（[name]_[local]_[hash]）。 */\n[class*=\"separator_separator\"] {\n  border-top: 0.5px solid var(--ui-black-transparent) !important;\n  margin: 1rem 0 0.75rem 0 !important;\n  opacity: 0.8;\n}\n/* 加载 spinner 区域：淡入，避免闪烁 */\n[class*=\"spinner-wrapper\"] {\n  animation: gui_neowarpOverlayIn_14bKs var(--nw-dur) var(--nw-ease) both;\n}\n/* 深色模式下阴影增强。\n   跟随 scratch-gui 应用内主题（desktop-hoc.jsx 在 <html> 上维护\n   data-gui-theme），而非 OS 的 prefers-color-scheme——应用设为深色但系统为\n   浅色时，深色卡片上不应继续使用浅色阴影。 */\n[data-gui-theme=\"dark\"] [class*=\"library-scroll-grid\"] > [class*=\"library-item\"] {\n  box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.06) inset, 0 4px 14px rgba(0, 0, 0, 0.4) !important;\n}\n[data-gui-theme=\"dark\"] [class*=\"library-scroll-grid\"] > [class*=\"library-item\"]:hover {\n  box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.08) inset, 0 12px 32px rgba(0, 0, 0, 0.55) !important;\n}\n[data-gui-theme=\"dark\"] [class*=\"library-scroll-grid\"] > [class*=\"library-item\"][class*=\"disabled\"]:hover {\n  box-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.06) inset, 0 4px 14px rgba(0, 0, 0, 0.4) !important;\n}\n/* 尊重系统\"减弱动态效果\"设置：关闭位移/缩放类动效，仅保留必要的淡入 */\n@media (prefers-reduced-motion: reduce) {\n  [class*=\"modal-content\"],\n  [class*=\"library-scroll-grid\"] > [class*=\"library-item\"],\n  [class*=\"library-scroll-grid\"] > [class*=\"featured-item\"],\n  [class*=\"tag-button_tag-button_\"][class*=\"active\"] {\n    animation: none !important;\n  }\n  [class*=\"library-scroll-grid\"] > [class*=\"library-item\"]:hover,\n  [class*=\"library-scroll-grid\"] > [class*=\"library-item\"]:active,\n  [class*=\"tag-button_tag-button_\"]:hover,\n  [class*=\"library-item\"]:hover [class*=\"library-item-image_\"],\n  [class*=\"library-item\"]:hover [class*=\"featured-image_\"] {\n    transform: none !important;\n  }\n  [class*=\"library-scroll-grid\"] {\n    scroll-behavior: auto;\n  }\n}\n/* ============================================================\n   NeoWarp: 扩展卡片右键菜单（extension-library.css）\n   编译后类名为 extension-library_context-menu_hash，与上方\n   react-contextmenu 的 context-menu_context-menu_ 不同，需单独覆盖。\n   ============================================================ */\n@keyframes gui_neowarpMenuIn_3XIZz {\n  from { opacity: 0; transform: translateY(-4px) scale(0.96); }\n  to { opacity: 1; transform: translateY(0) scale(1); }\n}\n[class*=\"extension-library_context-menu_\"] {\n  /* NeoWarp: 高度自适应，避免被父级 height:100% 拉成整屏空条 */\n  height: auto !important;\n  min-height: 0 !important;\n  max-height: 60vh !important;\n  overflow-y: auto !important;\n  background: color-mix(in srgb, var(--ui-modal-background) 88%, transparent) !important;\n  backdrop-filter: saturate(180%) blur(20px);\n  -webkit-backdrop-filter: saturate(180%) blur(20px);\n  border: 0.5px solid var(--ui-black-transparent) !important;\n  border-radius: 12px !important;\n  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.1) !important;\n  animation: gui_neowarpMenuIn_3XIZz var(--nw-dur-fast) var(--nw-ease);\n  transform-origin: top left;\n}\n[class*=\"extension-library_context-menu-button_\"] {\n  transition:\n    background var(--nw-dur-fast) var(--nw-ease),\n    color var(--nw-dur-fast) var(--nw-ease),\n    transform var(--nw-dur-fast) var(--nw-ease) !important;\n}\n[class*=\"extension-library_context-menu-button_\"]:active {\n  transform: scale(0.97);\n}\n/* ============================================================\n   NeoWarp: 我的扩展弹窗（tw-my-extension-modal）\n   与扩展库卡片风格对齐：更大圆角、更清晰的输入态、按钮反馈。\n   ============================================================ */\n[class*=\"my-extension-modal_setting_\"] {\n  border-radius: 12px !important;\n  transition: background var(--nw-dur) var(--nw-ease) !important;\n}\n[class*=\"my-extension-modal_setting-input_\"] {\n  border: 0.5px solid var(--ui-black-transparent) !important;\n  border-radius: 10px !important;\n  background: var(--input-background) !important;\n  color: var(--text-primary) !important;\n  transition:\n    border-color var(--nw-dur) var(--nw-ease),\n    box-shadow var(--nw-dur) var(--nw-ease),\n    background var(--nw-dur) var(--nw-ease) !important;\n}\n[class*=\"my-extension-modal_setting-input_\"]:focus {\n  outline: none;\n  border-color: var(--looks-secondary) !important;\n  box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--looks-secondary) 22%, transparent) !important;\n}\n[class*=\"my-extension-modal_file-button_\"],\n[class*=\"my-extension-modal_save-button_\"],\n[class*=\"my-extension-modal_cancel-button_\"] {\n  border-radius: 10px !important;\n  transition:\n    background var(--nw-dur-fast) var(--nw-ease),\n    box-shadow var(--nw-dur-fast) var(--nw-ease),\n    transform var(--nw-dur-fast) var(--nw-ease),\n    opacity var(--nw-dur-fast) var(--nw-ease) !important;\n}\n[class*=\"my-extension-modal_file-button_\"]:hover,\n[class*=\"my-extension-modal_save-button_\"]:not(:disabled):hover {\n  box-shadow: 0 4px 12px color-mix(in srgb, var(--looks-secondary) 35%, transparent) !important;\n}\n[class*=\"my-extension-modal_cancel-button_\"]:hover {\n  background: color-mix(in srgb, var(--ui-black-transparent) 50%, transparent) !important;\n}\n[class*=\"my-extension-modal_file-button_\"]:active,\n[class*=\"my-extension-modal_save-button_\"]:not(:disabled):active,\n[class*=\"my-extension-modal_cancel-button_\"]:active {\n  transform: scale(0.96);\n}\n[class*=\"my-extension-modal_image-preview_\"] {\n  border-radius: 12px !important;\n  border: 0.5px solid var(--ui-black-transparent) !important;\n}\n/* 警告条：从生硬的红框改为柔和的强调条，并淡入出现 */\n[class*=\"my-extension-modal_warning_\"] {\n  border: none !important;\n  border-radius: 10px !important;\n  border-left: 3px solid var(--error-primary, #ff5151) !important;\n  background: color-mix(in srgb, var(--error-primary, #ff5151) 14%, transparent) !important;\n  animation: gui_neowarpDialogIn_1T9vV var(--nw-dur) var(--nw-ease);\n}\n/* 减弱动态效果时，这两处也只保留淡入 */\n@media (prefers-reduced-motion: reduce) {\n  [class*=\"extension-library_context-menu_\"],\n  [class*=\"my-extension-modal_warning_\"] {\n    animation: none !important;\n  }\n  [class*=\"extension-library_context-menu-button_\"]:active,\n  [class*=\"my-extension-modal_file-button_\"]:active,\n  [class*=\"my-extension-modal_save-button_\"]:not(:disabled):active,\n  [class*=\"my-extension-modal_cancel-button_\"]:active {\n    transform: none !important;\n  }\n}\n/* ============================================================\n   NeoWarp: 编辑器顶栏（menu-bar）主题适配\n   亮色模式：原生样式（直角贴边），不做任何覆盖\n   深色模式：圆角悬浮 + 柔和阴影\n   ============================================================ */\n/* 注意：css-loader v1 camelCase:true 只转换 JS 导出的 key，\n   DOM 上实际 class 的 [local] 部分仍是原始类名（含连字符）。\n   因此选择器用 menu-bar_menu-bar_（连字符），而非 menu-bar_menuBar_（驼峰）。 */\n/* 深色模式（跟随 scratch-gui 应用内主题设置，而非 OS 偏好）：圆角悬浮 */\n[data-gui-theme=\"dark\"] [class*=\"menu-bar_menu-bar_\"] {\n  margin: 6px 10px 0 10px !important;\n  height: calc(3rem - 6px) !important;\n  border-radius: 12px !important;\n  background-color: var(--menu-bar-background, #333333) !important;\n  box-shadow:\n    0 0.5px 0 rgba(255, 255, 255, 0.08) inset,\n    0 8px 28px rgba(0, 0, 0, 0.45) !important;\n  outline: 0.5px solid var(--ui-black-transparent) !important;\n  outline-offset: -0.5px;\n}\n/* ============================================================\n   NeoWarp: 顶部工具栏高度自定义（桌面设置 → UI 设置）\n   高度档位：normal（默认，3rem）/ narrow（2.25rem）。\n   切换方式：desktop-hoc.jsx 在 <html> 上写 data-toolbar-height，\n   本节样式据此生效，无需重新渲染 React 树。\n\n   为什么不能只改 .menu-bar 的 height：scratch-gui 把 3rem 这个值\n   编译进了多处（$menu-bar-height 用于 .menu-bar、.menu-bar-item、\n   .menu-bar-menu 的 margin-top、.user-info 等），少改一处就会\n   出现\"工具栏变矮了但下拉菜单仍按 3rem 偏移\"之类的错位。\n   因此这里把所有受 3rem 影响的选择器一并覆盖。\n\n   选择器沿用 [class*=\"<文件名>_<类名>_\"] 属性写法匹配 CSS Modules\n   编译后的哈希类名；末尾下划线可确保 menu-bar_menu-bar_ 只命中\n   工具栏本身，不会误伤 menu-bar_menu-bar-item_ / -menu_。\n   ============================================================ */\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_menu-bar_\"] {\n  height: 2.25rem !important;\n  font-size: 0.72rem;\n  gap: 0.35rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_main-menu_\"] {\n  gap: 0.35rem;\n}\n/* 菜单项等高，与工具栏对齐 */\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_menu-bar-item_\"] {\n  height: 2.25rem;\n}\n/* 下拉菜单靠 margin-top 3rem 定位到工具栏下方，必须同步缩短，\n   否则窄模式时下拉面板会整体下移 0.75rem，与工具栏脱开。 */\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_menu-bar-menu_\"] {\n  margin-top: 2.25rem;\n}\n/* 工具栏内的图形元素按同一比例（0.75x）缩小，保持原有视觉比例 */\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_scratch-logo_\"] {\n  height: 1.2rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_menu-bar-button_\"] {\n  height: 1.5rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_profile-icon_\"],\n[data-toolbar-height=\"narrow\"] [class*=\"user-avatar_user-thumbnail_\"] {\n  width: 1.5rem;\n  height: 1.5rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_mystuff-icon_\"] {\n  height: 0.8rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_dropdown-caret-icon_\"] {\n  width: 0.4rem;\n  height: 0.4rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_help-icon_\"],\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_about-icon_\"],\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_remix-button-icon_\"] {\n  height: 1rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_divider_\"] {\n  height: 26px;\n}\n/* 作者信息两行文字：随行高一起收窄 */\n[data-toolbar-height=\"narrow\"] [class*=\"author-info_project-title_\"] {\n  font-size: 0.8rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"author-info_username-line_\"] {\n  font-size: 0.7rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"author-info_avatar_\"] {\n  margin-right: 0.4rem;\n}\n/* 工程名输入框：原生上下各 0.5rem 内边距，在 2.25rem 里会溢出，\n   这里改用更小的内边距由内容撑高。 */\n[data-toolbar-height=\"narrow\"] [class*=\"project-title-input_title-field_\"] {\n  padding: 0.3rem 0.7rem;\n  font-size: 0.72rem;\n}\n/* 顶栏设备占用（CPU/内存）指示条 */\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_system-stats_\"] {\n  font-size: 0.68rem;\n  padding: 0.15rem 0.4rem;\n}\n[data-toolbar-height=\"narrow\"] [class*=\"menu-bar_stat-value_\"] {\n  min-width: 2rem;\n}\n/* 深色模式：工具栏是\"上边距 + 自身高度\"的组合（见上方深色规则），\n   窄模式同样把两者按 2.25rem 的总高重新分配。 */\n[data-toolbar-height=\"narrow\"][data-gui-theme=\"dark\"] [class*=\"menu-bar_menu-bar_\"] {\n  margin: 4px 10px 0 10px !important;\n  height: calc(2.25rem - 4px) !important;\n}\n/* ============================================================\n   NeoWarp: Windows 窗口样式（桌面设置 → UI 设置，仅 Windows）\n   编辑器窗口始终以\"隐藏原生标题栏 + 原生窗口控制覆盖层\"创建（见\n   editor.js），本节依据 <html> 上的 data-compact-window-style 切换：\n\n   - \"normal\"（开关关闭，默认）：渲染层画一条 32px 自绘标题条，内容区\n     整体下移补偿；\n   - \"compact\"（开关开启）：隐藏自绘标题条，编辑器顶栏（menu-bar）\n     兼作标题栏，右上角系统按钮覆盖在顶栏右侧（主进程把覆盖层高度\n     设为 36px，恰等于窄档顶栏 2.25rem）；\n   - data-os-fullscreen=\"true\"：F11 等 OS 级全屏，隐藏标题条并取消\n     内容区补偿（编辑器自身的全屏模式不与标题条重叠，无需处理）。\n\n   环境变量 titlebar-area-* 由系统窗口控制覆盖层提供：\n   titlebar-area-width/x 圈出系统按钮区（x 为窗口贴到屏幕右半时非 0），\n   titlebar-area-height 为覆盖层高度。未启用覆盖层的平台不会挂这些\n   data 属性，本节全部规则不会命中，零影响。\n   ============================================================ */\n/* ---- 自绘标题条：仅在 normal 模式显示 ---- */\n#neowarp-titlebar {\n  display: none;\n  position: fixed;\n  top: 0;\n  left: 0;\n  /* 宽度只画到系统按钮区左侧，按钮区由系统绘制（底色与主进程同步） */\n  width: env(titlebar-area-width, 100%);\n  height: env(titlebar-area-height, 32px);\n  /* 可拖动窗口；双击最大化/右键系统菜单由系统对拖动区的默认行为提供 */\n  -webkit-app-region: drag;\n  -webkit-user-select: none;\n  -moz-user-select: none;\n   -ms-user-select: none;\n       user-select: none;\n  cursor: default;\n  /* 亮色 = 顶栏同款主题色（含强调色变体），深色 = 顶栏同款深灰 */\n  background-color: var(--looks-secondary, #ff4c4c);\n  color: #ffffff;\n  z-index: 2147483646;\n}\n[data-gui-theme=\"dark\"] #neowarp-titlebar {\n  background-color: var(--menu-bar-background, #333333);\n}\n#neowarp-titlebar-title {\n  position: absolute;\n  top: 0;\n  left: 10px;\n  height: 100%;\n  display: flex;\n  align-items: center;\n  font-size: 12px;\n  font-family: \"Segoe UI\", system-ui, sans-serif;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  padding-right: 14px;\n}\n[data-compact-window-style=\"normal\"] #neowarp-titlebar {\n  display: block;\n}\n[data-compact-window-style=\"normal\"][data-os-fullscreen=\"true\"] #neowarp-titlebar {\n  display: none;\n}\n/* ---- 内容区补偿：标题条占掉窗口顶部一行 ---- */\n[data-compact-window-style=\"normal\"] #app {\n  top: env(titlebar-area-height, 32px);\n  height: calc(100% - env(titlebar-area-height, 32px));\n}\n[data-compact-window-style=\"normal\"][data-os-fullscreen=\"true\"] #app {\n  top: 0;\n  height: 100%;\n}\n/* ---- compact 模式：顶栏兼作标题栏 ----\n   允许从顶栏空白处拖动；顶栏内部所有后代显式 no-drag 以免盖住\n   可点击元素，再对分组容器恢复 drag，使组内空白也能拖动。 */\n[data-compact-window-style=\"compact\"] [class*=\"menu-bar_menu-bar_\"] {\n  -webkit-app-region: drag;\n  /* 预留系统按钮区宽度，避免顶栏项被系统按钮盖住 */\n  padding-right: calc(100vw - env(titlebar-area-width, 100vw) - env(titlebar-area-x, 0px));\n}\n[data-compact-window-style=\"compact\"] [class*=\"menu-bar_menu-bar_\"] * {\n  -webkit-app-region: no-drag;\n}\n/* 注意：这两条必须放在上面的 no-drag 通配之后，同级选择器后者生效 */\n[data-compact-window-style=\"compact\"] [class*=\"menu-bar_main-menu_\"],\n[data-compact-window-style=\"compact\"] [class*=\"menu-bar_account-info-group_\"] {\n  -webkit-app-region: drag;\n}\n/* 深色模式顶栏是悬浮圆角样式（见上方深色规则），兼作标题栏时必须变成\n   通顶直角贴边的一行，与系统按钮区底色拼成同一行标题栏 */\n[data-compact-window-style=\"compact\"][data-gui-theme=\"dark\"] [class*=\"menu-bar_menu-bar_\"] {\n  margin: 0 !important;\n  height: 2.25rem !important;\n  border-radius: 0 !important;\n}\n/* ============================================================\n   NeoWarp: 「源代码Beta」标签页面板（desktop-hoc.jsx SourceCodePanel）。\n   内嵌在编辑器第 4 个 TabPanel 中，与造型/声音同级：左侧行号 +\n   可编辑 DSL 文本 + 应用到积木。浅色为默认，data-gui-theme=\"dark\"\n   时切换深色（与编辑器主题属性保持同一来源）。\n   ============================================================ */\n.neo-source-panel {\n  /* 绝对定位填满 .tab-panel（其 position: relative）：不能依赖 height:100%，\n     flex 链上的 min-height:auto 会让行号槽内容高度（长脚本可达数千 px）撑破\n     布局、把 body 撑出整页滚动条（滚轮变成滚整页）。绝对定位后本面板不\n     参与内容高度计算，与 Blockly 工作区（.blocks-wrapper + 绝对定位\n     injectionDiv）同一技巧，滚动只发生在 textarea 内部。 */\n  position: absolute;\n  top: 0;\n  right: 0;\n  bottom: 0;\n  left: 0;\n  display: flex;\n  flex-direction: column;\n  background: #fcfcfe;\n  color: #33373d;\n  font-family: \"Helvetica Neue\", Helvetica, Arial, sans-serif;\n  min-width: 0;\n  min-height: 0;\n}\n.neo-source-toolbar {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 8px 12px;\n  border-bottom: 1px solid rgba(0, 0, 0, 0.08);\n  flex-shrink: 0;\n}\n.neo-source-title-text {\n  font-size: 13px;\n  font-weight: 600;\n  white-space: nowrap;\n}\n.neo-source-beta {\n  font-size: 9px;\n  font-weight: 600;\n  color: #4c97ff;\n  border: 1px solid rgba(76, 151, 255, 0.5);\n  border-radius: 6px;\n  padding: 0 5px;\n  margin-left: 3px;\n}\n.neo-source-target {\n  font-size: 12px;\n  color: rgba(51, 55, 61, 0.6);\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  min-width: 0;\n}\n.neo-source-toolbar-actions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin-left: auto;\n  flex-shrink: 0;\n}\n.neo-source-btn {\n  font-family: inherit;\n  font-size: 12px;\n  cursor: pointer;\n  color: #33373d;\n  background: #ffffff;\n  border: 1px solid rgba(0, 0, 0, 0.15);\n  border-radius: 8px;\n  padding: 4px 12px;\n  transition: background 0.12s ease, border-color 0.12s ease;\n}\n.neo-source-btn:hover:not(:disabled) {\n  background: #f2f4f8;\n  border-color: rgba(0, 0, 0, 0.25);\n}\n.neo-source-btn:disabled {\n  opacity: 0.45;\n  cursor: default;\n}\n.neo-source-apply {\n  color: #ffffff;\n  background: #4c97ff;\n  border-color: #4c97ff;\n}\n.neo-source-apply:hover:not(:disabled) {\n  background: #3d86ea;\n  border-color: #3d86ea;\n}\n.neo-source-status {\n  padding: 6px 12px;\n  font-size: 12px;\n  flex-shrink: 0;\n  border-bottom: 1px solid rgba(0, 0, 0, 0.08);\n  white-space: pre-wrap;\n  word-break: break-all;\n  max-height: 96px;\n  overflow: auto;\n}\n.neo-source-status-ok {\n  color: #2b7a2b;\n  background: rgba(75, 180, 75, 0.12);\n}\n.neo-source-status-error {\n  color: #c62828;\n  background: rgba(230, 80, 80, 0.10);\n}\n/* 编辑区：行号槽 + 文本域共用同一套等宽字体/字号/行高，保证逐行对齐 */\n.neo-source-editor {\n  flex: 1;\n  display: flex;\n  min-height: 0;\n  overflow: hidden;\n  font-family: Consolas, \"Cascadia Mono\", Menlo, monospace;\n  font-size: 12.5px;\n  line-height: 1.55;\n}\n.neo-source-gutter {\n  flex-shrink: 0;\n  min-width: 44px;\n  overflow: hidden;\n  padding: 10px 0;\n  text-align: right;\n  background: rgba(0, 0, 0, 0.04);\n  border-right: 1px solid rgba(0, 0, 0, 0.08);\n  -webkit-user-select: none;\n     -moz-user-select: none;\n      -ms-user-select: none;\n          user-select: none;\n}\n.neo-source-line-no {\n  padding-right: 10px;\n  color: rgba(51, 55, 61, 0.4);\n  height: 1.55em; /* 等于 textarea 一行的高度 */\n  line-height: 1.55;\n}\n.neo-source-textarea {\n  flex: 1;\n  min-width: 0;\n  border: none;\n  outline: none;\n  resize: none;\n  padding: 10px 14px;\n  background: transparent;\n  color: inherit;\n  font: inherit; /* 继承 .neo-source-editor 的等宽字体/字号/行高 */\n  white-space: pre;\n  overflow: auto;\n  -moz-tab-size: 2;\n       tab-size: 2;\n  /* 滚到头/顶时不再把滚轮“链”给外层，避免代码区滚完后整页跟着滚 */\n  overscroll-behavior: contain;\n}\n.neo-source-footer {\n  padding: 6px 12px;\n  font-size: 11px;\n  color: rgba(51, 55, 61, 0.5);\n  border-top: 1px solid rgba(0, 0, 0, 0.08);\n  flex-shrink: 0;\n}\n/* 深色主题（编辑器 → 深色时由 html[data-gui-theme=\"dark\"] 驱动） */\n[data-gui-theme=\"dark\"] .neo-source-panel {\n  background: #202124;\n  color: #e8eaf0;\n}\n[data-gui-theme=\"dark\"] .neo-source-toolbar,\n[data-gui-theme=\"dark\"] .neo-source-status,\n[data-gui-theme=\"dark\"] .neo-source-footer {\n  border-color: rgba(255, 255, 255, 0.10);\n}\n[data-gui-theme=\"dark\"] .neo-source-target {\n  color: rgba(232, 234, 240, 0.6);\n}\n[data-gui-theme=\"dark\"] .neo-source-btn {\n  color: #e8eaf0;\n  background: rgba(255, 255, 255, 0.08);\n  border-color: rgba(255, 255, 255, 0.16);\n}\n[data-gui-theme=\"dark\"] .neo-source-btn:hover:not(:disabled) {\n  background: rgba(255, 255, 255, 0.16);\n  border-color: rgba(255, 255, 255, 0.24);\n}\n[data-gui-theme=\"dark\"] .neo-source-apply {\n  color: #ffffff;\n  background: #4c97ff;\n  border-color: #4c97ff;\n}\n[data-gui-theme=\"dark\"] .neo-source-apply:hover:not(:disabled) {\n  background: #63a7ff;\n  border-color: #63a7ff;\n}\n[data-gui-theme=\"dark\"] .neo-source-status-ok {\n  color: #7bd47b;\n  background: rgba(75, 180, 75, 0.15);\n}\n[data-gui-theme=\"dark\"] .neo-source-status-error {\n  color: #ff8a80;\n  background: rgba(230, 80, 80, 0.15);\n}\n[data-gui-theme=\"dark\"] .neo-source-gutter {\n  background: rgba(255, 255, 255, 0.04);\n  border-right-color: rgba(255, 255, 255, 0.10);\n}\n[data-gui-theme=\"dark\"] .neo-source-line-no {\n  color: rgba(232, 234, 240, 0.4);\n}\n", ""]);
 
 // exports
 exports.locals = {
@@ -134324,7 +134324,10 @@ class LibraryItemComponent extends react__WEBPACK_IMPORTED_MODULE_2___default.a.
         [_library_item_css__WEBPACK_IMPORTED_MODULE_5___default.a.disabled]: this.props.disabled
       }, typeof this.props.extensionId === 'string' ? _library_item_css__WEBPACK_IMPORTED_MODULE_5___default.a.libraryItemExtension : null, this.props.hidden ? _library_item_css__WEBPACK_IMPORTED_MODULE_5___default.a.hidden : null),
       onClick: this.props.onClick,
-      onContextMenu: this.props.onContextMenu
+      onContextMenu: this.props.onContextMenu,
+      onTouchStart: this.props.onTouchStart,
+      onTouchMove: this.props.onTouchMove,
+      onTouchEnd: this.props.onTouchEnd
     }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", {
       className: _library_item_css__WEBPACK_IMPORTED_MODULE_5___default.a.featuredImageContainer
     }, this.props.disabled ? /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement("div", {
@@ -134413,6 +134416,9 @@ class LibraryItemComponent extends react__WEBPACK_IMPORTED_MODULE_2___default.a.
       onBlur: this.props.onBlur,
       onClick: this.props.onClick,
       onContextMenu: this.props.onContextMenu,
+      onTouchStart: this.props.onTouchStart,
+      onTouchMove: this.props.onTouchMove,
+      onTouchEnd: this.props.onTouchEnd,
       onFocus: this.props.onFocus,
       onKeyPress: this.props.onKeyPress,
       onMouseEnter: this.props.showPlayButton ? null : this.props.onMouseEnter,
@@ -134615,6 +134621,12 @@ class LibraryComponent extends react__WEBPACK_IMPORTED_MODULE_3___default.a.Comp
     }
   }
   handleSelect(id) {
+    // NeoWarp: 扩展库传 closeOnSelect=false —— 点击卡片打开详情弹窗，
+    // 由详情弹窗里的「添加到项目」再走真正的添加 + 关闭流程
+    if (this.props.closeOnSelect === false) {
+      this.props.onItemSelected(this.getFilteredData()[id]);
+      return;
+    }
     this.handleClose();
     this.props.onItemSelected(this.getFilteredData()[id]);
   }
@@ -134822,7 +134834,10 @@ class LibraryComponent extends react__WEBPACK_IMPORTED_MODULE_3___default.a.Comp
       showPlayButton: this.props.showPlayButton,
       onMouseEnter: this.handleMouseEnter,
       onMouseLeave: this.handleMouseLeave,
-      onSelect: this.handleSelect
+      onSelect: this.handleSelect,
+      // NeoWarp: 把 onItemContextMenu(item, event) 桥接为 LibraryItem 的
+      // onContextMenu(id, event)，桌面右键与手机长按共用同一入口
+      onContextMenu: this.props.onItemContextMenu ? (id, e) => this.props.onItemContextMenu(this.getFilteredData()[id], e) : null
     })), filteredData && this.props.removedTrademarks && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(react__WEBPACK_IMPORTED_MODULE_3___default.a.Fragment, null, filteredData.length > 0 && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(_tw_extension_separator_separator_jsx__WEBPACK_IMPORTED_MODULE_11__["default"], null), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(_tw_removed_trademarks_removed_trademarks_jsx__WEBPACK_IMPORTED_MODULE_12__["default"], null)), !filteredData && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement("div", {
       className: _library_css__WEBPACK_IMPORTED_MODULE_14___default.a.spinnerWrapper
     }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_3___default.a.createElement(_spinner_spinner_jsx__WEBPACK_IMPORTED_MODULE_10__["default"], {
@@ -134848,6 +134863,10 @@ LibraryComponent.propTypes = {
   onItemMouseEnter: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func,
   onItemMouseLeave: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func,
   onItemSelected: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func,
+  // NeoWarp: 右键/长按菜单回调（item, event）；仅扩展库使用
+  onItemContextMenu: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func,
+  // NeoWarp: 选择后是否关闭库（扩展库详情弹窗模式传 false）
+  closeOnSelect: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.bool,
   onRequestClose: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func,
   setStopHandler: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.func,
   showPlayButton: prop_types__WEBPACK_IMPORTED_MODULE_2___default.a.bool,
@@ -152040,6 +152059,14 @@ const messages = Object(react_intl__WEBPACK_IMPORTED_MODULE_4__["defineMessages"
     defaultMessage: 'Choose an Extension',
     description: 'Heading for the extension library',
     id: 'gui.extensionLibrary.chooseAnExtension'
+  },
+  // NeoWarp: 与 library-item 容器同 id，复用已有 zh-cn 翻译；
+  // 确认时机从「点击卡片」移到「添加到项目」（详情弹窗之后）
+  incompatible: {
+    // eslint-disable-next-line max-len
+    defaultMessage: 'This extension is incompatible with Scratch. Projects made with it cannot be uploaded to the Scratch website. Are you sure you want to enable it?',
+    description: 'Confirm loading Scratch-incompatible extension',
+    id: 'tw.confirmIncompatibleExtension'
   }
 });
 const toLibraryItem = extension => {
@@ -152055,6 +152082,397 @@ const translateGalleryItem = (extension, locale) => _objectSpread(_objectSpread(
   description: extension.descriptionTranslations[locale] || extension.description
 });
 let cachedGallery = null;
+/* ── NeoWarp: 扩展详情弹窗支持 ────────────────────────────────────────
+   积木渲染复用 /extension-editor/blocks-render.js（NeoWarpBlocksRender，
+   纯函数 SVG 渲染器，与积木预览弹窗共用）；积木数据来自临时 VM：
+   new 一个独立的 VirtualMachine，loadExtensionURL 把扩展拉起来（worker
+   沙箱，与正式加载同一通道），再从 runtime._blockInfo 取 getInfo 的完整
+   积木定义。完全不触碰当前工程的 VM。 */
+const nwH = react__WEBPACK_IMPORTED_MODULE_2___default.a.createElement;
+const nwReact = react__WEBPACK_IMPORTED_MODULE_2___default.a;
+const nwBlocksInfoCache = new Map(); // key -> {ok, payload|message}
+let nwBlocksRendererPromise = null;
+
+function nwEscapeHtml(value) {
+  return String(value == null ? '' : value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/* ── NeoWarp: 苹果式连续曲率圆角（squircle） ──────────────────────────
+   每个圆角用 n=5 的超椭圆（superellipse）1/4 弧采样逼近：方程
+   |dx/r|^n + |dy/r|^n = 1。n>2 时弧线两端曲率趋近 0，与相邻直边
+   （曲率恒为 0）G2 连续，形成 iOS 风格的曲率渐变过渡；等效于
+   Clothoid 缓曲线（曲率沿弧长线性变化）的离散近似，n 越大越「方」。
+   通过 clip-path: path() 应用，随元素尺寸实时重算（ResizeObserver）。 */
+const nwSquircleTargets = new Map(); // element -> radius
+let nwSquircleRO = null;
+function nwSquirclePath(w, h, r, n) {
+  r = Math.max(0, Math.min(r, w / 2, h / 2));
+  if (r <= 0) {
+    return 'M 0 0 L ' + w + ' 0 L ' + w + ' ' + h + ' L 0 ' + h + ' Z';
+  }
+  const e = 2 / n;
+  const seg = 20;
+  const f = v => String(Math.round(v * 100) / 100);
+  const pts = [f(r) + ' 0'];
+  // 顶边 → 右上角（中心 w-r,r；dx≥0, dy≤0）
+  for (let i = 1; i <= seg; i++) {
+    const t = i / seg * Math.PI / 2;
+    pts.push(f(w - r + r * Math.pow(Math.sin(t), e)) + ' ' + f(r - r * Math.pow(Math.cos(t), e)));
+  }
+  pts.push(f(w) + ' ' + f(h - r));
+  // 右边 → 右下角（中心 w-r,h-r）
+  for (let i = 1; i <= seg; i++) {
+    const t = i / seg * Math.PI / 2;
+    pts.push(f(w - r + r * Math.pow(Math.cos(t), e)) + ' ' + f(h - r + r * Math.pow(Math.sin(t), e)));
+  }
+  pts.push(f(r) + ' ' + f(h));
+  // 底边 → 左下角（中心 r,h-r）
+  for (let i = 1; i <= seg; i++) {
+    const t = i / seg * Math.PI / 2;
+    pts.push(f(r - r * Math.pow(Math.sin(t), e)) + ' ' + f(h - r + r * Math.pow(Math.cos(t), e)));
+  }
+  pts.push('0 ' + f(r));
+  // 左边 → 左上角（中心 r,r；闭合回起点 r,0）
+  for (let i = 1; i <= seg; i++) {
+    const t = i / seg * Math.PI / 2;
+    pts.push(f(r - r * Math.pow(Math.cos(t), e)) + ' ' + f(r - r * Math.pow(Math.sin(t), e)));
+  }
+  return 'M ' + pts.join(' L ') + ' Z';
+}
+function nwPaintSquircle(el, radius) {
+  const w = el.offsetWidth;
+  const h = el.offsetHeight;
+  if (!w || !h) return;
+  try {
+    el.style.clipPath = 'path("' + nwSquirclePath(w, h, radius, 5) + '")';
+  } catch (e) {}
+}
+function nwApplySquircle(el, radius) {
+  if (!el) return;
+  nwSquircleTargets.set(el, radius);
+  nwPaintSquircle(el, radius);
+  if (typeof ResizeObserver === 'function') {
+    if (!nwSquircleRO) {
+      nwSquircleRO = new ResizeObserver(entries => {
+        for (const entry of entries) {
+          const target = entry.target;
+          if (!target || !target.isConnected) {
+            try {
+              nwSquircleRO.unobserve(target);
+            } catch (e) {}
+            nwSquircleTargets.delete(target);
+            continue;
+          }
+          const cfg = nwSquircleTargets.get(target);
+          if (cfg != null) nwPaintSquircle(target, cfg);
+        }
+      });
+    }
+    try {
+      nwSquircleRO.observe(el);
+    } catch (e) {}
+  } else if (!el.__nwSquircleResize) {
+    // 兜底：无 ResizeObserver 时监听窗口尺寸变化
+    el.__nwSquircleResize = () => nwPaintSquircle(el, nwSquircleTargets.get(el) || radius);
+    window.addEventListener('resize', el.__nwSquircleResize);
+  }
+}
+function nwReleaseSquircle(el) {
+  if (!el) return;
+  nwSquircleTargets.delete(el);
+  if (nwSquircleRO) {
+    try {
+      nwSquircleRO.unobserve(el);
+    } catch (e) {}
+  }
+  if (el.__nwSquircleResize) {
+    window.removeEventListener('resize', el.__nwSquircleResize);
+    delete el.__nwSquircleResize;
+  }
+  el.style.clipPath = '';
+}
+function nwEnsureDetailStyles() {
+  if (document.getElementById('nw-ext-detail-css')) return;
+  const style = document.createElement('style');
+  style.id = 'nw-ext-detail-css';
+  style.textContent = ['.nw-ext-detail-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:18px;',
+    'background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);animation:nwExtFadeIn .18s ease both}',
+    '@keyframes nwExtFadeIn{from{opacity:0}to{opacity:1}}',
+    '@keyframes nwExtPopIn{from{opacity:0;transform:scale(.92) translateY(14px)}to{opacity:1;transform:none}}',
+    /* 阴影外层：drop-shadow 跟随卡片 squircle 裁剪轮廓（box-shadow 做不到），
+       缩放入场动画也放在这一层，避免与 clip-path 相互干扰 */
+    '.nw-ext-detail-shadow{position:relative;width:100%;max-width:380px;max-height:100%;display:flex;flex-direction:column;',
+    'filter:drop-shadow(0 20px 44px rgba(0,0,0,.5)) drop-shadow(0 4px 12px rgba(0,0,0,.35));',
+    'animation:nwExtPopIn .24s cubic-bezier(.3,.7,.25,1) both}',
+    /* 卡片本体：圆角由超椭圆 clip-path 动态绘制（见 nwApplySquircle） */
+    '.nw-ext-detail-card{position:relative;width:100%;min-height:0;display:flex;flex-direction:column;',
+    'overflow:hidden;background:#232326;color:#fff}',
+    'html[data-nw-ui="light"] .nw-ext-detail-card{background:#fff;color:#111}',
+    '.nw-ext-detail-close{position:absolute;top:12px;right:12px;z-index:5;width:32px;height:32px;border:0;border-radius:16px;',
+    'background:rgba(0,0,0,.45);color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}',
+    '.nw-ext-detail-close svg{width:15px;height:15px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}',
+    '.nw-ext-detail-scroll{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}',
+    '.nw-ext-hero{position:relative;width:100%;padding-top:50%;background:#111;flex-shrink:0}',
+    'html[data-nw-ui="light"] .nw-ext-hero{background:#e8edf1}',
+    '.nw-ext-hero img{position:absolute;top:0;left:0;width:100%;height:100%;object-fit:cover;display:block}',
+    '.nw-ext-inset{position:absolute;left:14px;bottom:12px;z-index:2;width:48px;height:48px;border-radius:12px;',
+    'background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;overflow:hidden}',
+    '.nw-ext-inset img{position:static;width:36px;height:36px;object-fit:contain;display:block}',
+    '.nw-ext-body{padding:16px 18px 4px}',
+    '.nw-ext-name{font-size:18px;font-weight:700;line-height:1.3;word-break:break-word}',
+    '.nw-ext-id{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:9px;font-size:10px;font-weight:600;vertical-align:2px;',
+    'background:rgba(255,255,255,.12);opacity:.75;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    'html[data-nw-ui="light"] .nw-ext-id{background:rgba(0,0,0,.08)}',
+    '.nw-ext-desc{margin-top:8px;font-size:13px;line-height:1.55;opacity:.72;word-break:break-word}',
+    '.nw-ext-meta{display:flex;gap:24px;margin-top:14px}',
+    '.nw-ext-meta>div{min-width:0}',
+    '.nw-ext-meta-label{font-size:11px;opacity:.55;margin-bottom:4px}',
+    '.nw-ext-meta-value{font-size:12px;opacity:.85;display:flex;align-items:center;gap:6px;flex-wrap:wrap;word-break:break-word}',
+    '.nw-ext-meta-value img{width:20px;height:20px}',
+    '.nw-ext-section-title{margin:16px 18px 0;font-size:11px;font-weight:700;letter-spacing:1px;opacity:.5;text-transform:uppercase}',
+    '.nw-ext-blocks-body{padding:6px 18px 16px}',
+    '.nw-ext-blocks-state{padding:28px 8px;text-align:center;font-size:12px;opacity:.55;word-break:break-word}',
+    '.nw-ext-spinner{width:22px;height:22px;margin:26px auto;border-radius:50%;border:3px solid rgba(128,128,128,.25);',
+    'border-top-color:#4c97ff;animation:nwExtSpin .8s linear infinite}',
+    '@keyframes nwExtSpin{to{transform:rotate(360deg)}}',
+    '.nw-ext-blocks-body .blocks-group{margin-bottom:6px}',
+    '.nw-ext-blocks-body .blocks-group-title{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 0}',
+    '.nw-ext-blocks-body .blocks-group-title .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}',
+    '.nw-ext-blocks-body .blocks-group-title .ext-id{font-size:10px;font-weight:400;opacity:.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.nw-ext-blocks-body .blocks-row{display:flex;align-items:center;margin:7px 0}',
+    '.nw-ext-blocks-body .blocks-row svg{max-width:100%;height:auto}',
+    '.nw-ext-blocks-body .blocks-label{font-size:12px;font-weight:600;line-height:20px;opacity:.85}',
+    '.nw-ext-detail-footer{flex-shrink:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));',
+    'border-top:1px solid rgba(255,255,255,.09);background:rgba(0,0,0,.14)}',
+    'html[data-nw-ui="light"] .nw-ext-detail-footer{border-top-color:rgba(0,0,0,.09);background:rgba(0,0,0,.02)}',
+    '.nw-ext-add-btn{width:100%;height:46px;border:0;background:#4c97ff;color:#fff;font-size:15px;font-weight:700;',
+    'font-family:inherit;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;cursor:pointer}',
+    '.nw-ext-add-btn:active{background:#3d86e8}',
+    '.nw-ext-add-btn svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}',
+    /* ── NeoWarp: 自绘毛玻璃确认框 ── */
+    '.nw-ext-confirm-overlay{position:fixed;inset:0;z-index:10060;display:flex;align-items:center;justify-content:center;padding:32px;',
+    'background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:nwExtFadeIn .16s ease both}',
+    '.nw-ext-confirm-card{width:100%;max-width:302px;padding:22px 20px 16px;color:#fff;',
+    'background:rgba(44,44,48,.76);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);',
+    'border:0.5px solid rgba(255,255,255,.14);animation:nwExtPopIn .22s cubic-bezier(.3,.7,.25,1) both}',
+    'html[data-nw-ui="light"] .nw-ext-confirm-card{background:rgba(255,255,255,.8);color:#111;border-color:rgba(0,0,0,.08)}',
+    '.nw-ext-confirm-title{font-size:16px;font-weight:700;text-align:center;line-height:1.3}',
+    '.nw-ext-confirm-body{margin-top:10px;font-size:13px;line-height:1.6;opacity:.75;text-align:center;word-break:break-word}',
+    '.nw-ext-confirm-actions{display:flex;gap:10px;margin-top:18px}',
+    '.nw-ext-confirm-btn{flex:1;height:42px;border:0;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;padding:0;color:inherit}',
+    '.nw-ext-confirm-cancel{background:rgba(255,255,255,.12)}',
+    'html[data-nw-ui="light"] .nw-ext-confirm-cancel{background:rgba(0,0,0,.07)}',
+    '.nw-ext-confirm-cancel:active{opacity:.75}',
+    '.nw-ext-confirm-primary{background:#4c97ff;color:#fff}',
+    '.nw-ext-confirm-primary:active{background:#3d86e8}'].join('');
+  document.head.appendChild(style);
+}
+function nwEnsureBlocksRenderer() {
+  if (window.NeoWarpBlocksRender) return Promise.resolve();
+  if (!nwBlocksRendererPromise) {
+    nwBlocksRendererPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = '/extension-editor/blocks-render.js';
+      script.onload = () => {
+        if (window.NeoWarpBlocksRender) {
+          resolve();
+        } else {
+          nwBlocksRendererPromise = null;
+          reject(new Error('blocks-render.js 未暴露 NeoWarpBlocksRender'));
+        }
+      };
+      script.onerror = () => {
+        nwBlocksRendererPromise = null;
+        reject(new Error('无法加载积木渲染器 blocks-render.js'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return nwBlocksRendererPromise;
+}
+function nwWithTimeout(promise, ms, message) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message || '加载超时')), ms);
+    promise.then(value => {
+      clearTimeout(timer);
+      resolve(value);
+    }, err => {
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+}
+
+// 把 runtime._blockInfo 里的分类信息转成 NeoWarpBlocksRender 需要的形状
+// （{id, name, color1, blocks: 原始积木元数据, menus: 菜单原始定义}）
+function nwCategoryToPayload(categoryInfo) {
+  const allowedTypes = ['command', 'reporter', 'boolean', 'Boolean', 'hat', 'conditional', 'loop', 'label'];
+  const blocks = [];
+  const entries = Array.isArray(categoryInfo.blocks) ? categoryInfo.blocks : [];
+  for (const entry of entries) {
+    const info = entry && entry.info;
+    if (!info) continue;
+    if (info.hideFromPalette) continue;
+    const blockType = info.blockType || 'command';
+    if (allowedTypes.indexOf(blockType) === -1) continue; // 排除 button/xml
+    if (info.text == null) continue;
+    blocks.push(info);
+  }
+  return {
+    id: categoryInfo.id,
+    name: typeof categoryInfo.name === 'string' ? categoryInfo.name : String(categoryInfo.id || ''),
+    color1: categoryInfo.color1,
+    blocks,
+    menus: categoryInfo.menuInfo || {}
+  };
+}
+
+/* ── NeoWarp: 预览的扩展加载策略 ────────────────────────────────────
+   ★ 关键：unsandboxed 扩展是通过向页面插入 <script> 在【全局作用域】执行
+   的（见 scratch-vm tw-unsandboxed-extension-runner）。如果预览阶段在主页
+   面执行过一次脚本，用户点「添加到项目」时主 VM 会再次执行同一脚本，
+   顶层 const/class 重复声明直接 SyntaxError → 扩展加载失败、积木分类
+   不出现。因此预览必须避免在主页面全局执行扩展脚本：
+     1) 可 fetch 的 URL 扩展 → 下载源码，用 NeoWarpExtensionParser 在
+        new Function 隔离作用域里取 getInfo（不污染全局，可重复执行）；
+     2) 内置扩展 → 临时 VM 的 loadExtensionIdSync 只实例化类，不执行脚本；
+     3) 其余回退 → 临时 VM 强制 iframe 沙箱（脚本只在独立 iframe 全局执行）。
+   预览的任何失败都只影响预览本身，绝不影响后续真正添加。 */
+let nwExtensionParserPromise = null;
+function nwEnsureExtensionParser() {
+  if (window.NeoWarpExtensionParser) return Promise.resolve();
+  if (!nwExtensionParserPromise) {
+    nwExtensionParserPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = '/extension-editor/extension-parser.js';
+      script.onload = () => {
+        if (window.NeoWarpExtensionParser) {
+          resolve();
+        } else {
+          nwExtensionParserPromise = null;
+          reject(new Error('extension-parser.js 未暴露 NeoWarpExtensionParser'));
+        }
+      };
+      script.onerror = () => {
+        nwExtensionParserPromise = null;
+        reject(new Error('无法加载扩展解析器 extension-parser.js'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return nwExtensionParserPromise;
+}
+
+// 源码解析路径（隔离作用域，不执行到主页面全局）
+async function nwFetchBlocksFromSource(url) {
+  await nwEnsureExtensionParser();
+  const res = await nwWithTimeout(fetch(url, { cache: 'force-cache' }), 15000, '扩展源码下载超时');
+  if (!res || !res.ok) {
+    throw new Error('扩展源码下载失败（HTTP ' + (res ? res.status : 'unknown') + '）');
+  }
+  const code = await res.text();
+  const parsed = window.NeoWarpExtensionParser.extractExtensionInfos(code, 'zh');
+  if (!parsed || !parsed.ok || !Array.isArray(parsed.extensions) || parsed.extensions.length === 0) {
+    throw new Error(parsed && parsed.error ? parsed.error : '扩展源码解析失败');
+  }
+  const info = parsed.extensions[0];
+  return {
+    ok: true,
+    payload: {
+      id: info.id,
+      name: typeof info.name === 'string' ? info.name : String(info.id || ''),
+      color1: info.color1,
+      blocks: Array.isArray(info.blocks) ? info.blocks : [],
+      menus: info.menus || {}
+    }
+  };
+}
+
+// 临时 VM 回退路径：内置扩展（sync 注册无脚本执行）；URL 扩展强制 iframe 沙箱
+async function nwFetchBlocksFromTempVm(vm, item) {
+  const VirtualMachine = scratch_vm__WEBPACK_IMPORTED_MODULE_3___default.a;
+  const tempVM = new VirtualMachine();
+  try {
+    try {
+      if (vm && vm.extensionManager && vm.extensionManager.securityManager) {
+        const mainSecurityManager = vm.extensionManager.securityManager;
+        const isolated = Object.create(mainSecurityManager);
+        // 强制 iframe 沙箱：脚本在独立 iframe 的全局作用域执行，
+        // 不污染主页面，保证之后主 VM 添加时脚本仍能首次执行
+        isolated.getSandboxMode = () => Promise.resolve('iframe');
+        tempVM.extensionManager.securityManager = isolated;
+        if (tempVM.securityManager) {
+          tempVM.securityManager = isolated;
+        }
+      }
+    } catch (e) {}
+    await nwWithTimeout(tempVM.extensionManager.loadExtensionURL(item.extensionURL || item.extensionId), 20000, '扩展加载超时');
+    const categoryInfo = tempVM.runtime._blockInfo.find(ci => ci.id === item.extensionId);
+    return {
+      ok: true,
+      payload: categoryInfo ? nwCategoryToPayload(categoryInfo) : null
+    };
+  } finally {
+    try {
+      tempVM.dispose();
+    } catch (e) {}
+  }
+}
+
+async function nwFetchBlocksPayload(vm, item) {
+  const key = item.extensionURL || item.extensionId || String(item.name || '');
+  if (nwBlocksInfoCache.has(key)) {
+    return nwBlocksInfoCache.get(key);
+  }
+  let result = null;
+  // 1) 编辑器里已加载的扩展：直接读主 VM，不必加载
+  try {
+    if (vm && vm.extensionManager && typeof vm.extensionManager.isExtensionLoaded === 'function' && item.extensionId && vm.extensionManager.isExtensionLoaded(item.extensionId)) {
+      const categoryInfo = vm.runtime._blockInfo.find(ci => ci.id === item.extensionId);
+      result = {
+        ok: true,
+        payload: categoryInfo ? nwCategoryToPayload(categoryInfo) : null
+      };
+    }
+  } catch (e) {
+    result = null;
+  }
+  // 2) 未加载的 URL 扩展：优先源码解析（隔离作用域，不污染主页面全局）
+  //    nw-expands:// 协议 fetch 不可用，直接落到临时 VM（强制 iframe）
+  if (!result && item.extensionURL && !/^nw-expands:/i.test(item.extensionURL)) {
+    try {
+      result = await nwFetchBlocksFromSource(item.extensionURL);
+    } catch (e) {
+      result = null;
+    }
+  }
+  // 3) 回退：临时 VM
+  if (!result) {
+    try {
+      result = await nwFetchBlocksFromTempVm(vm, item);
+    } catch (err) {
+      result = {
+        ok: false,
+        message: err && err.message ? err.message : String(err)
+      };
+    }
+  }
+  nwBlocksInfoCache.set(key, result);
+  return result;
+}
+
+async function nwRenderBlocksForItem(vm, item) {
+  await nwEnsureBlocksRenderer();
+  const result = await nwFetchBlocksPayload(vm, item);
+  if (!result.ok) {
+    throw new Error(result.message || '扩展加载失败');
+  }
+  const payload = result.payload;
+  if (!payload || !Array.isArray(payload.blocks) || payload.blocks.length === 0) {
+    return '<div class="nw-ext-blocks-state">该扩展没有可预览的积木</div>';
+  }
+  return window.NeoWarpBlocksRender.buildExtensionSection(payload, 'zh');
+}
 const fetchLibrary = async () => {
   const res = await fetch('https://extensions.turbowarp.org/generated-metadata/extensions-v0.json');
   if (!res.ok) {
@@ -152093,7 +152511,11 @@ const fetchLibrary = async () => {
 class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_2___default.a.PureComponent {
   constructor(props) {
     super(props);
-    lodash_bindall__WEBPACK_IMPORTED_MODULE_0___default()(this, ['handleItemSelect', 'handleItemContextMenu', 'handleCloseContextMenu', 'handlePin', 'handleDelete', 'handleEdit', 'handleEditCode', 'handleOpenAddModal', 'handleCloseModal', 'handleSaveExtension', 'handleContextMenuRef']);
+    lodash_bindall__WEBPACK_IMPORTED_MODULE_0___default()(this, ['handleItemSelect', 'handleItemContextMenu', 'handleCloseContextMenu', 'handlePin', 'handleDelete', 'handleEdit', 'handleEditCode', 'handleOpenAddModal', 'handleCloseModal', 'handleSaveExtension', 'handleContextMenuRef',
+    // NeoWarp: 点击卡片打开详情弹窗（不直接添加）
+    'handleItemClick', 'handleCloseDetailModal', 'handleDetailAdd', 'handleDetailBlocksUpdate',
+    // NeoWarp: 自绘毛玻璃确认框
+    'nwAskConfirm', 'nwConfirmIfNeeded', 'handleNwConfirmResult', 'nwSquircleRef']);
     this.state = {
       gallery: cachedGallery,
       galleryError: null,
@@ -152103,7 +152525,11 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_2___default.a.Pure
       // NeoWarp: 本地 Expands 扩展（NeoWarp 标签）
       neowarpExtensions: [],
       contextMenu: null,
-      modalState: null
+      modalState: null,
+      // NeoWarp: 扩展详情弹窗（点击卡片时打开）
+      detailModal: null,
+      // NeoWarp: 自绘确认框 {message, resolve}
+      nwConfirm: null
     };
   }
   componentDidMount() {
@@ -152153,9 +152579,42 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_2___default.a.Pure
     document.removeEventListener('click', this.handleCloseContextMenu);
   }
   handleItemSelect(item) {
-    if (item.href) {
+    if (item && typeof item === 'object' && item.href) {
       return;
     }
+    // NeoWarp: 不兼容 Scratch 的扩展在「添加到项目」时用自绘毛玻璃确认框确认
+    this.nwConfirmIfNeeded(item).then(ok => {
+      if (ok) this.handleItemSelectDirect(item);
+    });
+  }
+  // NeoWarp: 需要确认时返回 Promise<boolean>；否则直接 true
+  nwConfirmIfNeeded(item) {
+    if (item && typeof item === 'object' && item.incompatibleWithScratch && !item.mine) {
+      return this.nwAskConfirm(this.props.intl.formatMessage(messages.incompatible));
+    }
+    return Promise.resolve(true);
+  }
+  // NeoWarp: 自绘毛玻璃确认框（替代 Android 原生 confirm）
+  nwAskConfirm(message) {
+    return new Promise(resolve => {
+      this.setState({
+        nwConfirm: {
+          message,
+          resolve
+        }
+      });
+    });
+  }
+  handleNwConfirmResult(ok) {
+    const pending = this.state.nwConfirm;
+    this.setState({
+      nwConfirm: null
+    });
+    if (pending && typeof pending.resolve === 'function') {
+      pending.resolve(ok === true);
+    }
+  }
+  handleItemSelectDirect(item) {
     const extensionId = item.extensionId;
     if (extensionId === 'add_my_extension') {
       this.handleOpenAddModal();
@@ -152174,20 +152633,22 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_2___default.a.Pure
     if (!item.disabled) {
       if (this.props.vm.extensionManager.isExtensionLoaded(extensionId)) {
         this.props.onCategorySelected(extensionId);
-      } else {
-        // If this is a my-extension that's unsandboxed, trust it first
-        if (item.mine && item.unsandboxed) {
-          Object(_tw_security_manager_jsx__WEBPACK_IMPORTED_MODULE_9__["manuallyTrustExtension"])(url);
-        }
-        this.props.vm.extensionManager.loadExtensionURL(url).then(() => {
-          this.props.onCategorySelected(extensionId);
-        }).catch(err => {
-          _lib_log__WEBPACK_IMPORTED_MODULE_5__["default"].error(err);
-          // eslint-disable-next-line no-alert
-          alert(err);
-        });
+        return Promise.resolve();
       }
+      // If this is a my-extension that's unsandboxed, trust it first
+      if (item.mine && item.unsandboxed) {
+        Object(_tw_security_manager_jsx__WEBPACK_IMPORTED_MODULE_9__["manuallyTrustExtension"])(url);
+      }
+      // NeoWarp: 返回 Promise，供调用方等待「加载完成 + 选中分类」后再关闭库
+      return this.props.vm.extensionManager.loadExtensionURL(url).then(() => {
+        this.props.onCategorySelected(extensionId);
+      }).catch(err => {
+        _lib_log__WEBPACK_IMPORTED_MODULE_5__["default"].error(err);
+        // eslint-disable-next-line no-alert
+        alert(err);
+      });
     }
+    return Promise.resolve();
   }
   handleItemContextMenu(item, event) {
     // Don't show context menu for the "add" card
@@ -152211,6 +152672,68 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_2___default.a.Pure
   }
   handleContextMenuRef(ref) {
     this.contextMenuRef = ref;
+  }
+  /* ── NeoWarp: 点击卡片 → 详情弹窗（不再直接添加扩展） ─────────────
+     特殊卡片（href 链接 / 禁用 / 添加我的扩展 / 自定义扩展 / 启用返回值）
+     仍然走原有 handleItemSelect 逻辑；普通扩展卡片改为弹窗展示：
+     放大卡片 + 积木渲染 + 底部「添加到项目」按钮。 */
+  handleItemClick(item) {
+    if (!item || typeof item !== 'object') {
+      this.handleItemSelect(item);
+      return;
+    }
+    if (item.href || item.disabled) {
+      this.handleItemSelect(item);
+      return;
+    }
+    const specialIds = ['add_my_extension', 'custom_extension', 'procedures_enable_return'];
+    if (!item.extensionId || specialIds.indexOf(item.extensionId) !== -1) {
+      this.handleItemSelect(item);
+      return;
+    }
+    this.setState({
+      detailModal: {
+        item,
+        loadRequested: false
+      }
+    });
+  }
+  handleCloseDetailModal() {
+    this.setState({
+      detailModal: null
+    });
+  }
+  handleDetailAdd() {
+    const item = this.state.detailModal && this.state.detailModal.item;
+    if (!item) return;
+    // NeoWarp: （不兼容时）在详情弹窗之上叠加自绘确认框；取消则回到详情弹窗
+    this.nwConfirmIfNeeded(item).then(ok => {
+      if (!ok) return;
+      this.setState({
+        detailModal: null
+      });
+      // NeoWarp: 等「加载完成 + 选中分类」后再关闭库，避免关闭与
+      // toolbox 重新渲染竞争；加载失败（alert 后）同样关闭
+      Promise.resolve(this.handleItemSelectDirect(item)).then(() => {
+        if (this.props.onRequestClose) {
+          this.props.onRequestClose();
+        }
+      });
+    });
+  }
+  handleDetailBlocksUpdate(result) {
+    const body = document.getElementById('nw-ext-blocks-body');
+    if (!body) return;
+    if (result && result.state === 'loading') {
+      body.innerHTML = '<div class="nw-ext-spinner"></div>';
+      return;
+    }
+    if (!result || result.state === 'error') {
+      const message = result && result.message ? result.message : '未知错误';
+      body.innerHTML = '<div class="nw-ext-blocks-state">无法加载积木预览：' + nwEscapeHtml(message) + '</div>';
+      return;
+    }
+    body.innerHTML = result.html || '<div class="nw-ext-blocks-state">该扩展没有可预览的积木</div>';
   }
   handlePin(item) {
     Object(_lib_tw_my_extensions__WEBPACK_IMPORTED_MODULE_8__["togglePin"])(item.extensionId);
@@ -152299,6 +152822,164 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_2___default.a.Pure
       keepOpenOnSelect: true
     };
   }
+  /* ── NeoWarp: 扩展详情弹窗（参考 App Store 式居中悬浮卡片） ─────────
+     放大卡片（大图 + inset 图标 + 名称/描述/元数据） + 积木渲染 +
+     最底部「添加到项目」按钮。点遮罩或右上角 × 关闭。 */
+  renderDetailModal() {
+    if (!this.state.detailModal) return null;
+    nwEnsureDetailStyles();
+    const detail = this.state.detailModal;
+    const item = detail.item;
+    if (!detail.loadRequested) {
+      detail.loadRequested = true;
+      nwRenderBlocksForItem(this.props.vm, item).then(html => {
+        this.handleDetailBlocksUpdate({
+          state: 'ok',
+          html
+        });
+      }).catch(err => {
+        this.handleDetailBlocksUpdate({
+          state: 'error',
+          message: err && err.message ? err.message : String(err)
+        });
+      });
+    }
+    const heroSrc = item.rawURL || item.iconURL || null;
+    const credits = Array.isArray(item.credits) && item.credits.length > 0 ? nwH('div', null, nwH('div', {
+      className: 'nw-ext-meta-label'
+    }, '合作者'), nwH('div', {
+      className: 'nw-ext-meta-value'
+    }, item.credits.map((credit, index) => nwH(nwReact.Fragment, {
+      key: index
+    }, credit, index !== item.credits.length - 1 ? '、' : null)))) : null;
+    const requires = item.bluetoothRequired || item.internetConnectionRequired ? nwH('div', null, nwH('div', {
+      className: 'nw-ext-meta-label'
+    }, '系统需求'), nwH('div', {
+      className: 'nw-ext-meta-value'
+    }, item.bluetoothRequired ? nwH('img', {
+      src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#4C97FF" d="M14.24 12.01a2.9 2.9 0 0 0-1.4-.71V3.63c0-.49-.58-.72-.92-.4L7.8 7.05c-.2.2-.2.51 0 .71l3.13 2.94c.08.08.19.12.3.12v-.01h.4c.11 0 .22-.04.3-.12l1.05-.98c.12.34.18.7.18 1.06 0 .5-.13.97-.36 1.39l.01.01 3.05 5.68c.98-1.31 1.55-2.91 1.55-4.63 0-2.87-1.45-5.4-3.17-7.31z"/></svg>'),
+      draggable: false,
+      alt: '蓝牙'
+    }) : null, item.internetConnectionRequired ? nwH('img', {
+      src: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#cf8d38" d="M12 21l-3.5-4.5a5.51 5.51 0 0 1 7 0L12 21zm-5.9-7.4a8.9 8.9 0 0 1 11.8 0l1.8-2.3a12 12 0 0 0-15.4 0l1.8 2.3zm-3.7-4.7a14.9 14.9 0 0 1 19.2 0L23.5 6a17.9 17.9 0 0 0-23 0l1.9 2.9z"/></svg>'),
+      draggable: false,
+      alt: '网络连接'
+    }) : null)) : null;
+    return nwH('div', {
+      className: 'nw-ext-detail-overlay',
+      onClick: this.handleCloseDetailModal,
+      onContextMenu: e => {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, nwH('div', {
+      className: 'nw-ext-detail-shadow',
+      onClick: e => e.stopPropagation(),
+      onContextMenu: e => e.stopPropagation()
+    }, nwH('div', {
+      className: 'nw-ext-detail-card',
+      ref: el => {
+        if (this._nwSquircleCard && this._nwSquircleCard !== el) nwReleaseSquircle(this._nwSquircleCard);
+        this._nwSquircleCard = el;
+        if (el) nwApplySquircle(el, 32);
+      },
+      onClick: e => e.stopPropagation(),
+      onContextMenu: e => e.stopPropagation()
+    }, nwH('button', {
+      className: 'nw-ext-detail-close',
+      onClick: this.handleCloseDetailModal,
+      'aria-label': '关闭'
+    }, nwH('svg', {
+      viewBox: '0 0 24 24'
+    }, nwH('path', {
+      d: 'M18 6 6 18M6 6l12 12'
+    }))), nwH('div', {
+      className: 'nw-ext-detail-scroll'
+    }, heroSrc ? nwH('div', {
+      className: 'nw-ext-hero'
+    }, nwH('img', {
+      src: heroSrc,
+      draggable: false,
+      alt: ''
+    }), item.insetIconURL ? nwH('div', {
+      className: 'nw-ext-inset'
+    }, nwH('img', {
+      src: item.insetIconURL,
+      draggable: false,
+      alt: ''
+    })) : null) : null, nwH('div', {
+      className: 'nw-ext-body'
+    }, nwH('div', {
+      className: 'nw-ext-name'
+    }, item.name, item.extensionId ? nwH('span', {
+      className: 'nw-ext-id'
+    }, item.extensionId) : null), item.description ? nwH('div', {
+      className: 'nw-ext-desc'
+    }, item.description) : null, requires || credits ? nwH('div', {
+      className: 'nw-ext-meta'
+    }, requires, credits) : null), nwH('div', {
+      className: 'nw-ext-section-title'
+    }, '积木预览'), nwH('div', {
+      className: 'nw-ext-blocks-body',
+      id: 'nw-ext-blocks-body'
+    }, nwH('div', {
+      className: 'nw-ext-spinner'
+    }))), nwH('div', {
+      className: 'nw-ext-detail-footer'
+    }, nwH('button', {
+      className: 'nw-ext-add-btn',
+      ref: el => {
+        if (this._nwSquircleBtn && this._nwSquircleBtn !== el) nwReleaseSquircle(this._nwSquircleBtn);
+        this._nwSquircleBtn = el;
+        if (el) nwApplySquircle(el, 18);
+      },
+      onClick: this.handleDetailAdd
+    }, nwH('svg', {
+      viewBox: '0 0 24 24'
+    }, nwH('path', {
+      d: 'M12 5v14M5 12h14'
+    })), '添加到项目')))));
+  }
+  /* ── NeoWarp: 自绘毛玻璃确认框（替代 Android 原生 confirm） ───────────
+     与详情弹窗同风格：半透明玻璃卡片 + 超椭圆圆角 + 弹性入场。 */
+  nwSquircleRef(key, el, radius) {
+    if (!this._nwSquircleEls) this._nwSquircleEls = {};
+    const prev = this._nwSquircleEls[key];
+    if (prev && prev !== el) nwReleaseSquircle(prev);
+    this._nwSquircleEls[key] = el;
+    if (el) nwApplySquircle(el, radius);
+  }
+  renderNwConfirm() {
+    const pending = this.state.nwConfirm;
+    if (!pending) return null;
+    nwEnsureDetailStyles();
+    return nwH('div', {
+      className: 'nw-ext-confirm-overlay',
+      onClick: () => this.handleNwConfirmResult(false),
+      onContextMenu: e => {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, nwH('div', {
+      className: 'nw-ext-confirm-card',
+      ref: el => this.nwSquircleRef('confirm', el, 22),
+      onClick: e => e.stopPropagation()
+    }, nwH('div', {
+      className: 'nw-ext-confirm-title'
+    }, '不兼容 Scratch'), nwH('div', {
+      className: 'nw-ext-confirm-body'
+    }, pending.message), nwH('div', {
+      className: 'nw-ext-confirm-actions'
+    }, nwH('button', {
+      className: 'nw-ext-confirm-btn nw-ext-confirm-cancel',
+      ref: el => this.nwSquircleRef('confirm-cancel', el, 12),
+      onClick: () => this.handleNwConfirmResult(false)
+    }, '取消'), nwH('button', {
+      className: 'nw-ext-confirm-btn nw-ext-confirm-primary',
+      ref: el => this.nwSquircleRef('confirm-ok', el, 12),
+      onClick: () => this.handleNwConfirmResult(true)
+    }, '确定'))));
+  }
   renderContextMenu() {
     if (!this.state.contextMenu) return null;
     const {
@@ -152369,7 +153050,8 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_2___default.a.Pure
       tags: _lib_libraries_tw_extension_tags__WEBPACK_IMPORTED_MODULE_7__["default"],
       title: this.props.intl.formatMessage(messages.extensionTitle),
       visible: this.props.visible,
-      onItemSelected: this.handleItemSelect,
+      onItemSelected: this.handleItemClick,
+      closeOnSelect: false,
       onRequestClose: this.props.onRequestClose,
       onItemContextMenu: this.handleItemContextMenu,
       pinnedKeys: this.state.pinnedKeys
@@ -152377,7 +153059,7 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_2___default.a.Pure
       editExtension: this.state.modalState.extension,
       onSave: this.handleSaveExtension,
       onClose: this.handleCloseModal
-    }));
+    }), this.renderDetailModal(), this.renderNwConfirm());
   }
 }
 ExtensionLibrary.propTypes = {
@@ -152781,7 +153463,9 @@ const messages = Object(react_intl__WEBPACK_IMPORTED_MODULE_3__["defineMessages"
 class LibraryItem extends react__WEBPACK_IMPORTED_MODULE_2___default.a.PureComponent {
   constructor(props) {
     super(props);
-    lodash_bindall__WEBPACK_IMPORTED_MODULE_0___default()(this, ['handleBlur', 'handleClick', 'handleContextMenu', 'handleFavorite', 'handleFocus', 'handleKeyPress', 'handleMouseEnter', 'handleMouseLeave', 'handlePlay', 'handleStop', 'rotateIcon', 'startRotatingIcons', 'stopRotatingIcons']);
+    lodash_bindall__WEBPACK_IMPORTED_MODULE_0___default()(this, ['handleBlur', 'handleClick', 'handleContextMenu', 'handleFavorite', 'handleFocus', 'handleKeyPress', 'handleMouseEnter', 'handleMouseLeave', 'handlePlay', 'handleStop', 'rotateIcon', 'startRotatingIcons', 'stopRotatingIcons',
+    // NeoWarp: 手机长按触发右键菜单
+    'handleTouchStart', 'handleTouchMove', 'handleTouchEnd']);
     this.state = {
       iconIndex: 0,
       isRotatingIcon: false
@@ -152789,20 +153473,27 @@ class LibraryItem extends react__WEBPACK_IMPORTED_MODULE_2___default.a.PureCompo
   }
   componentWillUnmount() {
     clearInterval(this.intervalId);
+    // NeoWarp: 清理长按定时器
+    clearTimeout(this.nwLongPressTimer);
+    this.nwLongPressTimer = null;
   }
   handleBlur(id) {
     this.handleMouseLeave(id);
   }
   handleClick(e) {
+    // NeoWarp: 长按弹出菜单后吞掉随后的合成 click，避免误添加扩展
+    if (this.nwSuppressClick) {
+      this.nwSuppressClick = false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (e.target.closest('a')) {
       // Allow clicking on links inside the item
       return;
     }
-    if (!this.props.favorite && this.props.incompatibleWithScratch && !e.shiftKey &&
-    // eslint-disable-next-line no-alert
-    !confirm(this.props.intl.formatMessage(messages.incompatible))) {
-      return;
-    }
+    // NeoWarp: 「与 Scratch 不兼容」的确认已移至扩展库 handleItemSelect
+    // （点「添加到项目」时触发），点击卡片现在直接打开详情弹窗
     if (!this.props.disabled) {
       if (this.props.href) {
         window.open(this.props.href);
@@ -152821,6 +153512,53 @@ class LibraryItem extends react__WEBPACK_IMPORTED_MODULE_2___default.a.PureCompo
       e.preventDefault();
       e.stopPropagation();
       this.props.onContextMenu(this.props.id, e);
+    }
+  }
+  /* ── NeoWarp: 手机长按 → 右键菜单 ─────────────────────────────────
+     按住 500ms 不移动即触发 handleContextMenu（合成 clientX/Y）；
+     移动（滚动）或提前松手则取消。触发后吞掉 touchend → click。 */
+  handleTouchStart(e) {
+    if (!e.touches || e.touches.length !== 1) return;
+    const touch = e.touches[0];
+    this.nwTouchStart = {
+      x: touch.clientX,
+      y: touch.clientY
+    };
+    clearTimeout(this.nwLongPressTimer);
+    this.nwLongPressFired = false;
+    this.nwLongPressTimer = setTimeout(() => {
+      this.nwLongPressTimer = null;
+      this.nwLongPressFired = true;
+      this.handleContextMenu({
+        clientX: touch.clientX,
+        clientY: touch.clientY,
+        preventDefault: () => {},
+        stopPropagation: () => {}
+      });
+    }, 500);
+  }
+  handleTouchMove(e) {
+    if (!this.nwLongPressTimer) return;
+    const touch = e.touches && e.touches[0];
+    if (!touch || !this.nwTouchStart) return;
+    const dx = touch.clientX - this.nwTouchStart.x;
+    const dy = touch.clientY - this.nwTouchStart.y;
+    if (dx * dx + dy * dy > 400) {
+      // 移动超过 20px 视为滚动，取消长按
+      clearTimeout(this.nwLongPressTimer);
+      this.nwLongPressTimer = null;
+    }
+  }
+  handleTouchEnd(e) {
+    clearTimeout(this.nwLongPressTimer);
+    this.nwLongPressTimer = null;
+    if (this.nwLongPressFired) {
+      this.nwLongPressFired = false;
+      if (e && e.cancelable) e.preventDefault();
+      this.nwSuppressClick = true;
+      setTimeout(() => {
+        this.nwSuppressClick = false;
+      }, 600);
     }
   }
   handleFocus(id) {
@@ -152918,6 +153656,9 @@ class LibraryItem extends react__WEBPACK_IMPORTED_MODULE_2___default.a.PureCompo
       onBlur: this.handleBlur,
       onClick: this.handleClick,
       onContextMenu: this.props.onContextMenu ? this.handleContextMenu : null,
+      onTouchStart: this.handleTouchStart,
+      onTouchMove: this.handleTouchMove,
+      onTouchEnd: this.handleTouchEnd,
       onFocus: this.handleFocus,
       onKeyPress: this.handleKeyPress,
       onMouseEnter: this.handleMouseEnter,
@@ -152959,6 +153700,12 @@ LibraryItem.propTypes = {
   favorite: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.bool,
   onFavorite: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.func,
   onContextMenu: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.func,
+  onTouchStart: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.func,
+  onTouchMove: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.func,
+  onTouchEnd: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.func,
+  onTouchStart: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.func,
+  onTouchMove: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.func,
+  onTouchEnd: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.func,
   onMouseEnter: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.func.isRequired,
   onMouseLeave: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.func.isRequired,
   onSelect: prop_types__WEBPACK_IMPORTED_MODULE_1___default.a.func.isRequired,

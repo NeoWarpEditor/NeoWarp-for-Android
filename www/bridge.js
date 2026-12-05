@@ -820,7 +820,10 @@
 
         /* (5) Blocks 容器填满编辑区；分类栏只占上部积木区 */
         P + '[class*="gui_blocks-wrapper_"]{flex:1 1 auto !important;min-height:0 !important;position:relative !important}',
-        P + '[class*="gui_blocks-wrapper_"] > *{height:100% !important;min-height:0 !important}',
+        /* 直接子元素撑满积木区；但扩展库的右键/长按菜单也渲染在 blocks-wrapper
+           内部（position:fixed），height:100% 会把它拉成整屏高的空条，
+           这里显式排除带 context-menu 的浮层 */
+        P + '[class*="gui_blocks-wrapper_"] > *:not([class*="context-menu"]){height:100% !important;min-height:0 !important}',
         P + '.injectionDiv{height:100% !important;position:relative !important}',
         /* 竖版：分类列在左（原生位置），紧凑排版；纵向可滚（分类多时），
            touch-action:pan-y 交给 Blockly 自己处理触摸（浏览器不抢手势） */

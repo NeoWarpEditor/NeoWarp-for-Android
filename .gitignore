@@ -21,3 +21,12 @@ android/app/src/main/assets/www/
 *.apk
 *.log
 android/capacitor-cordova-android-plugins/build/
+
+# 本地签名密钥（严禁提交）
+*.keystore
+*.jks
+
+# 打包/下载产物
+*.idsig
+NeoWarp-source-*.zip
+pnpm-lock.yaml

@@ -8,7 +8,12 @@ REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
 ANDROID_DIR="$REPO_DIR/android"
 OUT_DIR="/workspace"
 BT="/opt/android-sdk/build-tools/34.0.0"
-KEYSTORE="/root/.android/debug.keystore"
+# 签名可通过环境变量覆盖：
+#   KEYSTORE=/path/to/keystore KEYSTORE_PASS=xxx KEY_ALIAS=xxx bash build-apk.sh
+# 默认沿用沙箱内生成的 debug keystore
+KEYSTORE="${KEYSTORE:-/root/.android/debug.keystore}"
+KEYSTORE_PASS="${KEYSTORE_PASS:-android}"
+KEY_ALIAS="${KEY_ALIAS:-androiddebugkey}"
 
 # 从 build.gradle 读取 versionName，避免硬编码
 VERSION="$(grep -Eo 'versionName\s+"[^"]+"' "$ANDROID_DIR/app/build.gradle" | head -1 | grep -Eo '"[^"]+"' | tr -d '"')"

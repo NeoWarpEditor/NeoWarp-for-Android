@@ -113,7 +113,10 @@ const createScratchMock = (registered) => {
       register: (extensionObject) => {
         registered.push(extensionObject);
       },
-      unsandboxed: false
+      // NeoWarp: 部分扩展在源码开头有 `if (!Scratch.extensions.unsandboxed) throw`
+      // 守卫（如 AR / Box2D / Clipboard）。预览解析只需 getInfo 元数据，
+      // 这里声明为 unsandboxed 让脚本继续执行到 register。
+      unsandboxed: true
     }
   };
   const children = new Map();
@@ -198,6 +201,10 @@ const isHexColor = (value) =>
  */
 const normalizeBlock = (block, keyOpcode, locale) => {
   if (!block || typeof block !== 'object') {
+    return null;
+  }
+  // NeoWarp: hideFromPalette 的积木不在积木栏显示，预览同样隐藏
+  if (block.hideFromPalette === true) {
     return null;
   }
   const text = pickLocalized(block.text, locale);
