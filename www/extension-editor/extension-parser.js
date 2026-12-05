@@ -117,7 +117,29 @@ const createScratchMock = (registered) => {
       // 守卫（如 AR / Box2D / Clipboard）。预览解析只需 getInfo 元数据，
       // 这里声明为 unsandboxed 让脚本继续执行到 register。
       unsandboxed: true
-    }
+    },
+    // NeoWarp: TurboWarp 扩展的 name/description/text/menu 常写
+    // `Scratch.translate({default: '…', id: '…'})`。真实运行时返回翻译串，
+    // mock 里必须返回 default，否则归一化兜底成「未命名扩展/未命名积木」。
+    // 扩展还会在开头调用 Scratch.translate.setup(...) 配置语言，一并 mock。
+    translate: Object.assign(function (spec) {
+      if (spec == null) return '';
+      if (typeof spec === 'string') return spec;
+      if (typeof spec === 'object') {
+        if (typeof spec.default === 'string') return spec.default;
+        if (typeof spec.text === 'string') return spec.text;
+        if (typeof spec.id === 'string') return spec.id;
+        if (typeof spec.toString === 'function') {
+          try { return spec.toString(); } catch (e) {}
+        }
+      }
+      return String(spec);
+    }, { setup: () => {} }),
+    formatMessage: (spec) => {
+      if (spec && typeof spec === 'object' && typeof spec.default === 'string') return spec.default;
+      return typeof spec === 'string' ? spec : String(spec == null ? '' : spec);
+    },
+    notAvailable: () => ''
   };
   const children = new Map();
   return new Proxy(base, {
