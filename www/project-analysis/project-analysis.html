@@ -111,13 +111,17 @@
             align-items: flex-start;
             gap: 14px;
         }
-        .head-main { flex: 1; min-width: 0; padding-top: 2px; }
+        /* flex-basis 给一个非零下限：浮窗缩窄时 head-main 才会触发 flex-wrap
+           换行，而不是被 flex:1（basis=0）无限压缩成一字一行的竖排标题。
+           宽屏下仍会 flex-grow 占满左侧空间，视觉不变。 */
+        .head-main { flex: 1 1 200px; min-width: 0; padding-top: 2px; }
         .head-title {
             font-size: 22px;
             font-weight: 700;
             letter-spacing: -0.5px;
             line-height: 1.2;
-            word-break: break-word;
+            overflow-wrap: anywhere;
+            word-break: normal;
         }
         .head-meta {
             margin-top: 5px;
@@ -459,6 +463,10 @@
         @media (max-width: 640px) {
             .report { padding: 16px 14px 24px; }
             .head-card { flex-wrap: wrap; }
+            /* 窄屏（浮窗缩小）时标题区独占整行，右侧「生成于 + 导出」换到
+               第二行右对齐——标题拿到完整宽度，中文不再竖排。 */
+            .head-main { flex: 1 1 100%; }
+            .head-right { margin-left: auto; }
             .ext-grid { grid-template-columns: 1fr; }
             .json-row { grid-template-columns: 1fr 90px; }
             .json-row .bar-col { display: none; }

@@ -428,6 +428,22 @@
         margin-top: 14px;
       }
 
+      /* 分组标题：卡片上方的小号次要色标签（iOS 分组列表风格） */
+      .group-title {
+        font-size: 12.5px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        color: var(--text-secondary);
+        padding: 18px 4px 7px 4px;
+      }
+      .group-title:first-child {
+        padding-top: 2px;
+      }
+      /* 标题紧跟的卡片不再叠加 .card + .card 的上间距 */
+      .group-title + .card {
+        margin-top: 0;
+      }
+
       /* Setting row */
       .setting-row {
         position: relative;
@@ -468,6 +484,25 @@
         gap: 8px;
         min-height: 31px;
         margin-left: 12px;
+      }
+
+      /* 宽控件行：文字在上、控件独占下方一整行（分段选择器）。
+         窄屏下描述若与分段控件同排会被压到 140px 折成三行，视觉上像被遮挡。 */
+      .setting-row.has-seg {
+        flex-wrap: wrap !important;
+        align-items: flex-start !important;
+      }
+      .setting-row.has-seg .setting-info { flex: 1 1 100%; min-width: 0; }
+      .setting-row.has-seg .setting-control {
+        flex: 1 1 100% !important;
+        max-width: none !important;
+        margin: 9px 0 0 0 !important;
+        justify-content: stretch;
+      }
+      .setting-row.has-seg .setting-control > * { flex: 1 1 0; min-width: 0; }
+      .setting-row.has-seg .segmented { display: flex; width: 100%; }
+      .setting-row.has-seg .segment {
+        flex: 1 1 0; min-width: 0; padding: 7px 6px; text-align: center;
       }
 
       /* Row icon (iOS colored squircle) */
@@ -1070,10 +1105,10 @@
       .ai-row-btn.danger { color: var(--danger); }
       .ai-empty-row {
         margin: 6px;
-        padding: 24px 18px;
-        text-align: center;
-        font-size: 13px;
-        line-height: 1.6;
+        padding: 22px 18px;
+        text-align: left;
+        font-size: 13.5px;
+        line-height: 1.65;
         color: var(--text-secondary);
         border: 1px dashed var(--card-border-strong);
         border-radius: 12px;
@@ -1750,14 +1785,14 @@
         display: block; padding: 0; margin: 0 16px; gap: 0;
         background: var(--card-bg);
         border: 0.5px solid var(--card-border);
-        border-radius: 14px; box-shadow: var(--shadow);
+        border-radius: 16px; box-shadow: var(--shadow);
         overflow: hidden;
       }
-      .nav + .nav { margin-top: 20px; }
+      .nav + .nav { margin-top: 18px; }
       .nav-item {
-        position: relative; height: 56px; padding: 0 14px; gap: 12px;
+        position: relative; height: 54px; padding: 0 14px; gap: 12px;
         border-radius: 0; background: var(--card-bg);
-        font-size: 16px; font-weight: 400;
+        font-size: 15.5px; font-weight: 400;
       }
       .nav-item + .nav-item::before {
         content: ''; position: absolute; left: 56px; right: 0; top: 0;
@@ -1773,9 +1808,9 @@
       .nav-item:hover { background: var(--hover-bg); }
       .nav-item:active { background: var(--active-bg); }
       .nav-item.selected { background: var(--card-bg); color: var(--text); font-weight: 400; }
-      .nav-item .nav-icon { width: 30px; height: 30px; border-radius: 7px; }
+      .nav-item .nav-icon { width: 30px; height: 30px; border-radius: 8px; }
       .nav-item .nav-icon svg { width: 17px; height: 17px; }
-      .nav-label { flex: 1; font-size: 16px; }
+      .nav-label { flex: 1; font-size: 15.5px; letter-spacing: -0.1px; }
       .sidebar-footer {
         margin-top: 22px; padding: 4px 20px 32px; font-size: 12px;
         color: var(--text-tertiary); text-align: center;
@@ -2072,6 +2107,7 @@
         <!-- Updates -->
         <section class="page active" data-page="updates">
           <h1 class="page-title"></h1>
+          <div class="group-title" data-group="group-update">更新</div>
           <div class="card">
             <div class="setting-row">
               <div class="row-icon icon-green">
@@ -2109,8 +2145,9 @@
         <!-- UI Settings -->
         <section class="page" data-page="ui">
           <h1 class="page-title"></h1>
+          <div class="group-title" data-group="group-appearance">外观与布局</div>
           <div class="card">
-            <div class="setting-row">
+            <div class="setting-row has-seg">
               <div class="row-icon icon-indigo">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a10 10 0 0 0 0 20z" fill="#fff" stroke="none"></path></svg>
               </div>
@@ -2126,7 +2163,7 @@
                 </div>
               </div>
             </div>
-            <div class="setting-row">
+            <div class="setting-row has-seg">
               <div class="row-icon icon-indigo">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="5" rx="1.5"></rect><rect x="2" y="15" width="20" height="5" rx="1.5"></rect></svg>
               </div>
@@ -2143,7 +2180,7 @@
             </div>
             <!-- NeoWarp: 编辑器排列方式（仅竖屏生效）。horizontal=代码列表在左、画布在右；
                  vertical=代码列表压到上方 2/5、画布移到下方 3/5 横跨全宽 -->
-            <div class="setting-row">
+            <div class="setting-row has-seg">
               <div class="row-icon icon-indigo">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
               </div>
@@ -2212,6 +2249,7 @@
           </div>
 
           <!-- Home branding -->
+          <div class="group-title" data-group="group-home">主页定制</div>
           <div class="card">
             <div class="setting-row">
               <div class="row-icon icon-indigo">
@@ -2296,7 +2334,7 @@
         <section class="page" data-page="language">
           <h1 class="page-title"></h1>
           <div class="card">
-            <div class="setting-row">
+            <div class="setting-row has-seg">
               <div class="row-icon icon-blue">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
               </div>
@@ -2317,6 +2355,7 @@
         <!-- Media Devices -->
         <section class="page" data-page="media">
           <h1 class="page-title"></h1>
+          <div class="group-title" data-group="group-media">音视频设备</div>
           <div class="card">
             <div class="setting-row">
               <div class="row-icon icon-blue">
@@ -2348,6 +2387,7 @@
         <!-- Performance -->
         <section class="page" data-page="performance">
           <h1 class="page-title"></h1>
+          <div class="group-title" data-group="group-perf">性能</div>
           <div class="card">
             <div class="setting-row">
               <div class="row-icon icon-orange">
@@ -2480,6 +2520,7 @@
         <!-- Privacy & Security -->
         <section class="page" data-page="privacy">
           <h1 class="page-title"></h1>
+          <div class="group-title" data-group="group-privacy">隐私与安全</div>
           <div class="card">
             <div class="setting-row">
               <div class="row-icon icon-red">
@@ -2637,6 +2678,20 @@
         (strings['desktop-settings.title'] || '').replace(/桌面\s*/, '') || '设置';
       document.querySelector('.sidebar-footer').textContent = `NeoWarp ${version}`;
 
+      // 分组标题：优先用 l10n，缺失时保留 HTML 里的中文兜底（英文环境也不至于空白）
+      const groupStringKeys = {
+        'group-update': 'desktop-settings.group-update',
+        'group-appearance': 'desktop-settings.group-appearance',
+        'group-home': 'desktop-settings.group-home',
+        'group-media': 'desktop-settings.group-media',
+        'group-perf': 'desktop-settings.group-perf',
+        'group-privacy': 'desktop-settings.group-privacy'
+      };
+      document.querySelectorAll('.group-title[data-group]').forEach((el) => {
+        const s = strings[groupStringKeys[el.dataset.group]];
+        if (s) el.textContent = s;
+      });
+
       // ===== 设置项搜索（MIUI 风格：目录分类 + 二级页详细配置项）=====
       (function () {
         const input = document.getElementById('settings-search-input');
@@ -2784,7 +2839,7 @@
       const detailTitle = document.getElementById('detail-title');
       const detailBack = document.getElementById('detail-back');
       document.querySelector('.detail-back-label').textContent =
-        strings['desktop-settings.title'] || '设置';
+        (strings['desktop-settings.title'] || '').replace(/桌面\s*/, '') || '设置';
 
       // 是否处于二级配置页（供系统手势返回 / popstate 判定）。
       // 进入二级页时压一条 history，系统返回会触发 WebView.goBack -> popstate，

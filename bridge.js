@@ -525,20 +525,24 @@
           + '@keyframes nw-root-in{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}'
           + '@media (prefers-reduced-motion:reduce){'
           + 'body.nw-detail .content,body:not(.nw-detail) .sidebar{animation:none !important}}';
-        // 竖屏适配：每个设置项保持「左侧文字 / 右侧配置控件」的横向单行布局，
-        // 不再把文字与控件拆成多行。控件区允许内部折行以容纳多个按钮，但整体靠右。
+        // 竖屏适配：窄控件（开关/单按钮/数值）保持「左文字 / 右控件」单行；
+        // 宽控件（分段选择器）改为「文字在上、控件独占下方一行」，
+        // 否则描述文字被压到 ~140px 折成三行，视觉上像被控件遮挡。
         css += '@media (max-width:620px){'
-          + '.setting-row{flex-wrap:nowrap !important;align-items:center !important;row-gap:0;padding:10px 14px}'
+          + '.setting-row{flex-wrap:nowrap !important;align-items:center !important;row-gap:0;padding:11px 14px}'
           + '.setting-row .setting-info{flex:1 1 auto;min-width:0}'
-          + '.setting-row .setting-desc{font-size:11px;line-height:1.35;max-width:100%}'
+          + '.setting-row .setting-desc{font-size:12px;line-height:1.4;max-width:100%}'
           + '.setting-row .setting-control{flex:0 1 auto;min-width:0;max-width:58%;'
           + 'flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:8px}'
           + '.setting-row .setting-control>*{flex:0 0 auto}'
           + '.home-text-input{width:120px !important;flex:0 1 auto !important;min-width:0}'
           + '.home-logo-preview,.home-logo-html-preview{margin-right:0;width:34px;height:34px}'
           + '.setting-row + .setting-row::before{left:14px}'
-          + '.setting-label{word-break:keep-all;overflow-wrap:normal;font-size:14px}'
-          + '.row-icon{margin-right:10px}'
+          + '.setting-label{word-break:keep-all;overflow-wrap:normal;font-size:14.5px}'
+          + '.row-icon{margin-right:10px;width:30px;height:30px;border-radius:9px}'
+          + '.row-icon svg{width:17px;height:17px}'
+          + '.group-title{padding:16px 20px 7px 20px}'
+          + '.content{padding:0 16px 40px}'
           + '}';
       }
       var st = document.createElement('style');
@@ -1113,10 +1117,13 @@
         /* 查找框：fixed 定位框架在此，left/width 由 layoutFindBar() 按真实 DOM
            测量写入（下方 fallback 仅在 JS 未跑时兜底）。旧版固定偏移在真机
            字体下会盖住「声音」Tab */
+        /* overflow 必须为 visible：搜索结果下拉挂在 .sa-find-bar 内部（DOM 祖先），
+           hidden 会把整块下拉裁掉——真机表现为「输入后没反应、搜索没用」。
+           胶囊自身内容靠固定 height + input width:100% 约束，不会溢出。 */
         P + '.sa-find-bar{position:fixed !important;top:2px !important;bottom:auto !important;'
           + 'right:auto !important;left:calc(var(--nw-vw,360px) - 168px) !important;'
           + 'width:76px !important;min-width:0 !important;height:36px !important;'
-          + 'max-height:36px !important;overflow:hidden !important;'
+          + 'max-height:36px !important;overflow:visible !important;'
           + 'z-index:60 !important;font-size:12px !important}',
         P + '.sa-find-bar input{min-width:0 !important;width:100% !important;font-size:12px !important}',
         /* 扩展按钮：去掉红色方块图标，改纯文字「扩展」，钉到顶部。
@@ -1407,10 +1414,13 @@
           + 'border-radius:14px !important;overflow:hidden !important;'
           + 'background:var(--nw-card) !important;border:1px solid var(--nw-line) !important;'
           + 'box-shadow:0 10px 30px rgba(0,0,0,.4) !important}',
-        /* 下拉面板挂在胶囊正下方（label 已 flex 化，ul 须绝对定位防挤占） */
+        /* 下拉面板挂在胶囊正下方（label 已 flex 化，ul 须绝对定位防挤占）。
+           搜索框在顶部靠右，left:0 向右展开 min220px 会溢出窄屏；改 right:0
+           让它向左展开、右缘对齐胶囊，窄屏也完整可见可点。 */
         P + '.sa-find-bar ul[class*="sa-find-dropdown"]{position:absolute !important;'
-          + 'left:0 !important;right:auto !important;top:calc(100% + 4px) !important;'
-          + 'min-width:220px !important;z-index:80 !important}',
+          + 'left:auto !important;right:0 !important;top:calc(100% + 4px) !important;'
+          + 'min-width:200px !important;max-width:calc(var(--nw-vw,360px) - 24px) !important;'
+          + 'z-index:80 !important}',
         /* 查找下拉面板配色 */
         P + '.sa-find-bar [class*="find-bar_find-button_"]{background:transparent !important}',
 
