@@ -119,7 +119,13 @@
         pointer-events: none;
         z-index: 0;
       }
-      .ambient::before,
+      /* NeoWarp: 移除左上蓝色光球 —— 真机 WebView 的 blur(90px) 渲染成
+         明显的椭圆色块，压在顶栏挡住设置按钮，已按反馈删除；
+         仅保留右下橙色氛围光（远离顶部，不影响操作区） */
+      .ambient::before {
+        display: none !important;
+        content: none !important;
+      }
       .ambient::after {
         content: "";
         position: absolute;
@@ -128,14 +134,6 @@
         border-radius: 50%;
         filter: blur(90px);
         opacity: var(--orb-opacity);
-      }
-      .ambient::before {
-        top: -25vmax;
-        left: -18vmax;
-        background: radial-gradient(circle, var(--orb-1) 0%, transparent 65%);
-        animation: orb-drift 18s ease-in-out infinite alternate;
-      }
-      .ambient::after {
         bottom: -28vmax;
         right: -15vmax;
         background: radial-gradient(circle, var(--orb-2) 0%, transparent 65%);
@@ -1141,6 +1139,12 @@
          顶栏（小 Logo + 问候 + 设置）→ 继续上次项目 → 主操作并排
          → 2×2 功能方块 → 更早的项目。深色玻璃质感保留。
          ============================================================ */
+
+      /* 神秘椭圆兜底隐藏：左上环境光球在真机上压住顶栏按钮 */
+      .ambient::before {
+        display: none !important;
+        content: none !important;
+      }
 
       /* hidden 属性必须真正隐藏（display:flex 会覆盖 UA 规则） */
       .menu-button[hidden],
