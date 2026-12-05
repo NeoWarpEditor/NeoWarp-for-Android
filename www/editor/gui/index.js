@@ -150278,6 +150278,10 @@ class Blocks extends react__WEBPACK_IMPORTED_MODULE_5___default.a.Component {
     }
   }
   handleExtensionAdded(categoryInfo) {
+    // NeoWarp: 注册链路的异常（defineBlocks/toolbox 更新）原先只进 console，
+    // 真机上表现为「无任何报错但分类不出现」。记录到 __nwExtErrors，
+    // 供添加后的自检诊断弹窗展示。
+    try {
     const defineBlocks = blockInfoArray => {
       if (blockInfoArray && blockInfoArray.length > 0) {
         const staticBlocksJson = [];
@@ -150312,6 +150316,11 @@ class Blocks extends react__WEBPACK_IMPORTED_MODULE_5___default.a.Component {
     const toolboxXML = this.getToolboxXML();
     if (toolboxXML) {
       this.props.updateToolboxState(toolboxXML);
+    }
+    } catch (nwErr) {
+      (window.__nwExtErrors = window.__nwExtErrors || []).push(String(nwErr && nwErr.message || nwErr));
+      // eslint-disable-next-line no-console
+      console.error('[NeoWarp] 扩展注册链路异常', nwErr);
     }
   }
   handleBlocksInfoUpdate(categoryInfo) {
@@ -152674,6 +152683,25 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_2___default.a.Pure
       // 自绘弹窗展示具体错误，方便用户反馈问题。
       return nwLoadWithTimeout(this.props.vm.extensionManager.loadExtensionURL(url), 60000).then(() => {
         this.props.onCategorySelected(extensionId);
+        // NeoWarp: 8 秒后自检积木是否真正注册 —— EXTENSION_ADDED 链路
+        // 静默失败时（无任何可见报错），把完整诊断展示给用户
+        setTimeout(() => {
+          try {
+            const v = this.props.vm;
+            const blockInfo = (v.runtime && v.runtime._blockInfo) || [];
+            const inBlockInfo = blockInfo.some(b => b.id === extensionId);
+            if (!inBlockInfo) {
+              const extErrors = (window.__nwExtErrors || []).join(' | ') || '无';
+              const loadLog = (window.__nwLoadLog || []).slice(-6).join(' | ') || '（无日志，脚本可能未开始执行）';
+              this.nwShowError('扩展可能未成功添加（积木未注册到分类列表）。\n' +
+                '扩展 ID：' + extensionId + '\n' +
+                '已加载标记：' + (v.extensionManager.isExtensionLoaded(extensionId) ? '是' : '否') + '\n' +
+                '已注册分类：' + (blockInfo.map(b => b.id).join(', ') || '无') + '\n' +
+                '注册阶段错误：' + extErrors + '\n' +
+                '加载日志：' + loadLog);
+            }
+          } catch (e) {}
+        }, 8000);
       }).catch(err => {
         _lib_log__WEBPACK_IMPORTED_MODULE_5__["default"].error(err);
         const message = err && err.message ? err.message : String(err);
@@ -235759,25 +235787,46 @@ const teardownUnsandboxedExtensionAPI = () => {
  * @returns {Promise<object[]>} Resolves with a list of extension objects if the extension was loaded successfully.
  */
 const loadUnsandboxedExtension = (extensionURL, vm) => new Promise((resolve, reject) => {
-  // NeoWarp: 脚本加载成功但从未调用 Scratch.extensions.register 时（脚本
-  // 在 WebView 里抛错等），原实现会永久 pending，并把全局串行加载队列
-  // （AsyncLimiter）一起卡死 —— 之后所有扩展都静默加不进。这里加 60s
-  // 超时兜底，超时后明确报错并释放队列。
+  // NeoWarp: 三层兜底 —— ① 脚本执行错误即时捕获并拒绝（原实现会永久
+  // pending 且卡死全局串行加载队列，之后所有扩展都静默加不进）；
+  // ② 45s 注册超时；③ window.__nwLoadLog 加载日志供诊断弹窗展示。
   let settled = false;
+  const nwLog = [];
+  window.__nwLoadLog = nwLog;
   const settle = (fn, arg) => {
     if (settled) return;
     settled = true;
     fn(arg);
   };
-  const registerTimeout = setTimeout(() => settle(reject, new Error("扩展脚本未在 60 秒内完成注册（脚本可能执行失败）")), 60000);
+  const registerTimeout = setTimeout(() => {
+    onErrorEventCleanup();
+    settle(reject, new Error("扩展脚本未在 45 秒内完成注册。加载日志：" + nwLog.join(" | ")));
+  }, 45000);
+  function onErrorEvent(e) {
+    const msg = "扩展脚本执行错误: " + ((e && e.message) || (e && e.error && e.error.message) || "unknown");
+    nwLog.push(msg);
+    clearTimeout(registerTimeout);
+    onErrorEventCleanup();
+    settle(reject, new Error(msg));
+  }
+  function onErrorEventCleanup() {
+    window.removeEventListener("error", onErrorEvent);
+  }
+  window.addEventListener("error", onErrorEvent);
+  nwLog.push("start:" + extensionURL);
   setupUnsandboxedExtensionAPI(vm).then(objects => {
     clearTimeout(registerTimeout);
+    onErrorEventCleanup();
+    nwLog.push("registered");
     settle(resolve, objects);
   });
   const script = document.createElement('script');
+  script.onload = () => nwLog.push("loaded");
   script.onerror = () => {
+    nwLog.push("load-error");
     clearTimeout(registerTimeout);
-    settle(reject, new Error("Error in unsandboxed script ".concat(extensionURL, ". Check the console for more information.")));
+    onErrorEventCleanup();
+    settle(reject, new Error("扩展脚本加载失败（网络/伺服异常）：" + extensionURL));
   };
   script.src = extensionURL;
   document.body.appendChild(script);
