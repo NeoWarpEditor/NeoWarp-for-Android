@@ -152467,6 +152467,23 @@ async function nwFetchBlocksFromTempVm(vm, item) {
     try {
       tempVM.dispose();
     } catch (e) {}
+    try {
+      // NeoWarp【关键修复】: VirtualMachine 构造时会向全局单例 centralDispatch
+      // 注册 'runtime' / 'extensions' 服务，临时 VM 的注册会【覆盖】主 VM 的
+      // 服务路由；dispose 并不会撤销。此后主 VM 添加扩展时
+      // dispatch.call('runtime', '_registerExtensionPrimitives') 会路由到
+      // 已销毁的临时 runtime —— 积木全部注册进丢弃的临时 VM，主 VM 的
+      // _blockInfo 永远为空、EXTENSION_ADDED 不触发、分类不出现，
+      // 且 dispatch.call 的失败只进 console（表现为「无任何报错」）。
+      // 这里在预览结束后立即把服务恢复到主 VM。
+      const centralDispatch = __webpack_require__("./node_modules/scratch-vm/src/dispatch/central-dispatch.js");
+      if (vm && vm.runtime) {
+        centralDispatch.setService('runtime', vm.runtime);
+      }
+      if (vm && vm.extensionManager) {
+        centralDispatch.setService('extensions', vm.extensionManager);
+      }
+    } catch (e) {}
   }
 }
 
@@ -152526,7 +152543,46 @@ function nwLoadWithTimeout(promise, ms) {
   });
 }
 
-async function nwRenderBlocksForItem(vm, item) {
+// NeoWarp: 全局诊断弹窗 —— 不依赖 React 组件生命周期（扩展库关闭后
+   // 组件卸载，setState 弹窗会静默丢失，表现为「无任何报错」）。直接往
+   // document.body 插入玻璃卡片，复用详情弹窗的样式。
+function nwShowGlobalDiagnostic(message) {
+     try {
+      nwEnsureDetailStyles();
+      if (document.getElementById('nw-global-diag')) {
+        document.getElementById('nw-global-diag').remove();
+      }
+      const overlay = document.createElement('div');
+      overlay.className = 'nw-ext-confirm-overlay';
+      overlay.id = 'nw-global-diag';
+      overlay.style.zIndex = '10060';
+      const card = document.createElement('div');
+      card.className = 'nw-ext-confirm-card';
+      const title = document.createElement('div');
+      title.className = 'nw-ext-confirm-title';
+      title.textContent = '扩展添加诊断';
+      const body = document.createElement('div');
+      body.className = 'nw-ext-confirm-body nw-ext-alert-body';
+      body.textContent = message;
+      const actions = document.createElement('div');
+      actions.className = 'nw-ext-confirm-actions';
+      const okBtn = document.createElement('button');
+      okBtn.className = 'nw-ext-confirm-btn nw-ext-confirm-primary';
+      okBtn.textContent = '知道了';
+      okBtn.addEventListener('click', () => overlay.remove());
+      overlay.addEventListener('click', e => {
+        if (e.target === overlay) overlay.remove();
+      });
+      actions.appendChild(okBtn);
+      card.appendChild(title);
+      card.appendChild(body);
+      card.appendChild(actions);
+      overlay.appendChild(card);
+      document.body.appendChild(overlay);
+     } catch (e) {}
+   }
+
+   async function nwRenderBlocksForItem(vm, item) {
   await nwEnsureBlocksRenderer();
   const result = await nwFetchBlocksPayload(vm, item);
   if (!result.ok) {
@@ -152723,6 +152779,27 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_2___default.a.Pure
       // 套 60s 超时（挂起的脚本执行不再表现为「点了没反应」），失败时用
       // 自绘弹窗展示具体错误，方便用户反馈问题。
       return nwLoadWithTimeout(this.props.vm.extensionManager.loadExtensionURL(url), 60000).then(() => {
+        // NeoWarp【兜底修复】: dispatch 路由曾被预览临时 VM 污染时，扩展实例
+        // 的积木可能注册进了丢弃的临时 runtime（dispatch.call 失败只进
+        // console）。这里检查主 runtime 的积木是否真正注册；缺失则直接
+        // 从 dispatch 服务表取扩展实例，在主 runtime 上手动补注册。
+        try {
+          const v = this.props.vm;
+          const blockInfoNow = (v.runtime && v.runtime._blockInfo) || [];
+          const registeredNow = blockInfoNow.some(b => b.id === extensionId);
+          if (!registeredNow && v.extensionManager.isExtensionLoaded(extensionId)) {
+            const centralDispatch = __webpack_require__("./node_modules/scratch-vm/src/dispatch/central-dispatch.js");
+            const serviceName = v.extensionManager._loadedExtensions.get(extensionId);
+            const provider = serviceName && centralDispatch.services[serviceName];
+            if (provider && typeof provider.getInfo === 'function') {
+              const prepared = v.extensionManager._prepareExtensionInfo(serviceName, provider.getInfo());
+              v.runtime._registerExtensionPrimitives(prepared);
+              _lib_log__WEBPACK_IMPORTED_MODULE_5__["default"].log('[NeoWarp] 已为主 runtime 补注册扩展积木:', extensionId);
+            }
+          }
+        } catch (nwFixErr) {
+          _lib_log__WEBPACK_IMPORTED_MODULE_5__["default"].error('[NeoWarp] 补注册失败', nwFixErr);
+        }
         this.props.onCategorySelected(extensionId);
         // NeoWarp: 8 秒后自检积木是否真正注册 —— EXTENSION_ADDED 链路
         // 静默失败时（无任何可见报错），把完整诊断展示给用户
@@ -152732,9 +152809,11 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_2___default.a.Pure
             const blockInfo = (v.runtime && v.runtime._blockInfo) || [];
             const inBlockInfo = blockInfo.some(b => b.id === extensionId);
             if (!inBlockInfo) {
+              // NeoWarp: 用全局 DOM 弹窗 —— 此时扩展库已关闭、组件可能已卸载，
+              // React 弹窗（setState）不会渲染，导致「无任何报错」的假象
               const extErrors = (window.__nwExtErrors || []).join(' | ') || '无';
-              const loadLog = (window.__nwLoadLog || []).slice(-6).join(' | ') || '（无日志，脚本可能未开始执行）';
-              this.nwShowError('扩展可能未成功添加（积木未注册到分类列表）。\n' +
+              const loadLog = (window.__nwLoadLog || []).slice(-6).join(' | ') || '（无日志）';
+              nwShowGlobalDiagnostic('扩展可能未成功添加（积木未注册到分类列表）。\n' +
                 '扩展 ID：' + extensionId + '\n' +
                 '已加载标记：' + (v.extensionManager.isExtensionLoaded(extensionId) ? '是' : '否') + '\n' +
                 '已注册分类：' + (blockInfo.map(b => b.id).join(', ') || '无') + '\n' +
@@ -152746,7 +152825,7 @@ class ExtensionLibrary extends react__WEBPACK_IMPORTED_MODULE_2___default.a.Pure
       }).catch(err => {
         _lib_log__WEBPACK_IMPORTED_MODULE_5__["default"].error(err);
         const message = err && err.message ? err.message : String(err);
-        this.nwShowError('无法添加扩展：' + message + '\n\n扩展地址：' + url);
+        nwShowGlobalDiagnostic('无法添加扩展：' + message + '\n\n扩展地址：' + url);
       });
     }
     return Promise.resolve();
