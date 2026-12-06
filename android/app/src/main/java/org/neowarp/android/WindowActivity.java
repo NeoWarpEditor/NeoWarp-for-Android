@@ -124,6 +124,11 @@ public class WindowActivity extends NWActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && soloHostMode) {
+            // NeoWarp: 透明宿主窗口完全就位 → 启动挂起的 SOLO。
+            // 此前与宿主背靠背启动存在转场编排竞态（SOLO 停在屏幕外+黑屏）。
+            BridgeHub.get(this).launchPendingSolo(this);
+        }
         if (hasFocus && !floatSized && isFloatingType(windowType)) {
             floatSized = true;
             android.util.DisplayMetrics dm = getResources().getDisplayMetrics();

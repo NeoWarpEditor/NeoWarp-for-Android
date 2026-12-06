@@ -137,8 +137,32 @@ public class BridgeHub {
     }
     private final Map<String, FileHandle> handles = new ConcurrentHashMap<>();
     private final Map<String, OutputStream> activeWrites = new ConcurrentHashMap<>();
+    /* ---------------- SOLO 宿主就绪后延迟启动 ----------------
+     * NeoWarp: 从主页首次进入 SOLO 需先补建透明宿主再启动 SOLO——此前
+     * 两个 startActivity 背靠背执行，转场编排竞态会吞掉 SOLO 的进入
+     * 动画：SOLO 停在动画起始位（屏幕外），其全屏不透明窗口加入后
+     * 主页被系统判为遮挡进入 stopped，透明宿主之下再无可见内容，
+     * 用户看到的就是「黑色页面 + SOLO 移出屏幕」。
+     * 修复：宿主就绪（onWindowFocusChanged）后再启动 SOLO，转场为
+     * 单次干净编排；另加 800ms 超时兜底防挂起。 */
+    private volatile String pendingSoloPayload;
     private final Map<String, byte[]> decryptCache = new ConcurrentHashMap<>();
     private int handleSeq = 1;
+
+    /** NeoWarp: 透明宿主窗口就位后启动挂起的 SOLO（见 pendingSoloPayload 注释）。
+     *  payload 置空幂等：超时兜底与宿主回调双路径先到先得。 */
+    public void launchPendingSolo(final android.app.Activity host) {
+        final String payload = pendingSoloPayload;
+        pendingSoloPayload = null;
+        if (payload == null) return;
+        main.postDelayed(() -> {
+            try {
+                WindowActivity.show(host, "solo", payload);
+            } catch (Exception e) {
+                android.util.Log.e("NeoWarp", "launchPendingSolo", e);
+            }
+        }, 120);
+    }
 
     /* ---------------- SAF 等待回调 ---------------- */
     private static class PendingSaf {
@@ -487,7 +511,8 @@ public class BridgeHub {
                    （窗口透明 + 触摸穿透 + 不抢焦点，用户看到的一直是 SOLO，
                    不再跳转编辑器），随后 solo 全屏盖在它上面（宿主 WebView
                    继续存活）。宿主已存在则只开 solo。 */
-                if ("solo".equals(type) && caller != null && BridgeHub.get(caller).getEditor() == null) {
+                final boolean needSoloHost = "solo".equals(type) && caller != null && BridgeHub.get(caller).getEditor() == null;
+                if (needSoloHost) {
                     WindowActivity.showSoloHost(caller);
                 }
                 /* 编辑器工具栏「在线人数」走 mode='chat'：对齐桌面版 focusChat——
@@ -510,7 +535,28 @@ public class BridgeHub {
                 if ("solo".equals(type) || "solo-stage".equals(type)) {
                     BridgeHub.get(caller).startSoloFramePump();
                 }
-                WindowActivity.show(caller, type, payload == null ? null : payload.toString());
+                if (needSoloHost) {
+                    // NeoWarp: 宿主与 SOLO 背靠背启动会触发转场编排竞态
+                    //（SOLO 进场动画被吞 → 停在屏幕外 → 黑屏）。改为暂存
+                    // payload，宿主 onWindowFocusChanged 就位后再启动；
+                    // 800ms 兜底防宿主回调丢失时挂起。
+                    final String soloPayload = payload == null ? null : payload.toString();
+                    final android.app.Activity callerRef = caller;
+                    pendingSoloPayload = soloPayload;
+                    main.postDelayed(() -> {
+                        String p = pendingSoloPayload;
+                        if (p == null) return;
+                        pendingSoloPayload = null;
+                        NWActivity host = findFirstByType("editor");
+                        if (host != null) {
+                            WindowActivity.show(host, "solo", p);
+                        } else {
+                            WindowActivity.show(callerRef, "solo", p);
+                        }
+                    }, 800);
+                } else {
+                    WindowActivity.show(caller, type, payload == null ? null : payload.toString());
+                }
                 // AI 助手「在应用设置中管理模型」：payload.section='ai' 时，
                 // 设置页加载后推 ds-navigate-to 事件直达对应分区（Android onNavigateTo shim）
                 if ("desktop-settings".equals(type) && payload != null && payload.optString("section").length() > 0) {
