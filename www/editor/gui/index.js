@@ -152200,6 +152200,83 @@ function nwReleaseSquircle(el) {
   }
   el.style.clipPath = '';
 }
+/* ============================================================
+   NeoWarp: 通用弹窗 Bottom Sheet 化（未知平台/扩展安全警告/
+   错误/高级设置/还原点/用户名等 ReactModal 居中卡片弹窗）
+   排除：全屏弹窗（扩展库/素材库）、已单独处理的扩展添加弹窗、录制弹窗
+   ============================================================ */
+function nwEnsureGeneralSheetCss() {
+  if (document.getElementById('nw-general-sheet-css')) return;
+  const style = document.createElement('style');
+  style.id = 'nw-general-sheet-css';
+  style.textContent = [
+    '@keyframes nwGenSheetIn{from{transform:translateY(110%);opacity:.4}to{transform:none;opacity:1}}',
+    '[class*="modal-content_"]:not([class*="full-screen"]):not([class*="my-extension-modal_modal-content_"]):not([class*="custom-extension-modal_modal-content_"]):not([class*="record-modal_modal-content_"]){',
+    'position:fixed !important;top:auto !important;bottom:0 !important;left:0 !important;right:0 !important;',
+    'width:100% !important;max-width:500px !important;margin:0 auto !important;',
+    'border-radius:24px 24px 0 0 !important;max-height:86vh !important;overflow-y:auto !important;',
+    'padding:0 0 env(safe-area-inset-bottom,0px) !important;',
+    'animation:nwGenSheetIn .32s var(--nw-ease) both !important;',
+    '}',
+    '@media (min-width:640px){[class*="modal-content_"]:not([class*="full-screen"]):not([class*="my-extension-modal_modal-content_"]):not([class*="custom-extension-modal_modal-content_"]):not([class*="record-modal_modal-content_"]){',
+    'bottom:20px !important;border-radius:24px !important;max-height:82vh !important;',
+    '}',
+    '}',
+    '/* 拖拽把手 */',
+    '[class*="modal-content_"]:not([class*="full-screen"]):not([class*="my-extension-modal_modal-content_"]):not([class*="custom-extension-modal_modal-content_"]):not([class*="record-modal_modal-content_"])::before{',
+    'content:"";position:sticky;top:9px;left:50%;transform:translateX(-50%);display:block;',
+    'width:44px;height:5px;border-radius:3px;background:var(--ui-black-transparent);',
+    'z-index:3;pointer-events:none;margin-bottom:-14px;',
+    '}',
+    '/* header：透明无边线，标题居中加粗（sticky 随滚动） */',
+    'html [class*="modal-content_"] [class*="modal_header_"]{',
+    'border-bottom:none !important;background:transparent !important;',
+    'padding:26px 16px 8px !important;flex-shrink:0 !important;position:sticky !important;top:0 !important;',
+    'z-index:2 !important;',
+    '}',
+    'html [class*="modal-content_"] [class*="modal_header-item-title_"]{',
+    'font-weight:700 !important;font-size:16px !important;color:var(--text-primary) !important;',
+    '}',
+    '/* 复选框 → 22px 圆角方块 + 品牌蓝（弹窗范围内） */',
+    'html [class*="modal-content_"] input[type=checkbox],html [class*="modal-content_"] [class*=checkbox_]{',
+    'appearance:none !important;-webkit-appearance:none !important;',
+    'width:22px !important;height:22px !important;min-width:22px !important;',
+    'border-radius:7px !important;border:2px solid var(--ui-black-transparent) !important;',
+    'background:transparent !important;position:relative !important;cursor:pointer !important;',
+    'outline:none !important;margin:0 12px 0 0 !important;vertical-align:middle !important;',
+    'transition:background .15s ease,border-color .15s ease !important;',
+    '}',
+    'html [class*="modal-content_"] input[type=checkbox]:checked,html [class*="modal-content_"] [class*=checkbox_]:checked{',
+    'background:#4c97ff !important;border-color:#4c97ff !important;',
+    '}',
+    'html [class*="modal-content_"] input[type=checkbox]:checked::after,html [class*="modal-content_"] [class*=checkbox_]:checked::after{',
+    'content:"";position:absolute;left:6px;top:1px;width:5px;height:10px;',
+    'border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);',
+    '}',
+    '/* 文本域（扩展代码/错误堆栈）：圆角深底等宽 */',
+    'html [class*="modal-content_"] textarea{',
+    'border-radius:12px !important;background:rgba(120,120,128,0.16) !important;',
+    'border:1px solid transparent !important;padding:10px 12px !important;',
+    'font-size:12.5px !important;color:var(--text-primary) !important;',
+    'box-sizing:border-box !important;line-height:1.5 !important;',
+    '}',
+    'html [class*="modal-content_"] textarea:focus{outline:none !important;border-color:#4c97ff !important;box-shadow:0 0 0 3px rgba(76,151,255,0.22) !important;}',
+    '/* 弹窗内按钮统一大圆角（排除关闭 X 与 header 内按钮） */',
+    'html [class*="modal-content_"] button:not([class*="close"]):not([class*="header"]):not([class*="back"]){',
+    'border-radius:13px !important;transition:opacity .15s ease !important;',
+    '}',
+    '/* 遮罩：暗色毛玻璃（不含全屏弹窗） */',
+    '[class*="modal-overlay_"]:has([class*="modal-content_"]:not([class*="full-screen"]):not([class*="my-extension-modal_modal-content_"]):not([class*="custom-extension-modal_modal-content_"])){',
+    'z-index:10030 !important;background:rgba(0,0,0,0.5) !important;',
+    '-webkit-backdrop-filter:blur(14px) !important;backdrop-filter:blur(14px) !important;',
+    'animation:nwExtFadeIn .2s ease both !important;',
+    '}',
+    '@media (prefers-reduced-motion:reduce){[class*="modal-content_"]{animation:none !important}}',
+  ].join('');
+  document.head.appendChild(style);
+}
+// NeoWarp: 编辑器启动即注入（弹窗可能出现在任何操作之前）
+try { nwEnsureGeneralSheetCss(); } catch (e) {}
 function nwEnsureDetailStyles() {
   if (document.getElementById('nw-ext-detail-css')) return;
   const style = document.createElement('style');
