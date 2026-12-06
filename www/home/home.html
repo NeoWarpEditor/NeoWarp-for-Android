@@ -1175,7 +1175,10 @@
       }
       #date-line { font-size: 12.5px !important; }
       #settings-button {
-        position: static !important;
+        /* 必须是定位元素：液态玻璃子层 .lg-glass 是 absolute inset:0，
+           若按钮为 static，玻璃会挂到最近定位祖先（.container）上，
+           50% 圆角在 364x60 的尺寸下渲染成横长椭圆盖住顶栏 */
+        position: relative !important;
         bottom: auto !important;
         right: auto !important;
         flex-shrink: 0;
@@ -1792,7 +1795,13 @@
       // 副本与页面背景（fixed + object-fit: cover）逐像素对齐：
       // 按 cover 公式算出图片的显示尺寸与偏移，再换算到按钮坐标系
       function lgAlignReplica(replica, rect) {
-        if (!bgImage || !bgImage.naturalWidth) return;
+        if (!bgImage || !bgImage.naturalWidth) {
+          // 背景未加载完成时先隐藏副本：默认定位的副本会把错误的
+          // 背景区域显示进玻璃（「采样偏了」的一种来源）
+          replica.style.visibility = 'hidden';
+          return;
+        }
+        replica.style.visibility = '';
         if (replica.getAttribute('src') !== bgImage.src) {
           replica.src = bgImage.src;
         }
@@ -1859,7 +1868,34 @@
         }
       }
       window.addEventListener('resize', lgScheduleAlign);
+      window.addEventListener('load', lgScheduleAlign);
       document.querySelector('.container').addEventListener('scroll', lgScheduleAlign);
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(lgScheduleAlign);
+      }
+      // 周期性位置校验：ResizeObserver 只覆盖「尺寸变化」——按钮因上方
+      // 内容高度变化（问候语换行、最近项目异步加载等）被整体推移时
+      // 尺寸不变，副本对齐会过时（采样偏移）。轻量轮询比对视口矩形，
+      // 变化才重对齐（9 个元素每 400ms 一次 gBCR，成本可忽略）。
+      const lgLastRects = new Map();
+      setInterval(function () {
+        if (document.hidden) return;
+        let changed = false;
+        for (const el of document.querySelectorAll(LG_SELECTOR)) {
+          if (!el._lgGlass) continue;
+          const r = el.getBoundingClientRect();
+          const last = lgLastRects.get(el);
+          if (!last ||
+              Math.abs(last.left - r.left) > 0.5 ||
+              Math.abs(last.top - r.top) > 0.5 ||
+              Math.abs(last.width - r.width) > 0.5 ||
+              Math.abs(last.height - r.height) > 0.5) {
+            lgLastRects.set(el, { left: r.left, top: r.top, width: r.width, height: r.height });
+            changed = true;
+          }
+        }
+        if (changed) lgScheduleAlign();
+      }, 400);
 
       // 依当前是否自定义背景，为所有玻璃目标挂上/摘除液态玻璃
       function updateLiquidGlass() {
