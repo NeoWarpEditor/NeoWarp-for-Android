@@ -1220,12 +1220,62 @@
       .continue-card .btn-desc { font-size: 12px !important; }
 
       /* ---- 主操作并排：SOLO（品牌渐变）+ 新建 Scratch ---- */
-      .hero-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-      .hero-pair .menu-button { min-height: 96px; padding: 14px 16px !important; gap: 12px; }
-      .hero-pair .btn-icon { width: 42px; height: 42px; }
+      /* 左：继续上次项目（跨两行的 1:1 正方形）；右：SOLO / 新建 Scratch 上下两个 2:1 */
+      .hero-pair {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        /* minmax(0,1fr)：行高严格等分，不被按钮内容撑破 aspect-ratio */
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 12px;
+        aspect-ratio: 2 / 1;
+      }
+      .hero-pair > * { min-height: 0; min-width: 0; }
+      #btn-continue { grid-row: 1 / span 2; }
+      /* 无历史时退化为两个 2:1 并排一行 */
+      .hero-pair.no-continue { grid-template-rows: minmax(0, 1fr); aspect-ratio: 4 / 1; }
+      .hero-pair .menu-button { padding: 12px 14px !important; gap: 9px; overflow: hidden; }
+      .hero-pair .btn-icon { width: 34px; height: 34px; flex-shrink: 0; }
+      .hero-pair .btn-icon svg { width: 18px; height: 18px; }
+      /* 右列按钮窄：隐藏右侧箭头给文字让出空间 */
+      .hero-pair .btn-arrow { display: none !important; }
+      /* 右列按钮窄（约 176px）：标题允许两行（13.5px），描述单行省略 */
+      .hero-pair .btn-title { font-size: 13.5px !important; line-height: 1.25; word-break: keep-all; }
+      .hero-pair .btn-desc { font-size: 11px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      /* 正方形的继续上次项目：内容纵向排列，缩略图弹性填充 */
+      #btn-continue.continue-card {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        padding: 14px !important;
+        gap: 10px !important;
+      }
+      #btn-continue .continue-label { margin-bottom: 2px; }
+      #btn-continue .continue-thumb,
+      #btn-continue .continue-icon {
+        width: 100% !important;
+        height: auto !important;
+        flex: 1 !important;
+        min-height: 0 !important;
+        position: relative !important;
+        overflow: hidden !important;
+      }
+      /* 缩略图绝对定位填充：img 用自然尺寸会把正方形网格撑爆 */
+      #btn-continue .continue-thumb img {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: cover !important;
+      }
+      #btn-continue .btn-text { flex: 0 0 auto; }
+      /* SOLO：品牌蓝渐变（替换原红紫配色） */
       .btn-hero {
-        background-image: linear-gradient(135deg, rgba(255, 76, 76, 0.92), rgba(133, 92, 214, 0.88)) !important;
-        border-color: transparent !important;
+        background-image: linear-gradient(135deg, #4c97ff, #2b6be0) !important;
+        border: none !important;
+        box-shadow: 0 6px 20px rgba(76, 151, 255, 0.38) !important;
+      }
+      body.custom-bg .btn-hero {
+        border: none !important;
+        box-shadow: 0 6px 20px rgba(30, 80, 180, 0.35) !important;
       }
       .btn-hero .btn-icon { background: rgba(255, 255, 255, 0.22) !important; color: #fff !important; }
       .btn-hero .btn-title, .btn-hero .btn-desc { color: #fff !important; }
@@ -1242,10 +1292,11 @@
         gap: 9px !important;
         padding: 14px 6px 12px !important;
       }
-      .tile .btn-icon { width: 44px; height: 44px; margin: 0 auto; }
+      .tile .btn-icon { width: 44px; height: 44px; margin: 0 auto; flex-shrink: 0; }
       .tile .btn-icon.icon-blue { background: rgba(76, 151, 255, 0.15); color: #4c97ff; }
-      .tile .btn-text { align-items: center; }
-      .tile .btn-title { font-size: 13px !important; }
+      /* 文字块占满剩余空间并垂直居中：单行/两行标题的方块视觉对齐 */
+      .tile .btn-text { align-items: center; justify-content: center; flex: 1; }
+      .tile .btn-title { font-size: 13px !important; text-align: center; }
 
       /* ---- 更早的项目 ---- */
       .recent { margin-top: 2px; }
@@ -1344,20 +1395,19 @@
           </button>
         </header>
 
-        <button class="menu-button continue-card" id="btn-continue" hidden>
-          <span class="continue-thumb" id="continue-thumb" hidden>
-            <img id="continue-thumb-img" alt="" draggable="false">
-          </span>
-          <span class="continue-icon icon-blue" id="continue-icon" hidden></span>
-          <span class="btn-text">
-            <span class="continue-label"></span>
-            <span class="btn-title"></span>
-            <span class="btn-desc"></span>
-          </span>
-          <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
-        </button>
-
-        <div class="hero-pair">
+        <div class="hero-pair no-continue">
+          <button class="menu-button continue-card" id="btn-continue" hidden>
+            <span class="continue-thumb" id="continue-thumb" hidden>
+              <img id="continue-thumb-img" alt="" draggable="false">
+            </span>
+            <span class="continue-icon icon-blue" id="continue-icon" hidden></span>
+            <span class="btn-text">
+              <span class="continue-label"></span>
+              <span class="btn-title"></span>
+              <span class="btn-desc"></span>
+            </span>
+            <svg class="btn-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
           <button class="menu-button btn-hero" id="btn-solo">
             <span class="btn-icon">
               <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg>
@@ -2192,6 +2242,9 @@
           const first = projects.find(p => p.exists !== false);
           const hasContinue = enabled && !!first;
           continueCard.hidden = !hasContinue;
+          // 同步 hero 网格形态：无历史时 SOLO/新建并排一行（各 2:1）
+          const heroPair = document.querySelector('.hero-pair');
+          if (heroPair) heroPair.classList.toggle('no-continue', !hasContinue);
           if (hasContinue) {
             document.querySelector('#btn-continue .btn-title').textContent = first.name;
             document.querySelector('#btn-continue .btn-desc').textContent =
