@@ -2,6 +2,7 @@ package org.neowarp.android;
 
 import android.content.Intent;
 import android.net.Uri;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -29,9 +30,35 @@ public class BridgeWebViewClient extends WebViewClient {
     private static final Pattern MD5EXT = Pattern.compile("[0-9a-fA-F]{32}\\.\\w{3}");
 
     private final NWActivity activity;
+    private boolean mainReloaded = false;
 
     public BridgeWebViewClient(NWActivity activity) {
         this.activity = activity;
+    }
+
+    /**
+     * NeoWarp: 主文档加载失败自愈 —— 窗口刚创建时 WebView 偶发首帧加载
+     * 失败（表现为整页黑屏且无任何提示），1 秒后自动重载一次。
+     * 仅对主文档生效且只重试一次，避免子资源失败时反复重载。
+     */
+    @Override
+    public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+        super.onReceivedError(view, request, error);
+        try {
+            if (request == null || !request.isForMainFrame() || mainReloaded) return;
+            final Uri failed = request.getUrl();
+            if (failed == null) return;
+            mainReloaded = true;
+            final String url = failed.toString();
+            android.util.Log.w("NeoWarp", "主文档加载失败，1s 后重载: " + url);
+            view.postDelayed(() -> {
+                try {
+                    view.loadUrl(url);
+                } catch (Exception ignored) {
+                }
+            }, 1000);
+        } catch (Exception ignored) {
+        }
     }
 
     @Override

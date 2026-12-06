@@ -58,6 +58,13 @@ public class WindowActivity extends NWActivity {
         if (!(ctx instanceof android.app.Activity)) {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }
+        // NeoWarp: SOLO 禁用转场动画。SOLO 与透明宿主背靠背启动时，
+        // 转场编排竞态会吞掉 SOLO 的进入动画，窗口停在动画起始位
+        //（屏幕外），其全屏不透明窗口加入后主页被系统判遮挡进入
+        // stopped，透明宿主之下无内容 → 黑屏。无动画即无中间态。
+        if ("solo".equals(type)) {
+            i.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        }
         ctx.startActivity(i);
     }
 
@@ -112,6 +119,11 @@ public class WindowActivity extends NWActivity {
         // Android 13+ 全面屏手势返回（编辑器未保存时弹确认框）
         registerBackGestureCallback();
 
+        if ("solo".equals(type)) {
+            // NeoWarp: 与 NO_ANIMATION 双保险关闭 SOLO 的转场动画
+            overridePendingTransition(0, 0);
+        }
+
         loadMain();
     }
 
@@ -124,11 +136,6 @@ public class WindowActivity extends NWActivity {
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus && soloHostMode) {
-            // NeoWarp: 透明宿主窗口完全就位 → 启动挂起的 SOLO。
-            // 此前与宿主背靠背启动存在转场编排竞态（SOLO 停在屏幕外+黑屏）。
-            BridgeHub.get(this).launchPendingSolo(this);
-        }
         if (hasFocus && !floatSized && isFloatingType(windowType)) {
             floatSized = true;
             android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
