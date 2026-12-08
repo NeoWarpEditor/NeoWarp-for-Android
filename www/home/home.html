@@ -1283,7 +1283,7 @@
       .btn-hero .btn-arrow { stroke: #fff !important; }
 
       /* ---- 2×2 功能方块：统一强调色 ---- */
-      .tile-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+      .tile-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
       @media (max-width: 380px) { .tile-grid { grid-template-columns: repeat(2, 1fr); } }
       .tile {
         flex-direction: column !important;
@@ -1463,6 +1463,14 @@
               <span class="btn-title"></span>
             </span>
           </button>
+          <button class="menu-button tile" id="btn-handoff">
+            <span class="btn-icon icon-blue">
+              <svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10"/></svg>
+            </span>
+            <span class="btn-text">
+              <span class="btn-title"></span>
+            </span>
+          </button>
         </div>
 
         <div class="recent" id="recent-section" hidden>
@@ -1554,6 +1562,8 @@
           openFileDesc: '打开本地已有的项目',
           imageEditor: '图片编辑器',
           imageEditorDesc: '裁剪、滤镜与美化图片',
+          handoff: '接续',
+          handoffDesc: '与电脑互传项目',
           collab: '协作',
           collabDesc: '发起或加入协作',
           collabHost: '发起协作',
@@ -1597,6 +1607,8 @@
           openFileDesc: 'Open an existing local project',
           imageEditor: 'Image Editor',
           imageEditorDesc: 'Crop, filter and beautify images',
+          handoff: 'Handoff',
+          handoffDesc: 'Exchange with desktop',
           collab: 'Collaboration',
           collabDesc: 'Host or join a session',
           collabHost: 'Start Collaboration',
@@ -2158,6 +2170,7 @@
       fillButton('btn-new-scratch', strings.newScratch, strings.newScratchDesc);
       fillButton('btn-new-extension', strings.newExtension, strings.newExtensionDesc);
       fillButton('btn-collab', strings.collab, strings.collabDesc);
+      fillButton('btn-handoff', strings.handoff, strings.handoffDesc);
       fillButton('btn-open-file', strings.openFile, strings.openFileDesc);
       fillButton('btn-image-editor', strings.imageEditor, strings.imageEditorDesc);
       fillButton('btn-collab-join', strings.collabJoin, strings.collabJoinDesc);
@@ -2340,6 +2353,14 @@
       }
 
       document.getElementById('btn-collab').addEventListener('click', showCollabModal);
+
+      document.getElementById('btn-handoff').addEventListener('click', function () {
+        if (window.HomePreload && window.HomePreload.openHandoff) {
+          window.HomePreload.openHandoff();
+        } else if (window.__nw && window.__nw.inv) {
+          window.__nw.inv('openWindow', { type: 'handoff' }).catch(function () {});
+        }
+      });
 
       document.getElementById('btn-collab-join').addEventListener('click', () => {
         hideCollabModal();

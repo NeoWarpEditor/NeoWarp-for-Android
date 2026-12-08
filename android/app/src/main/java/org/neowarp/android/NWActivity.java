@@ -307,6 +307,23 @@ public abstract class NWActivity extends AppCompatActivity {
     }
 
     /** Java → JS 事件/回调（UI 线程） */
+    /** NeoWarp: 运行时权限请求（接续扫码需要 CAMERA）。结果回调给页面
+     *  的 window.NwHandoffPerm.onResult(boolean)。 */
+    public void requestAppPermissions(String[] perms, int code) {
+        androidx.core.app.ActivityCompat.requestPermissions(this, perms, code);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 9101) {
+            boolean all = grantResults.length > 0;
+            for (int r : grantResults) if (r != android.content.pm.PackageManager.PERMISSION_GRANTED) all = false;
+            final boolean ok = all;
+            evaluateJs("window.NwHandoffPerm && window.NwHandoffPerm.onResult(" + ok + ")");
+        }
+    }
+
     public void evaluateJs(final String script) {
         final WebView wv = webView;
         if (wv == null) return;

@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>NeoWarp 接续</title>
+<script src="/bridge.js"></script>
+<script src="/handoff/jsQR.min.js"></script>
+<style>
+  :root {
+    --bg: #101216;
+    --card: rgba(40, 44, 52, 0.82);
+    --card-border: rgba(255, 255, 255, 0.08);
+    --text: #f2f3f7;
+    --text-dim: #9aa0ad;
+    --accent: #4c97ff;
+    --danger: #e64c4c;
+    --ok: #34c759;
+    --radius: 16px;
+  }
+  html[data-theme="light"] {
+    --bg: #f4f6fa;
+    --card: rgba(255, 255, 255, 0.9);
+    --card-border: rgba(0, 0, 0, 0.08);
+    --text: #1a1c22;
+    --text-dim: #6b7080;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "HarmonyOS Sans SC", -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px 16px calc(28px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    user-select: none;
+  }
+  .head {
+    width: min(560px, 100%);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .head .back {
+    appearance: none;
+    border: none;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    color: var(--text);
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .head .back svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+  .head h1 { font-size: 18px; margin: 0; flex: 1; }
+  .card {
+    width: min(560px, 100%);
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+    margin-bottom: 14px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+  .card h2 { font-size: 15px; margin: 0 0 10px; }
+  .card .hint { font-size: 12.5px; color: var(--text-dim); line-height: 1.6; margin: 8px 0 0; }
+  .btn {
+    appearance: none;
+    border: none;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--accent);
+    height: 46px;
+    border-radius: 13px;
+    width: 100%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn:active { opacity: 0.8; }
+  .btn[disabled] { opacity: 0.45; }
+  .btn.secondary { background: rgba(120, 120, 128, 0.22); color: var(--text); }
+  .btn.danger { background: var(--danger); }
+  .btn svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  /* 扫码 */
+  #camera-box {
+    position: relative;
+    width: min(560px, 100%);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: #000;
+    margin-bottom: 14px;
+    display: none;
+  }
+  #camera-box.active { display: block; }
+  #cam {
+    width: 100%;
+    height: 300px;
+    object-fit: cover;
+    display: block;
+  }
+  #scan-frame {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 220px;
+    height: 220px;
+    border: 2px solid rgba(76, 151, 255, 0.85);
+    border-radius: 18px;
+    box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+  }
+  #scan-status {
+    position: absolute;
+    left: 0; right: 0; bottom: 10px;
+    text-align: center;
+    color: #fff;
+    font-size: 12.5px;
+    text-shadow: 0 1px 4px rgba(0,0,0,.8);
+  }
+  /* 连接信息 */
+  .peer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .peer .pc-icon {
+    width: 44px; height: 44px;
+    border-radius: 12px;
+    background: rgba(76, 151, 255, 0.15);
+    color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .peer .pc-icon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .peer .pc-name { font-weight: 700; font-size: 15px; }
+  .peer .pc-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+  .mode-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--accent);
+    background: rgba(76, 151, 255, 0.12);
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin-left: auto;
+  }
+  .proj-line { font-size: 14px; margin: 8px 0; display: flex; gap: 8px; }
+  .proj-line b { font-weight: 600; }
+  /* 进度 */
+  .progress-wrap { margin-top: 4px; }
+  .progress-bar {
+    height: 12px;
+    border-radius: 7px;
+    background: rgba(120, 120, 128, 0.22);
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 7px;
+    background: linear-gradient(90deg, #4c97ff, #2b6be0);
+    transition: width 0.25s ease;
+  }
+  .progress-text {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-top: 8px;
+  }
+  .status-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    margin-bottom: 14px;
+    min-height: 22px;
+  }
+  .spinner {
+    width: 18px; height: 18px;
+    border: 2.5px solid rgba(76, 151, 255, 0.25);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    flex-shrink: 0;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .status-line .st-icon { width: 18px; height: 18px; flex-shrink: 0; }
+  .st-ok { color: var(--ok); }
+  .st-err { color: var(--danger); }
+  .st-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .actions { display: flex; gap: 10px; margin-top: 14px; }
+  /* flex 行内的按钮：宽度由 flex 分配（覆盖 .btn 的 width:100%，否则互相挤压竖排） */
+  .actions .btn { flex: 1 1 0; width: auto; min-width: 0; }
+  .hidden { display: none !important; }
+  .fade-in { animation: fadeIn .25s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+  <div class="head">
+    <button class="back" onclick="window.close && window.close(); history.back();">
+      <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <h1 id="page-title">接续</h1>
+  </div>
+
+  <!-- 第一步：扫码 -->
+  <div class="card fade-in" id="card-scan">
+    <h2>扫描电脑上的二维码</h2>
+    <div class="hint">在电脑端打开「多设备协同」二维码窗口，然后用手机扫描。两台设备需连接同一个 Wi-Fi。</div>
+    <div class="actions" style="margin-top:14px">
+      <button class="btn" id="btn-scan">
+        <svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10"/></svg>
+        扫描二维码
+      </button>
+      <button class="btn secondary" id="btn-paste" style="flex:0 0 auto;padding:0 16px">粘贴链接</button>
+    </div>
+  </div>
+
+  <!-- 相机取景 -->
+  <div id="camera-box">
+    <video id="cam" playsinline muted></video>
+    <div id="scan-frame"></div>
+    <div id="scan-status">将二维码放入框内，自动识别</div>
+  </div>
+
+  <!-- 第二步：连接信息 -->
+  <div class="card hidden" id="card-peer">
+    <div class="peer">
+      <div class="pc-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      </div>
+      <div style="min-width:0;flex:1">
+        <div class="pc-name" id="peer-name">电脑</div>
+        <div class="pc-sub" id="peer-sub">NeoWarp Desktop</div>
+      </div>
+      <div class="mode-badge" id="peer-mode">—</div>
+    </div>
+    <div id="peer-project" class="proj-line"></div>
+    <div id="peer-actions" class="actions"></div>
+    <div class="hint" id="peer-hint"></div>
+  </div>
+
+  <!-- 第三步：传输 -->
+  <div class="card hidden" id="card-progress">
+    <div class="status-line">
+      <div class="spinner" id="prog-spinner"></div>
+      <div class="st-icon st-ok hidden" id="prog-ok"><svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg></div>
+      <div class="st-icon st-err hidden" id="prog-err"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
+      <span id="prog-stage">等待中</span>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="prog-fill"></div></div>
+      <div class="progress-text"><span id="prog-bytes">0 B</span><span id="prog-total">—</span></div>
+    </div>
+    <div class="hint" id="prog-detail"></div>
+    <div class="actions" id="prog-actions"></div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+  var S = {
+    phase: 'idle',           // idle | scanning | connected | working | done
+    baseUrl: '', token: '', mode: '', info: null,
+    file: null,              // {path, name, handleId, kind}
+    camera: null, rafId: 0,
+    lastStage: ''
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    scanCard: $('card-scan'), peerCard: $('card-peer'), progCard: $('card-progress'),
+    camBox: $('camera-box'), cam: $('cam'), scanStatus: $('scan-status'),
+    peerName: $('peer-name'), peerSub: $('peer-sub'), peerMode: $('peer-mode'),
+    peerProject: $('peer-project'), peerActions: $('peer-actions'), peerHint: $('peer-hint'),
+    stage: $('prog-stage'), fill: $('prog-fill'), bytes: $('prog-bytes'),
+    total: $('prog-total'), detail: $('prog-detail'), progActions: $('prog-actions'),
+    spinner: $('prog-spinner'), okIcon: $('prog-ok'), errIcon: $('prog-err')
+  };
+
+  function fmtBytes(n) {
+    if (!isFinite(n) || n <= 0) return '0 B';
+    var units = ['B', 'KB', 'MB', 'GB'];
+    var i = 0, v = n;
+    while (v >= 1024 && i < units.length - 1) { v /= 1024; i++; }
+    return (i === 0 ? v : v.toFixed(1)) + ' ' + units[i];
+  }
+  function show(node) { node.classList.remove('hidden'); node.classList.add('fade-in'); }
+  function hide(node) { node.classList.add('hidden'); }
+  function setStageIcon(kind) {
+    el.spinner.classList.toggle('hidden', kind !== 'spin');
+    el.okIcon.classList.toggle('hidden', kind !== 'ok');
+    el.errIcon.classList.toggle('hidden', kind !== 'err');
+  }
+  function bridge() { return window.NeoWarpAndroid; }
+
+  /* ---------- 原生权限回调（NWActivity.onRequestPermissionsResult 注入） ---------- */
+  window.NwHandoffPerm = {
+    onResult: function (granted) {
+      if (granted) startCamera();
+      else { el.scanStatus.textContent = '需要相机权限才能扫码，请在系统设置中允许'; }
+    }
+  };
+
+  /* ---------- 扫码 ---------- */
+  function stopCamera() {
+    if (S.rafId) cancelAnimationFrame(S.rafId);
+    S.rafId = 0;
+    if (S.camera) { try { S.camera.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} S.camera = null; }
+    el.camBox.classList.remove('active');
+  }
+
+  function startCamera() {
+    el.camBox.classList.add('active');
+    el.scanStatus.textContent = '将二维码放入框内，自动识别';
+    var constraints = { video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false };
+    navigator.mediaDevices.getUserMedia(constraints).then(function (stream) {
+      S.camera = stream;
+      el.cam.srcObject = stream;
+      el.cam.play().catch(function () {});
+      tick();
+    }).catch(function (e) {
+      el.scanStatus.textContent = '无法打开相机：' + (e && e.message ? e.message : '权限被拒绝');
+    });
+  }
+
+  var lastDecode = 0;
+  function tick() {
+    if (!S.camera) return;
+    S.rafId = requestAnimationFrame(tick);
+    var now = Date.now();
+    if (now - lastDecode < 200) return;
+    lastDecode = now;
+    try {
+      var cv = document.createElement('canvas');
+      var w = el.cam.videoWidth, h = el.cam.videoHeight;
+      if (!w || !h) return;
+      var scale = Math.min(1, 640 / w);
+      cv.width = Math.round(w * scale);
+      cv.height = Math.round(h * scale);
+      var cx = cv.getContext('2d');
+      cx.drawImage(el.cam, 0, 0, cv.width, cv.height);
+      var img = cx.getImageData(0, 0, cv.width, cv.height);
+      var code = window.jsQR ? window.jsQR(img.data, cv.width, cv.height, { inversionAttempts: 'dontInvert' }) : null;
+      if (code && code.data) {
+        onQrFound(code.data);
+      }
+    } catch (e) { /* 忽略单帧错误 */ }
+  }
+
+  function onQrFound(text) {
+    stopCamera();
+    showPeerCard('识别成功', '正在连接电脑…');
+    NativeCall.connect(text);
+  }
+
+
+  // 点击扫码：先请求相机运行时权限（原生），成功后回调 NwHandoffPerm.onResult
+  $('btn-scan').addEventListener('click', function () {
+    startCameraIfPossible();
+  });
+
+  function startCameraIfPossible() {
+    // 授权状态检测：直接尝试 getUserMedia；被拒时走原生请求
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+        .then(function (stream) {
+          if (S.camera) { try { S.camera.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+          S.camera = stream;
+          el.camBox.classList.add('active');
+          el.cam.srcObject = stream;
+          el.cam.play().catch(function () {});
+          tick();
+        })
+        .catch(function () {
+          // 权限未授予：走原生运行时权限弹窗，结果回 NwHandoffPerm.onResult
+          NativeCall.camera();
+          el.scanStatus.textContent = '正在请求相机权限…';
+        });
+    } else {
+      el.scanStatus.textContent = '此 WebView 不支持相机';
+    }
+  }
+
+  $('btn-paste').addEventListener('click', function () {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (t) {
+        if (t && t.indexOf('http') === 0) NativeCall.connect(t);
+        else showPeerCard('剪贴板没有链接', '请在电脑端复制二维码链接后重试');
+      }).catch(function () {
+        showPeerCard('无法读取剪贴板', '请使用扫码方式连接');
+      });
+    } else {
+      showPeerCard('暂不支持粘贴', '请使用扫码方式连接');
+    }
+  });
+
+  /* ---------- 连接 ---------- */
+  var NativeCall = {
+    // NeoWarp: 统一走 bridge.js 的 __nw.inv（标准 IPC，reply 自动回投 Promise）
+    inv: function (method, args) {
+      if (!window.__nw || typeof window.__nw.inv !== 'function') {
+        return Promise.reject(new Error('桥未就绪'));
+      }
+      return window.__nw.inv(method, args || {});
+    },
+    connect: function (url) {
+      NativeCall.inv('handoffConnect', { url: url }).then(function (res) {
+        onConnected(res);
+      }).catch(function (e) {
+        showPeerCard('连接失败', String(e && e.message || e));
+      });
+    },
+    sendBegin: function () {
+      NativeCall.inv('handoffSendBegin', {
+        fileId: S.file.handleId, fileName: S.file.name, kind: S.file.kind,
+        baseUrl: S.baseUrl, token: S.token
+      }).catch(function (e) {
+        showPeerCard('发起失败', String(e && e.message || e));
+      });
+    },
+    downloadBegin: function () {
+      NativeCall.inv('handoffDownloadBegin', { baseUrl: S.baseUrl, token: S.token })
+        .catch(function (e) {
+          showPeerCard('发起失败', String(e && e.message || e));
+        });
+    },
+    cancel: function () {
+      NativeCall.inv('handoffCancel', {}).catch(function () {});
+    },
+    openLocal: function () {
+      NativeCall.inv('handoffOpenLocal', { path: S.downloaded.path, kind: S.downloaded.kind })
+        .catch(function () {});
+    },
+    pickFile: function () {
+      NativeCall.inv('showOpenFilePicker', { pickerKind: 'handoff-pick' }).then(function (res) {
+        if (res && res.path) {
+          S.file = res;
+          showPeerCard('已选择：' + res.name, '将上传到电脑端');
+          renderReceiveActions();
+        }
+      }).catch(function (e) {
+        showPeerCard('选择文件失败', String(e && e.message || e));
+      });
+    },
+    camera: function () {
+      NativeCall.inv('handoffRequestCamera', {}).catch(function () {});
+    }
+  };
+
+  function showPeerCard(title, sub) {
+    el.peerName.textContent = title;
+    el.peerSub.textContent = sub || '';
+    show(el.peerCard);
+  }
+
+  function onConnected(res) {
+    if (!res || !res.ok) {
+      showPeerCard('连接失败', (res && res.error) || '请检查两台设备是否在同一 Wi-Fi，并允许 NeoWarp 通过防火墙');
+      return;
+    }
+    S.baseUrl = res.baseUrl; S.token = res.token;
+    var info = res.info || {};
+    if (info.protocolVersion !== 1) {
+      showPeerCard('版本不匹配', '桌面端协议版本不支持，请升级桌面端到 2.5.0+');
+      return;
+    }
+    S.mode = info.mode;
+    S.info = info;
+    el.peerName.textContent = (info.desktop && info.desktop.name) || '电脑';
+    el.peerSub.textContent = 'NeoWarp Desktop ' + (info.app && info.app.version || '');
+    el.peerMode.textContent = info.mode === 'send' ? '发送到手机' : '接收来自手机';
+    // 项目信息
+    el.peerProject.innerHTML = '';
+    if (info.mode === 'send' && info.project) {
+      var p = document.createElement('div');
+      p.innerHTML = '电脑端项目：<b></b>';
+      p.querySelector('b').textContent = info.project.name || '未命名';
+      el.peerProject.appendChild(p);
+      el.peerHint.textContent = '电脑端已保存最新版本。点击下方按钮开始下载（首次下载需要在电脑上确认）。';
+      el.peerActions.innerHTML = '';
+      var btnDl = document.createElement('button');
+      btnDl.className = 'btn';
+      btnDl.textContent = '下载到手机';
+      btnDl.addEventListener('click', function () {
+        S.phase = 'working';
+        hide(el.peerCard);
+        startProgress('downloading', '等待电脑允许…');
+        NativeCall.downloadBegin();
+      });
+      el.peerActions.appendChild(btnDl);
+    } else {
+      el.peerHint.textContent = '选择要发送到电脑的项目文件（.sb3 或 .js），电脑端会弹出确认框。';
+      el.peerActions.innerHTML = '';
+      var btnPick = document.createElement('button');
+      btnPick.className = 'btn';
+      btnPick.textContent = '选择项目文件';
+      btnPick.addEventListener('click', function () { NativeCall.pickFile(); });
+      el.peerActions.appendChild(btnPick);
+    }
+    show(el.peerCard);
+  }
+
+  function renderReceiveActions() {
+    el.peerActions.innerHTML = '';
+    var btnGo = document.createElement('button');
+    btnGo.className = 'btn';
+    btnGo.textContent = '发送到电脑';
+    btnGo.addEventListener('click', function () {
+      S.phase = 'working';
+      hide(el.peerCard);
+      startProgress('waiting', '等待电脑端确认…');
+      NativeCall.sendBegin();
+    });
+    var btnRe = document.createElement('button');
+    btnRe.className = 'btn secondary';
+    btnRe.textContent = '重选';
+    btnRe.addEventListener('click', function () { NativeCall.pickFile(); });
+    el.peerActions.appendChild(btnGo);
+    el.peerActions.appendChild(btnRe);
+    show(el.peerCard);
+  }
+
+  /* ---------- 进度 ---------- */
+  function startProgress(stage, text) {
+    show(el.progCard);
+    setStageIcon('spin');
+    el.stage.textContent = text;
+    el.fill.style.width = '0%';
+    el.progActions.innerHTML = '';
+    var btnC = document.createElement('button');
+    btnC.className = 'btn danger';
+    btnC.textContent = '取消接续';
+    btnC.addEventListener('click', function () {
+      NativeCall.cancel();
+      el.stage.textContent = '已取消';
+      setStageIcon('err');
+    });
+    el.progActions.appendChild(btnC);
+    el.detail.textContent = S.mode === 'send'
+      ? '下载完成后将自动校验 SHA-256，可在下方打开项目。'
+      : '大文件支持断点续传：网络中断后从断点继续，不会从头重传。';
+  }
+
+  function onNativeStatus(d) {
+    if (!d || !d.stage) return;
+    el.stage.textContent = d.message || d.stage;
+    if (d.total > 0) {
+      el.fill.style.width = Math.min(100, Math.round(d.received * 100 / d.total)) + '%';
+      el.bytes.textContent = fmtBytes(d.received);
+      el.total.textContent = fmtBytes(d.total);
+    }
+    if (d.stage === 'done') {
+      setStageIcon('ok');
+      el.fill.style.width = '100%';
+      S.phase = 'done';
+      renderDone(d);
+    } else if (d.stage === 'error') {
+      setStageIcon('err');
+      el.progActions.innerHTML = '';
+      var btnClose = document.createElement('button');
+      btnClose.className = 'btn secondary';
+      btnClose.textContent = '知道了';
+      btnClose.addEventListener('click', function () { hide(el.progCard); show(el.scanCard); });
+      el.progActions.appendChild(btnClose);
+    } else if (d.stage === 'cancelled') {
+      setStageIcon('err');
+    }
+  }
+
+  function renderDone(d) {
+    el.progActions.innerHTML = '';
+    var isSend = S.mode === 'send';
+    S.downloaded = { path: '', kind: 'scratch', name: d && d.name || '' };
+    if (d && d.path) S.downloaded.path = d.path;
+    if (d && d.kind) S.downloaded.kind = d.kind;
+    if (d && d.name) S.downloaded.name = d.name;
+    if (!isSend) {
+      var t = document.createElement('div');
+      t.textContent = el.stage.textContent;
+      t.style.cssText = 'font-size:13px;margin-bottom:4px';
+      el.progActions.appendChild(t);
+      var btnOk = document.createElement('button');
+      btnOk.className = 'btn';
+      btnOk.textContent = '完成';
+      btnOk.addEventListener('click', function () { hide(el.progCard); show(el.scanCard); });
+      el.progActions.appendChild(btnOk);
+      return;
+    }
+    // send 完成：提供打开按钮
+    var hint = document.createElement('div');
+    hint.textContent = '项目已保存到手机，点击打开对应编辑器。';
+    hint.style.cssText = 'font-size:13px;margin-bottom:4px';
+    el.progActions.appendChild(hint);
+    var btnOpen = document.createElement('button');
+    btnOpen.className = 'btn';
+    btnOpen.textContent = '打开项目';
+    btnOpen.addEventListener('click', function () {
+      NativeCall.openLocal();
+      window.close && window.close();
+    });
+    el.progActions.appendChild(btnOpen);
+  }
+
+  /* ---------- 原生状态事件（__nw.evt） ---------- */
+  // bridge.js 的事件总线就绪后绑定原生进度事件
+  (function bindEvt() {
+    if (window.__nw && typeof window.__nw.on === 'function' && !window.__nwHandoffBound) {
+      window.__nwHandoffBound = true;
+      window.__nw.on('handoff', 'handoff-status', function (data) {
+        try { onNativeStatus(typeof data === 'string' ? JSON.parse(data) : data); } catch (e) {}
+      });
+    } else {
+      setTimeout(bindEvt, 300);
+    }
+  })();
+})();
+</script>
+</body>
+</html>

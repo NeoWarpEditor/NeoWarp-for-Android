@@ -4829,6 +4829,7 @@
       // SOLO 必须开 "solo" 类型：URL 带 ?nwwin=solo → WIN_TYPE='solo' → 注入 SoloPreload（IS_SOLO=true），
       // 且 solo 不在浮动窗口列表 → 全屏。之前误用 ai-assistant 类型导致普通 AI 小窗。
       openSolo: function () { return inv('openWindow', { type: 'solo' }); },
+      openHandoff: function () { return inv('openWindow', { type: 'handoff' }); },
       getRecentProjects: function () { return inv('getRecentProjects'); },
       openRecentProject: function (filePath) { return inv('openRecentProject', { path: filePath }); },
       onRecentChanged: function (callback) { on('home', 'recent-changed', callback); }

@@ -168,6 +168,17 @@ public class BridgeHub {
     private long lastCpuIdle = 0, lastCpuTotal = 0, lastCpuTime = 0;
 
     private BridgeHub(Context app) {
+        // NeoWarp: 接续（Handoff）引擎的进度推送到 handoff 窗口
+        HandoffEngine.setSink((stage, message, received, total, extra) -> {
+            try {
+                JSONObject o = new JSONObject()
+                        .put("stage", stage)
+                        .put("message", message)
+                        .put("received", received)
+                        .put("total", total);
+                notifyWindows("handoff", "handoff-status", o.toString());
+            } catch (Exception ignored) {}
+        });
         this.app = app;
     }
 
@@ -295,6 +306,7 @@ public class BridgeHub {
             case "packager": return "/packager/standalone.html";
             case "addons": return "/editor/addons/addons.html";
             case "extensions": return "/extensions/index.html";
+            case "handoff": return "/handoff/index.html";
             default: return "/home/home.html";
         }
     }
@@ -568,7 +580,9 @@ public class BridgeHub {
             }
             case "showOpenFilePicker": {
                 PendingSaf p = new PendingSaf();
-                p.winType = winType; p.cbId = cbId; p.kind = "open";
+                p.winType = winType; p.cbId = cbId;
+                // NeoWarp: kind 可由调用方指定（handoff-pick = 接续选文件，不自动开编辑器）
+                p.kind = args.optString("pickerKind", "open");
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
@@ -577,6 +591,102 @@ public class BridgeHub {
                         "application/json", "text/javascript", "*/*"});
                 int req = nextSaf(p);
                 caller.startIntentForResult(Intent.createChooser(i, "打开项目"), req);
+                return;
+            }
+
+            /* ---------- 多设备协同「接续」（协议 v1） ---------- */
+            case "handoffConnect": {
+                // 后台线程解析二维码 URL 并 GET /info，结果直接 reply
+                final String url = args.optString("url", "");
+                final String cb = cbId;
+                new Thread(() -> {
+                    try {
+                        JSONObject parse = HandoffEngine.parseQrUrl(url);
+                        if (!parse.optBoolean("ok")) {
+                            reply(cb, parse.toString());
+                            return;
+                        }
+                        String baseUrl = parse.getString("baseUrl");
+                        String token = parse.getString("token");
+                        JSONObject info = HandoffEngine.fetchInfo(baseUrl, token);
+                        JSONObject o = new JSONObject()
+                                .put("ok", true)
+                                .put("baseUrl", baseUrl)
+                                .put("token", token)
+                                .put("info", info);
+                        reply(cb, o.toString());
+                    } catch (Exception e) {
+                        try {
+                            reply(cb, new JSONObject().put("ok", false)
+                                    .put("error", "连接失败：" + (e.getMessage() == null ? "网络异常" : e.getMessage())).toString());
+                        } catch (Exception ignored) {}
+                    }
+                }, "handoff-connect").start();
+                return;
+            }
+            case "handoffSendBegin": {
+                String handleId = args.optString("fileId", "");
+                FileHandle h = handle(handleId);
+                if (h == null) { reply(cbId, new JSONObject().put("ok", false).put("error", "文件句柄失效，请重新选择文件").toString()); return; }
+                HandoffEngine.startSend(app.getContentResolver(), h.uri,
+                        args.optString("fileName", h.name),
+                        args.optString("kind", "scratch"),
+                        args.optString("baseUrl", ""),
+                        args.optString("token", ""),
+                        null);
+                reply(cbId, ok());
+                return;
+            }
+            case "handoffDownloadBegin": {
+                File dir = new File(app.getFilesDir(), "handoff");
+                HandoffEngine.startDownload(this, args.optString("baseUrl", ""), args.optString("token", ""), dir);
+                reply(cbId, ok());
+                return;
+            }
+            case "handoffCancel": {
+                HandoffEngine.cancel();
+                reply(cbId, ok());
+                return;
+            }
+            case "handoffOpenLocal": {
+                // 接续下载完成后打开：scratch → 编辑器；extension → 扩展编辑器
+                String path = args.optString("path", "");
+                String kind = args.optString("kind", "scratch");
+                try {
+                    File f = new File(path);
+                    if (!f.exists()) { reply(cbId, new JSONObject().put("result", "not-found").toString()); return; }
+                    Uri uri = Uri.fromFile(f);
+                    FileHandle h = registerHandle(uri, f.getName());
+                    addRecent(uri, f.getName());
+                    notifyWindows("home", "recent-changed", null);
+                    if ("extension".equals(kind)) {
+                        // NeoWarp: extension-editor 的 extGetInitial 会读窗口 payload，
+                        // 直接以 {file:{path,name,content}} 打开，编辑器自动建标签加载代码
+                        String content = new String(readAll(uri), StandardCharsets.UTF_8);
+                        JSONObject pl = new JSONObject()
+                                .put("file", new JSONObject()
+                                        .put("path", h.uri.toString())
+                                        .put("name", f.getName())
+                                        .put("content", content))
+                                .put("locale", effectiveLocale());
+                        WindowActivity.show(caller, "extension-editor", pl.toString());
+                    } else {
+                        pendingInitialFile = uri;
+                        WindowActivity.show(caller, "editor", null);
+                    }
+                    reply(cbId, new JSONObject().put("result", "opened").toString());
+                } catch (Exception e) {
+                    reply(cbId, new JSONObject().put("result", "error").put("message", e.getMessage()).toString());
+                }
+                return;
+            }
+            case "handoffRequestCamera": {
+                // 运行时请求 CAMERA（扫码用）；结果经 evaluateJs 通知页面
+                if (caller instanceof NWActivity) {
+                    ((NWActivity) caller).requestAppPermissions(
+                            new String[]{android.Manifest.permission.CAMERA}, 9101);
+                }
+                reply(cbId, ok());
                 return;
             }
 
@@ -1673,6 +1783,21 @@ public class BridgeHub {
                     persist(uri);
                     FileHandle h = registerHandle(uri, p.suggestedName != null ? p.suggestedName : nameOf(uri));
                     JSONObject o = new JSONObject().put("id", handleId(h)).put("name", h.name);
+                    reply(p.cbId, o.toString());
+                    return;
+                }
+                case "handoff-pick": {
+                    // NeoWarp: 接续页选文件 —— 只回传 {path, name, kindGuess}，不开编辑器
+                    if (uri == null) { reply(p.cbId, jstr(null)); return; }
+                    persist(uri);
+                    FileHandle h = registerHandle(uri, nameOf(uri));
+                    String nm = h.name == null ? "" : h.name.toLowerCase(java.util.Locale.ROOT);
+                    String kindGuess = nm.endsWith(".js") ? "extension" : "scratch";
+                    JSONObject o = new JSONObject()
+                            .put("path", uri.toString())
+                            .put("name", h.name)
+                            .put("handleId", handleId(h))
+                            .put("kind", kindGuess);
                     reply(p.cbId, o.toString());
                     return;
                 }
