@@ -341,7 +341,15 @@
       el.cam.play().catch(function () {});
       tick();
     }).catch(function (e) {
-      el.scanStatus.textContent = '无法打开相机：' + (e && e.message ? e.message : '权限被拒绝');
+      var msg = e && e.message || '';
+      var nm = e && e.name || '';
+      if (nm === 'NotAllowedError') {
+        el.scanStatus.textContent = '相机权限被拒绝，请允许权限后重试';
+      } else if (nm === 'NotFoundError') {
+        el.scanStatus.textContent = '未找到可用摄像头';
+      } else {
+        el.scanStatus.textContent = '无法打开相机：' + (nm || msg || '未知错误');
+      }
     });
   }
 
@@ -378,6 +386,8 @@
 
   // 点击扫码：先请求相机运行时权限（原生），成功后回调 NwHandoffPerm.onResult
   $('btn-scan').addEventListener('click', function () {
+    el.camBox.classList.add('active');
+    el.scanStatus.textContent = '正在请求相机…';
     startCameraIfPossible();
   });
 

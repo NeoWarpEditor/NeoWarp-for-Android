@@ -308,9 +308,12 @@ public abstract class NWActivity extends AppCompatActivity {
 
     /** Java → JS 事件/回调（UI 线程） */
     /** NeoWarp: 运行时权限请求（接续扫码需要 CAMERA）。结果回调给页面
-     *  的 window.NwHandoffPerm.onResult(boolean)。 */
+     *  的 window.NwHandoffPerm.onResult(boolean)。
+     *  必须切到主线程：该调用来自 WebView 的 JS 桥线程，直接调
+     *  ActivityCompat.requestPermissions 会静默失败（权限弹窗不出现，
+     *  表现为「扫描二维码点不开」）。 */
     public void requestAppPermissions(String[] perms, int code) {
-        androidx.core.app.ActivityCompat.requestPermissions(this, perms, code);
+        runOnUiThread(() -> androidx.core.app.ActivityCompat.requestPermissions(this, perms, code));
     }
 
     @Override
