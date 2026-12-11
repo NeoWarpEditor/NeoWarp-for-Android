@@ -136296,7 +136296,7 @@ MenuItemLink.propTypes = {
 class MenuBar extends react__WEBPACK_IMPORTED_MODULE_7___default.a.Component {
   constructor(props) {
     super(props);
-    lodash_bindall__WEBPACK_IMPORTED_MODULE_5___default()(this, ['handleClickSeeInside', 'handleOpenTaskManager', 'handleClickNew', 'handleClickNewWindow', 'handleClickRemix', 'handleClickSave', 'handleClickSaveAsCopy', 'handleClickPackager', 'handleClickEncryptedSave', 'handleClickDesktopSettings', 'handleClickRestorePoints', 'handleClickSeeCommunity', 'handleClickShare', 'handleSetMode', 'handleKeyPress', 'handleRestoreOption', 'getSaveToComputerHandler', 'restoreOptionMessage', 'handleOpenMoreMenu', 'handleCloseMoreMenu', 'handleProjectAnalysis', 'handleTodoList', 'handleOpenCollabMenu', 'handleCloseCollabMenu', 'handleOpenCollabSubMenu', 'handleCloseCollabSubMenu', 'handleCollaborationHost', 'handleCollaborationJoin', 'handleCollaborationChat', 'handleEndOrLeaveCollaboration']);
+    lodash_bindall__WEBPACK_IMPORTED_MODULE_5___default()(this, ['handleClickSeeInside', 'handleOpenTaskManager', 'handleClickNew', 'handleClickNewWindow', 'handleClickRemix', 'handleClickSave', 'handleClickSaveAsCopy', 'handleClickPackager', 'handleClickEncryptedSave', 'handleClickDesktopSettings', 'handleClickRestorePoints', 'handleClickSeeCommunity', 'handleClickShare', 'handleSetMode', 'handleKeyPress', 'handleRestoreOption', 'getSaveToComputerHandler', 'restoreOptionMessage', 'handleOpenMoreMenu', 'handleCloseMoreMenu', 'handleHandoff', 'handleProjectAnalysis', 'handleTodoList', 'handleOpenCollabMenu', 'handleCloseCollabMenu', 'handleOpenCollabSubMenu', 'handleCloseCollabSubMenu', 'handleCollaborationHost', 'handleCollaborationJoin', 'handleCollaborationChat', 'handleEndOrLeaveCollaboration']);
     this.state = {
       cpuUsage: '0%',
       ramUsage: '0MB',
@@ -136511,6 +136511,12 @@ class MenuBar extends react__WEBPACK_IMPORTED_MODULE_7___default.a.Component {
     this.handleCloseMoreMenu();
     if (this.props.onClickProjectAnalysis) {
       this.props.onClickProjectAnalysis();
+    }
+  }
+  handleHandoff() {
+    this.handleCloseMoreMenu();
+    if (window.__nw && typeof window.__nw.inv === 'function') {
+      window.__nw.inv('openWindow', { type: 'handoff' }).catch(function () {});
     }
   }
   handleTodoList() {
@@ -137046,6 +137052,8 @@ class MenuBar extends react__WEBPACK_IMPORTED_MODULE_7___default.a.Component {
       open: this.state.moreMenuOpen,
       place: this.props.isRtl ? 'left' : 'right'
     }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(_menu_menu_jsx__WEBPACK_IMPORTED_MODULE_19__["MenuSection"], null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(_menu_menu_jsx__WEBPACK_IMPORTED_MODULE_19__["MenuItem"], {
+      onClick: this.handleHandoff
+    }, "\u63A5\u7EED"), react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(_menu_menu_jsx__WEBPACK_IMPORTED_MODULE_19__["MenuItem"], {
       onClick: this.handleProjectAnalysis
     }, "\u9879\u76EE\u5206\u6790"), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_7___default.a.createElement(_menu_menu_jsx__WEBPACK_IMPORTED_MODULE_19__["MenuItem"], {
       onClick: this.handleTodoList

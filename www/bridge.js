@@ -785,14 +785,18 @@
            浮层」：fixed 贴屏幕右侧、底部与一级菜单对齐，一级菜单保持完整不
            被撑开，孙级菜单不再压在子级菜单项上（见 bindSubmenuToggle）。 */
         P + '[class*="menu_submenu_"]{'
-          + 'position:fixed !important;left:auto !important;right:8px !important;'
-          + 'top:auto !important;bottom:calc(var(--nw-menu-h) + 4px) !important;'
-          + 'width:min(170px, 45vw) !important;min-width:0 !important;max-width:none !important;'
-          + 'max-height:min(52vh, 420px) !important;overflow-y:auto !important;'
+          + 'position:absolute !important;left:100% !important;right:auto !important;'
+          + 'top:auto !important;bottom:0 !important;'
+          + 'width:min(200px, 48vw) !important;min-width:0 !important;max-width:none !important;'
+          + 'max-height:min(56vh, 460px) !important;overflow-y:auto !important;'
           + 'overflow-x:hidden !important;margin:0 !important;z-index:150 !important;'
           + 'border:1px solid rgba(128,128,128,.28) !important;border-radius:12px !important;'
           + 'box-shadow:0 10px 30px rgba(0,0,0,.38) !important;'
           + '-webkit-overflow-scrolling:touch}',
+        /* 触发项做定位锚点（submenu absolute left:100% 相对它右侧展开） */
+        P + '[class*="menu_menu-item_"]{position:relative !important}',
+        /* 左溢防护：极窄屏（父菜单宽 + 子菜单宽 > 视口）时收窄子菜单 */
+        P + '@media (max-width:400px){[class*="menu_submenu_"]{width:min(180px, 44vw) !important}}',
         P + '[class*="menu_submenu_"] > [class*="menu_menu_"]{'
           + 'position:static !important;width:100% !important;max-width:100% !important;'
           + 'min-width:0 !important;max-height:none !important;overflow:visible !important}',
