@@ -49,9 +49,8 @@
   }
   .head .back {
     appearance: none;
-    border: none;
-    background: var(--card);
     border: 1px solid var(--card-border);
+    background: var(--card);
     color: var(--text);
     width: 40px;
     height: 40px;
@@ -97,44 +96,135 @@
   .btn[disabled] { opacity: 0.45; }
   .btn.secondary { background: rgba(120, 120, 128, 0.22); color: var(--text); }
   .btn.danger { background: var(--danger); }
-  .btn svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  /* 扫码 */
-  #camera-box {
-    position: relative;
-    width: min(560px, 100%);
-    border-radius: var(--radius);
-    overflow: hidden;
+  /* ============ 全屏扫码层：打开页面即启动，不再有中间页 ============ */
+  #scanner {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
     background: #000;
-    margin-bottom: 14px;
-    display: none;
+    overflow: hidden;
   }
-  #camera-box.active { display: block; }
+  #scanner.hidden { display: none !important; }
   #cam {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: 300px;
+    height: 100%;
     object-fit: cover;
     display: block;
   }
-  #scan-frame {
+  .scan-shade {
     position: absolute;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    width: 220px;
-    height: 220px;
-    border: 2px solid rgba(76, 151, 255, 0.85);
-    border-radius: 18px;
-    box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.35);
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     pointer-events: none;
   }
-  #scan-status {
-    position: absolute;
-    left: 0; right: 0; bottom: 10px;
-    text-align: center;
-    color: #fff;
-    font-size: 12.5px;
-    text-shadow: 0 1px 4px rgba(0,0,0,.8);
+  #scan-frame {
+    position: relative;
+    width: min(76vw, 300px);
+    aspect-ratio: 1 / 1;
+    border-radius: 26px;
+    box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.55);
+    pointer-events: none;
   }
+  /* 四角亮色托架 */
+  #scan-frame .c {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border: 3px solid var(--accent);
+  }
+  #scan-frame .c1 { left: -2px; top: -2px; border-right: none; border-bottom: none; border-radius: 22px 0 0 0; }
+  #scan-frame .c2 { right: -2px; top: -2px; border-left: none; border-bottom: none; border-radius: 0 22px 0 0; }
+  #scan-frame .c3 { left: -2px; bottom: -2px; border-right: none; border-top: none; border-radius: 0 0 0 22px; }
+  #scan-frame .c4 { right: -2px; bottom: -2px; border-left: none; border-top: none; border-radius: 0 0 22px 0; }
+  .scan-topbar {
+    position: absolute;
+    left: 0; right: 0;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+    pointer-events: none;
+  }
+  .scan-topbar .back {
+    appearance: none;
+    border: none;
+    background: rgba(16, 18, 22, 0.55);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .scan-topbar .back svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; }
+  .scan-topbar .title { color: #fff; font-size: 17px; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  .scan-bottom {
+    position: absolute;
+    left: 0; right: 0;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 0 20px;
+  }
+  #scan-status {
+    color: #fff;
+    font-size: 13px;
+    text-align: center;
+    text-shadow: 0 1px 6px rgba(0,0,0,.85);
+    line-height: 1.5;
+  }
+  #btn-paste {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(16, 18, 22, 0.55);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    height: 44px;
+    padding: 0 22px;
+    border-radius: 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  #btn-paste:active { opacity: 0.8; }
+  #btn-paste svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  /* 相机失败/权限被拒：深色提示面板盖在取景上 */
+  #scan-error {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 12, 16, 0.88);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 0 28px;
+    text-align: center;
+  }
+  #scan-error.hidden { display: none !important; }
+  #scan-error .err-icon { width: 52px; height: 52px; color: var(--danger); }
+  #scan-error .err-icon svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #scan-error .err-title { font-size: 16px; font-weight: 700; }
+  #scan-error .err-sub { font-size: 13px; color: var(--text-dim); line-height: 1.6; }
+  #scan-error .actions { display: flex; gap: 10px; width: 100%; max-width: 300px; margin-top: 6px; }
   /* 连接信息 */
   .peer {
     display: flex;
@@ -225,27 +315,7 @@
     <h1 id="page-title">接续</h1>
   </div>
 
-  <!-- 第一步：扫码 -->
-  <div class="card fade-in" id="card-scan">
-    <h2>扫描电脑上的二维码</h2>
-    <div class="hint">在电脑端打开「多设备协同」二维码窗口，然后用手机扫描。两台设备需连接同一个 Wi-Fi。</div>
-    <div class="actions" style="margin-top:14px">
-      <button class="btn" id="btn-scan">
-        <svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10"/></svg>
-        扫描二维码
-      </button>
-      <button class="btn secondary" id="btn-paste" style="flex:0 0 auto;padding:0 16px">粘贴链接</button>
-    </div>
-  </div>
-
-  <!-- 相机取景 -->
-  <div id="camera-box">
-    <video id="cam" playsinline muted></video>
-    <div id="scan-frame"></div>
-    <div id="scan-status">将二维码放入框内，自动识别</div>
-  </div>
-
-  <!-- 第二步：连接信息 -->
+  <!-- 连接信息（扫码成功后显示） -->
   <div class="card hidden" id="card-peer">
     <div class="peer">
       <div class="pc-icon">
@@ -262,7 +332,7 @@
     <div class="hint" id="peer-hint"></div>
   </div>
 
-  <!-- 第三步：传输 -->
+  <!-- 传输进度 -->
   <div class="card hidden" id="card-progress">
     <div class="status-line">
       <div class="spinner" id="prog-spinner"></div>
@@ -278,6 +348,38 @@
     <div class="actions" id="prog-actions"></div>
   </div>
 
+  <!-- ============ 全屏扫码层：进页面直接开扫 ============ -->
+  <div id="scanner">
+    <video id="cam" playsinline muted></video>
+    <div class="scan-shade">
+      <div id="scan-frame">
+        <span class="c c1"></span><span class="c c2"></span><span class="c c3"></span><span class="c c4"></span>
+      </div>
+    </div>
+    <div class="scan-topbar">
+      <button class="back" onclick="window.close && window.close(); history.back();">
+        <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="title">接续 · 扫码连接</div>
+    </div>
+    <div class="scan-bottom">
+      <div id="scan-status">正在启动相机…</div>
+      <button id="btn-paste">
+        <svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M9 5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>
+        粘贴链接
+      </button>
+    </div>
+    <div id="scan-error" class="hidden">
+      <div class="err-icon"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
+      <div class="err-title" id="scan-err-title">无法打开相机</div>
+      <div class="err-sub" id="scan-err-sub"></div>
+      <div class="actions">
+        <button class="btn" id="btn-retry">重试</button>
+        <button class="btn secondary" id="btn-err-paste">粘贴链接</button>
+      </div>
+    </div>
+  </div>
+
 <script>
 (function () {
   'use strict';
@@ -290,8 +392,9 @@
   };
   var $ = function (id) { return document.getElementById(id); };
   var el = {
-    scanCard: $('card-scan'), peerCard: $('card-peer'), progCard: $('card-progress'),
-    camBox: $('camera-box'), cam: $('cam'), scanStatus: $('scan-status'),
+    scanner: $('scanner'), cam: $('cam'), scanStatus: $('scan-status'),
+    scanError: $('scan-error'), errTitle: $('scan-err-title'), errSub: $('scan-err-sub'),
+    peerCard: $('card-peer'), progCard: $('card-progress'),
     peerName: $('peer-name'), peerSub: $('peer-sub'), peerMode: $('peer-mode'),
     peerProject: $('peer-project'), peerActions: $('peer-actions'), peerHint: $('peer-hint'),
     stage: $('prog-stage'), fill: $('prog-fill'), bytes: $('prog-bytes'),
@@ -318,21 +421,26 @@
   /* ---------- 原生权限回调（NWActivity.onRequestPermissionsResult 注入） ---------- */
   window.NwHandoffPerm = {
     onResult: function (granted) {
-      if (granted) startCamera();
-      else { el.scanStatus.textContent = '需要相机权限才能扫码，请在系统设置中允许'; }
+      if (granted) startCameraIfPossible();
+      else showScanError('需要相机权限才能扫码', '请在系统设置中允许 NeoWarp 使用相机，然后点「重试」');
     }
   };
 
-  /* ---------- 扫码 ---------- */
+  /* ---------- 扫码（全屏层） ---------- */
   function stopCamera() {
     if (S.rafId) cancelAnimationFrame(S.rafId);
     S.rafId = 0;
     if (S.camera) { try { S.camera.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} S.camera = null; }
-    el.camBox.classList.remove('active');
+    hide(el.scanner);   // 整个扫码层退场，露出信息/进度页
+  }
+
+  function showScanError(title, sub) {
+    el.errTitle.textContent = title;
+    el.errSub.textContent = sub || '';
+    show(el.scanError);
   }
 
   function startCamera() {
-    el.camBox.classList.add('active');
     el.scanStatus.textContent = '将二维码放入框内，自动识别';
     var constraints = { video: { facingMode: 'environment', width: { ideal: 1280 } }, audio: false };
     navigator.mediaDevices.getUserMedia(constraints).then(function (stream) {
@@ -344,13 +452,37 @@
       var msg = e && e.message || '';
       var nm = e && e.name || '';
       if (nm === 'NotAllowedError') {
-        el.scanStatus.textContent = '相机权限被拒绝，请允许权限后重试';
+        showScanError('相机权限被拒绝', '请在系统设置中允许 NeoWarp 使用相机，然后点「重试」');
       } else if (nm === 'NotFoundError') {
-        el.scanStatus.textContent = '未找到可用摄像头';
+        showScanError('未找到可用摄像头', '请确认设备有后置摄像头后点「重试」');
       } else {
-        el.scanStatus.textContent = '无法打开相机：' + (nm || msg || '未知错误');
+        showScanError('无法打开相机', nm || msg || '未知错误');
       }
     });
+  }
+
+  function startCameraIfPossible() {
+    hide(el.scanError);
+    el.scanStatus.textContent = '正在启动相机…';
+    // 授权状态检测：直接尝试 getUserMedia；被拒时走原生请求
+    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+        .then(function (stream) {
+          if (S.camera) { try { S.camera.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+          S.camera = stream;
+          el.cam.srcObject = stream;
+          el.cam.play().catch(function () {});
+          el.scanStatus.textContent = '将二维码放入框内，自动识别';
+          tick();
+        })
+        .catch(function () {
+          // 权限未授予：走原生运行时权限弹窗，结果回 NwHandoffPerm.onResult
+          NativeCall.camera();
+          el.scanStatus.textContent = '正在请求相机权限…';
+        });
+    } else {
+      showScanError('无法扫码', '此 WebView 不支持相机');
+    }
   }
 
   var lastDecode = 0;
@@ -383,48 +515,29 @@
     NativeCall.connect(text);
   }
 
+  // 进入页面立即开扫（不再需要点按钮）
+  startCameraIfPossible();
 
-  // 点击扫码：先请求相机运行时权限（原生），成功后回调 NwHandoffPerm.onResult
-  $('btn-scan').addEventListener('click', function () {
-    el.camBox.classList.add('active');
-    el.scanStatus.textContent = '正在请求相机…';
-    startCameraIfPossible();
-  });
-
-  function startCameraIfPossible() {
-    // 授权状态检测：直接尝试 getUserMedia；被拒时走原生请求
-    if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-        .then(function (stream) {
-          if (S.camera) { try { S.camera.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
-          S.camera = stream;
-          el.camBox.classList.add('active');
-          el.cam.srcObject = stream;
-          el.cam.play().catch(function () {});
-          tick();
-        })
-        .catch(function () {
-          // 权限未授予：走原生运行时权限弹窗，结果回 NwHandoffPerm.onResult
-          NativeCall.camera();
-          el.scanStatus.textContent = '正在请求相机权限…';
-        });
-    } else {
-      el.scanStatus.textContent = '此 WebView 不支持相机';
-    }
-  }
-
-  $('btn-paste').addEventListener('click', function () {
+  function pasteLink() {
     if (navigator.clipboard && navigator.clipboard.readText) {
       navigator.clipboard.readText().then(function (t) {
-        if (t && t.indexOf('http') === 0) NativeCall.connect(t);
-        else showPeerCard('剪贴板没有链接', '请在电脑端复制二维码链接后重试');
+        if (t && t.indexOf('http') === 0) {
+          stopCamera();
+          showPeerCard('识别成功', '正在连接电脑…');
+          NativeCall.connect(t);
+        } else {
+          showScanError('剪贴板没有链接', '请在电脑端复制二维码链接后再点「粘贴链接」');
+        }
       }).catch(function () {
-        showPeerCard('无法读取剪贴板', '请使用扫码方式连接');
+        showScanError('无法读取剪贴板', '请使用扫码方式连接');
       });
     } else {
-      showPeerCard('暂不支持粘贴', '请使用扫码方式连接');
+      showScanError('暂不支持粘贴', '请使用扫码方式连接');
     }
-  });
+  }
+  $('btn-paste').addEventListener('click', pasteLink);
+  $('btn-err-paste').addEventListener('click', pasteLink);
+  $('btn-retry').addEventListener('click', startCameraIfPossible);
 
   /* ---------- 连接 ---------- */
   var NativeCall = {
@@ -439,7 +552,7 @@
       NativeCall.inv('handoffConnect', { url: url }).then(function (res) {
         onConnected(res);
       }).catch(function (e) {
-        showPeerCard('连接失败', String(e && e.message || e));
+        showConnectFail(String(e && e.message || e));
       });
     },
     sendBegin: function () {
@@ -447,13 +560,13 @@
         fileId: S.file.handleId, fileName: S.file.name, kind: S.file.kind,
         baseUrl: S.baseUrl, token: S.token
       }).catch(function (e) {
-        showPeerCard('发起失败', String(e && e.message || e));
+        showConnectFail(String(e && e.message || e));
       });
     },
     downloadBegin: function () {
       NativeCall.inv('handoffDownloadBegin', { baseUrl: S.baseUrl, token: S.token })
         .catch(function (e) {
-          showPeerCard('发起失败', String(e && e.message || e));
+          showConnectFail(String(e && e.message || e));
         });
     },
     cancel: function () {
@@ -485,15 +598,30 @@
     show(el.peerCard);
   }
 
+  // 连接类失败：给「重新扫码」入口，回到全屏取景
+  function showConnectFail(sub) {
+    showPeerCard('连接失败', sub || '');
+    el.peerActions.innerHTML = '';
+    var btnRe = document.createElement('button');
+    btnRe.className = 'btn secondary';
+    btnRe.textContent = '重新扫码';
+    btnRe.addEventListener('click', function () {
+      hide(el.peerCard);
+      show(el.scanner);
+      startCameraIfPossible();
+    });
+    el.peerActions.appendChild(btnRe);
+  }
+
   function onConnected(res) {
     if (!res || !res.ok) {
-      showPeerCard('连接失败', (res && res.error) || '请检查两台设备是否在同一 Wi-Fi，并允许 NeoWarp 通过防火墙');
+      showConnectFail((res && res.error) || '请检查两台设备是否在同一 Wi-Fi，并允许 NeoWarp 通过防火墙');
       return;
     }
     S.baseUrl = res.baseUrl; S.token = res.token;
     var info = res.info || {};
     if (info.protocolVersion !== 1) {
-      showPeerCard('版本不匹配', '桌面端协议版本不支持，请升级桌面端到 2.5.0+');
+      showConnectFail('桌面端协议版本不支持，请升级桌面端到 2.5.0+');
       return;
     }
     S.mode = info.mode;
@@ -591,8 +719,12 @@
       el.progActions.innerHTML = '';
       var btnClose = document.createElement('button');
       btnClose.className = 'btn secondary';
-      btnClose.textContent = '知道了';
-      btnClose.addEventListener('click', function () { hide(el.progCard); show(el.scanCard); });
+      btnClose.textContent = '重新扫码';
+      btnClose.addEventListener('click', function () {
+        hide(el.progCard);
+        show(el.scanner);
+        startCameraIfPossible();
+      });
       el.progActions.appendChild(btnClose);
     } else if (d.stage === 'cancelled') {
       setStageIcon('err');
@@ -614,7 +746,7 @@
       var btnOk = document.createElement('button');
       btnOk.className = 'btn';
       btnOk.textContent = '完成';
-      btnOk.addEventListener('click', function () { hide(el.progCard); show(el.scanCard); });
+      btnOk.addEventListener('click', function () { window.close && window.close(); history.back(); });
       el.progActions.appendChild(btnOk);
       return;
     }

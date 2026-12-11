@@ -152280,27 +152280,33 @@ function nwEnsureGeneralSheetCss() {
     'animation:nwExtFadeIn .2s ease both !important;',
     '}',
         '/* ============================================================',
-    '   NeoWarp: 扩展库/素材库顶部 —— 渐进毛玻璃（上弱下强）',
-    '   base 层整条轻模糊，增强层用 mask 渐变在下半段叠加更重模糊，',
-    '   两个 backdrop-filter 叠加后下边缘模糊明显强于顶部，形成 iOS',
-    '   风格的连续渐变模糊过渡。',
+    '   NeoWarp: 扩展库/素材库顶部 —— 单层毛玻璃（参考 HarmonyOS 设置页）',
+    '   只保留一个模糊层：统一 blur + 轻微底色，向下延伸盖住列表顶部，',
+    '   让卡片真实从玻璃下滚过；自筛选栏下沿起 120px 的 smoothstep',
+    '   平滑曲线渐隐（内容连续由糊变清，不是「一条雾带 + 快速收尾」），',
+    '   底色同步淡出，过渡柔和，无叠层、无直角硬边。',
     '   ============================================================ */',
     '[class*="full-screen"][class*="modal-content_"]{position:relative;}',
     '[class*="full-screen"][class*="modal-content_"]::before{',
     '  content:"";position:absolute;top:0;left:0;right:0;',
-    '  height:calc(3.125rem + 2.5rem + 2rem);',
-    '  backdrop-filter:blur(7px) saturate(1.5);-webkit-backdrop-filter:blur(7px) saturate(1.5);',
-    '  background:linear-gradient(to bottom,rgba(20,22,28,0.18),rgba(20,22,28,0.62));pointer-events:none;z-index:1;',
-    '}',
-    '[class*="full-screen"][class*="modal-content_"]::after{',
-    '  content:"";position:absolute;top:0;left:0;right:0;',
-    '  height:calc(3.125rem + 2.5rem + 2rem);',
-    '  backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);',
-    '  -webkit-mask-image:linear-gradient(to bottom,transparent 22%,rgba(0,0,0,0.55) 62%,#000 100%);',
-    '  mask-image:linear-gradient(to bottom,transparent 22%,rgba(0,0,0,0.55) 62%,#000 100%);',
+    '  height:calc(var(--nw-glass-solid, 108px) + 120px);',
+    '  backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);',
+    '  background:linear-gradient(to bottom,rgba(20,22,28,0.3) 0,rgba(20,22,28,0.34) calc(100% - 120px),rgba(20,22,28,0.17) calc(100% - 60px),rgba(20,22,28,0) 100%);',
+    '  -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 120px),rgba(0,0,0,0.9) calc(100% - 96px),rgba(0,0,0,0.65) calc(100% - 72px),rgba(0,0,0,0.35) calc(100% - 48px),rgba(0,0,0,0.1) calc(100% - 24px),rgba(0,0,0,0) 100%);',
+    '  mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 120px),rgba(0,0,0,0.9) calc(100% - 96px),rgba(0,0,0,0.65) calc(100% - 72px),rgba(0,0,0,0.35) calc(100% - 48px),rgba(0,0,0,0.1) calc(100% - 24px),rgba(0,0,0,0) 100%);',
+    '  opacity:0;transition:opacity .22s ease;',
     '  pointer-events:none;z-index:1;',
     '}',
-    'html[data-theme="light"][class*="full-screen"] [class*="modal-content_"][class*="full-screen"]::before{background:linear-gradient(to bottom,rgba(255,255,255,0.25),rgba(255,255,255,0.68));}',
+    '/* 列表滚到顶部时不显示玻璃（下方无内容可模糊），下滑后由滚动监听淡入 */',
+    '[class*="full-screen"][class*="modal-content_"][data-nw-scrolled="1"]::before{opacity:1;}',
+    '/* 列表整体上移：让首张卡片顶边紧贴筛选栏 chips 底边，雾带直接从 chips 下方开始 */',
+    '[class*="full-screen"][class*="modal-content_"] [class*="library-scroll-grid"]{margin-top:var(--nw-grid-pull,0px) !important;}',
+    '/* 筛选 chips：选中态改为 accent 实心胶囊并去掉红色光晕（之前只有一圈发红的 glow） */',
+    'html [class*="full-screen"][class*="modal-content_"] [class*="filter-bar"] [class*="tag-button_tag-button_"][class*="active"]{',
+    '  background:var(--looks-secondary,#4c97ff) !important;color:#ffffff !important;',
+    '  border-color:transparent !important;box-shadow:none !important;',
+    '}',
+    'html[data-gui-theme="light"] [class*="full-screen"][class*="modal-content_"]::before,html[data-nw-ui="light"] [class*="full-screen"][class*="modal-content_"]::before{background:linear-gradient(to bottom,rgba(255,255,255,0.5) 0,rgba(255,255,255,0.56) calc(100% - 120px),rgba(255,255,255,0.28) calc(100% - 60px),rgba(255,255,255,0) 100%);}',
     '/* header 与筛选条透明化露出玻璃 */',
     '[class*="full-screen"][class*="modal-content_"] [class*="modal_header_"]{',
     '  background:transparent !important;border-bottom:none !important;position:relative;z-index:2;',
@@ -152315,6 +152321,67 @@ function nwEnsureGeneralSheetCss() {
 }
 // NeoWarp: 编辑器启动即注入（弹窗可能出现在任何操作之前）
 try { nwEnsureGeneralSheetCss(); } catch (e) {}
+// NeoWarp: 玻璃几何按真实 chips 底边运行时对齐（不同机型/字号都不会错位）
+function nwSyncGlassGeometry() {
+  var modals = document.querySelectorAll('[class*="full-screen"][class*="modal-content_"]');
+  for (var i = 0; i < modals.length; i++) {
+    var m = modals[i];
+    var mt = m.getBoundingClientRect().top;
+    var bar = m.querySelector('[class*="filter-bar"]') || m.querySelector('[class*="modal_header_"]');
+    if (!bar) continue;
+    // chips（筛选栏内可见内容）的真实底边
+    var chipsBottom = 0;
+    var kids = bar.querySelectorAll('*');
+    for (var j = 0; j < kids.length; j++) {
+      var r = kids[j].getBoundingClientRect();
+      if (r.height > 0 && r.width > 0) chipsBottom = Math.max(chipsBottom, r.bottom - mt);
+    }
+    if (!chipsBottom) chipsBottom = bar.getBoundingClientRect().bottom - mt;
+    // ① 模糊实心区结束于 chips 底边下方 10px（首张卡片顶部完全入雾）
+    m.style.setProperty('--nw-glass-solid', Math.round(chipsBottom + 10) + 'px');
+    // ② 列表上移：让首张卡片顶边落在 chips 底边下方 2px，雾带紧贴 chips
+    var grid = m.querySelector('[class*="library-scroll-grid"]');
+    if (grid) {
+      var gs = getComputedStyle(grid);
+      var item = grid.querySelector('[class*="library-item"]');
+      var itemMt = item ? (parseFloat(getComputedStyle(item).marginTop) || 0) : 0;
+      // 扣除已应用的上移量，保证多次同步结果稳定（幂等，不来回抖动）
+      var applied = parseFloat(m.style.getPropertyValue('--nw-grid-pull')) || 0;
+      var naturalTop = (grid.getBoundingClientRect().top - mt) - applied;
+      var gap = naturalTop + (parseFloat(gs.paddingTop) || 0) + itemMt - chipsBottom;
+      var pull = Math.min(0, Math.round(2 - gap));
+      m.style.setProperty('--nw-grid-pull', pull + 'px');
+      // 顶部不显示玻璃：滚动 >2px 才给弹窗打 data-nw-scrolled（CSS 淡入）
+      if (!grid.getAttribute('data-nw-glass-scroll')) {
+        grid.setAttribute('data-nw-glass-scroll', '1');
+        grid.addEventListener('scroll', function () {
+          try {
+            if (grid.scrollTop > 2) m.setAttribute('data-nw-scrolled', '1');
+            else m.removeAttribute('data-nw-scrolled');
+          } catch (e) {}
+        }, { passive: true });
+      }
+      if (grid.scrollTop > 2) m.setAttribute('data-nw-scrolled', '1');
+      else m.removeAttribute('data-nw-scrolled');
+    }
+  }
+}
+function nwWatchGlassGeometry() {
+  if (window.__nwGlassWatched) return;
+  window.__nwGlassWatched = true;
+  var pending = false;
+  var run = function () {
+    pending = false;
+    try {
+      if (document.querySelector('[class*="full-screen"][class*="modal-content_"]')) nwSyncGlassGeometry();
+    } catch (e) {}
+  };
+  var schedule = function () { if (!pending) { pending = true; requestAnimationFrame(run); } };
+  try { new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) {}
+  window.addEventListener('resize', schedule);
+  schedule();
+}
+try { nwWatchGlassGeometry(); } catch (e) {}
 function nwEnsureDetailStyles() {
   if (document.getElementById('nw-ext-detail-css')) return;
   const style = document.createElement('style');
