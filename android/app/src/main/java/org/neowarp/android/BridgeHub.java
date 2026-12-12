@@ -176,6 +176,16 @@ public class BridgeHub {
                         .put("message", message)
                         .put("received", received)
                         .put("total", total);
+                // done 事件的 extra 携带落盘 path/kind/name —— 页面据此「打开项目」，
+                // 之前这里把 extra 丢掉导致 path 为空 → 点打开永远提示「文件不存在」
+                if (extra != null && !extra.isEmpty()) {
+                    JSONObject ex = new JSONObject(extra);
+                    java.util.Iterator<String> it = ex.keys();
+                    while (it.hasNext()) {
+                        String k = it.next();
+                        o.put(k, ex.get(k));
+                    }
+                }
                 notifyWindows("handoff", "handoff-status", o.toString());
             } catch (Exception ignored) {}
         });
