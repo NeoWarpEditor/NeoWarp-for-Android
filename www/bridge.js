@@ -176,6 +176,8 @@
     /** 通用异步 IPC（接续页/编辑器菜单等页面直接调用）——此前未暴露，
      *  window.__nw.inv 永远 undefined，导致接续整条链路静默失败 */
     inv: inv,
+    /** 读取本窗口 openWindow 时携带的 payload */
+    getWindowPayload: function () { return inv('getWindowPayload'); },
     /** 事件订阅（window.__nw.on('handoff','handoff-status',fn)） */
     on: on,
     off: off,

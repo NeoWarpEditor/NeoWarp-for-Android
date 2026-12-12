@@ -562,7 +562,8 @@ public class BridgeHub {
             case "openNewWindow": {
                 // 编辑器「新窗口」：强制新建编辑器实例，不走单例前置复用
                 String type = args == null ? "editor" : args.optString("type", "editor");
-                WindowActivity.showNew(caller, type, null);
+                JSONObject nwPayload = args == null ? null : args.optJSONObject("payload");
+                WindowActivity.showNew(caller, type, nwPayload == null ? null : nwPayload.toString());
                 reply(cbId, "{\"success\":true}");
                 return;
             }
@@ -637,6 +638,16 @@ public class BridgeHub {
             case "handoffSendBegin": {
                 String handleId = args.optString("fileId", "");
                 FileHandle h = handle(handleId);
+                // NeoWarp: 编辑器内发起接续时，文件是原生暂存的本地路径（无 SAF handle），
+                // 这里按 path 直接注册 Uri.fromFile 的句柄，免掉用户再手动选文件
+                String stagedPath = args.optString("path", "");
+                if (h == null && !stagedPath.isEmpty()) {
+                    java.io.File sf = new java.io.File(stagedPath);
+                    if (sf.exists()) {
+                        Uri su = Uri.fromFile(sf);
+                        h = registerHandle(su, args.optString("fileName", sf.getName()));
+                    }
+                }
                 if (h == null) { reply(cbId, new JSONObject().put("ok", false).put("error", "文件句柄失效，请重新选择文件").toString()); return; }
                 HandoffEngine.startSend(app.getContentResolver(), h.uri,
                         args.optString("fileName", h.name),
@@ -645,6 +656,42 @@ public class BridgeHub {
                         args.optString("token", ""),
                         null);
                 reply(cbId, ok());
+                return;
+            }
+            case "handoffStageBegin": {
+                String key = "handoffStage:" + cbId;
+                uploadBuffers.put(key, new Object[]{new ByteArrayOutputStream(),
+                        new String[]{args.optString("name", "project.sb3")},
+                        args.optInt("total", 1), 0});
+                uploadBuffers.put("lastBegin:editor", new Object[]{key});
+                reply(cbId, ok());
+                return;
+            }
+            case "handoffStageChunk": {
+                String k = lastBeginKey(cbId);
+                appendUpload(k, args.optString("b64"));
+                reply(cbId, ok());
+                return;
+            }
+            case "handoffStageEnd": {
+                String k = lastBeginKey(cbId);
+                Object[] buf = uploadBuffers.remove(k);
+                if (buf == null) { reply(cbId, new JSONObject().put("error", "no staged data").toString()); return; }
+                try {
+                    byte[] bytes = ((ByteArrayOutputStream) buf[1]).toByteArray();
+                    String nm = ((String[]) buf[2])[0];
+                    if (nm == null || nm.isEmpty()) nm = "project.sb3";
+                    if (!nm.endsWith(".sb3") && !nm.endsWith(".js")) nm += ".sb3";
+                    File dir = new File(app.getFilesDir(), "handoff");
+                    dir.mkdirs();
+                    File out = new File(dir, "current-" + System.currentTimeMillis() + "-" + nm);
+                    FileOutputStream fos = new FileOutputStream(out);
+                    fos.write(bytes); fos.close();
+                    JSONObject o = new JSONObject().put("path", out.getAbsolutePath()).put("name", nm);
+                    reply(cbId, o.toString());
+                } catch (Exception e) {
+                    reply(cbId, new JSONObject().put("error", String.valueOf(e.getMessage())).toString());
+                }
                 return;
             }
             case "handoffDownloadBegin": {
@@ -1241,6 +1288,12 @@ public class BridgeHub {
             }
 
             /* ---------- 扩展编辑器 ---------- */
+            case "getWindowPayload": {
+                // 通用窗口 payload 读取（接续页等需要 openWindow payload 的页面）
+                String wp = windowPayloads.get(winType);
+                reply(cbId, wp == null ? "null" : wp);
+                return;
+            }
             case "extGetInitial": {
                 String payload = windowPayloads.get("extension-editor");
                 JSONObject o = parse(payload);

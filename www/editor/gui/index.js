@@ -136515,9 +136515,48 @@ class MenuBar extends react__WEBPACK_IMPORTED_MODULE_7___default.a.Component {
   }
   handleHandoff() {
     this.handleCloseMoreMenu();
-    if (window.__nw && typeof window.__nw.inv === 'function') {
+    if (!window.__nw || typeof window.__nw.inv !== 'function') return;
+    var vm = this.props && this.props.vm;
+    if (!vm || !vm.saveProjectSb3) {
+      // 兜底：没有 VM 时只打开接续页（用户手动选文件）
       window.__nw.inv('openWindow', { type: 'handoff' }).catch(function () {});
+      return;
     }
+    // NeoWarp: 编辑器内发起接续 = 直接把当前项目发到电脑。
+    // 先把当前工程导出成字节，分块暂存到原生临时文件，再把路径作为 payload
+    // 传给接续页；接续页扫码连上后自动发送该文件，无需再手动选文件。
+    var self = this;
+    Promise.resolve(vm.saveProjectSb3('arraybuffer')).then(function (buf) {
+      var bytes = new Uint8Array(buf);
+      if (!bytes.length) throw new Error('empty project');
+      var CHUNK = 512 * 1024;
+      var totalChunks = Math.max(1, Math.ceil(bytes.length / CHUNK));
+      var meta = { name: 'project.sb3' };
+      return window.__nw.inv('handoffStageBegin', Object.assign({ total: totalChunks, size: bytes.length }, meta))
+        .then(function () {
+          var chain = Promise.resolve();
+          for (var i = 0; i < totalChunks; i++) {
+            (function (i) {
+              chain = chain.then(function () {
+                var slice = bytes.subarray(i * CHUNK, Math.min(bytes.length, (i + 1) * CHUNK));
+                var bin = '';
+                for (var j = 0; j < slice.length; j += 8192) {
+                  bin += String.fromCharCode.apply(null, slice.subarray(j, j + 8192));
+                }
+                return window.__nw.inv('handoffStageChunk', { b64: btoa(bin) });
+              });
+            })(i);
+          }
+          return chain;
+        })
+        .then(function () { return window.__nw.inv('handoffStageEnd', null); });
+    }).then(function (res) {
+      var payload = (res && res.path) ? { stagePath: res.path, stageName: res.name, autoSend: true } : null;
+      window.__nw.inv('openNewWindow', { type: 'handoff', payload: payload }).catch(function () {});
+    }).catch(function () {
+      // 导出失败仍打开接续页，退回手动选择文件
+      window.__nw.inv('openWindow', { type: 'handoff' }).catch(function () {});
+    });
   }
   handleTodoList() {
     this.handleCloseMoreMenu();

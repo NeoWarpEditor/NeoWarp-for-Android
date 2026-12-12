@@ -367,8 +367,20 @@
     baseUrl: '', token: '', mode: '', info: null,
     file: null,              // {path, name, handleId, kind}
     camera: null, rafId: 0,
-    lastStage: ''
+    lastStage: '',
+    // 从 Scratch 编辑器发起接续时携带：把当前工程直接发到电脑，免选文件
+    staged: null             // {path, name}
   };
+  // 从 Scratch 编辑器发起时，openWindow payload 里带当前项目的暂存路径
+  try {
+    if (window.__nw && typeof window.__nw.getWindowPayload === 'function') {
+      window.__nw.getWindowPayload().then(function (pl) {
+        if (pl && pl.autoSend && pl.stagePath) {
+          S.staged = { path: pl.stagePath, name: pl.stageName || 'project.sb3' };
+        }
+      }).catch(function () {});
+    }
+  } catch (e) {}
   var $ = function (id) { return document.getElementById(id); };
   var el = {
     scanner: $('scanner'), cam: $('cam'), scanStatus: $('scan-status'),
@@ -518,10 +530,14 @@
       });
     },
     sendBegin: function () {
-      NativeCall.inv('handoffSendBegin', {
-        fileId: S.file.handleId, fileName: S.file.name, kind: S.file.kind,
+      var args = {
+        fileId: S.file ? S.file.handleId : '',
+        fileName: S.file ? S.file.name : (S.staged ? S.staged.name : 'project.sb3'),
+        kind: S.file ? S.file.kind : 'scratch',
+        path: S.file ? (S.file.path || '') : (S.staged ? S.staged.path : ''),
         baseUrl: S.baseUrl, token: S.token
-      }).catch(function (e) {
+      };
+      NativeCall.inv('handoffSendBegin', args).catch(function (e) {
         showConnectFail(String(e && e.message || e));
       });
     },
@@ -610,8 +626,24 @@
       });
       el.peerActions.appendChild(btnDl);
     } else {
-      el.peerHint.textContent = '选择要发送到电脑的项目文件（.sb3 或 .js），电脑端会弹出确认框。';
+      el.peerHint.textContent = S.staged ? '正在把当前项目发送到电脑…' : '选择要发送到电脑的项目文件（.sb3 或 .js），电脑端会弹出确认框。';
       el.peerActions.innerHTML = '';
+      if (S.staged) {
+        // 编辑器内发起：自动发送当前工程，无需再点选文件
+        S.file = { path: S.staged.path, name: S.staged.name, handleId: '', kind: 'scratch' };
+        var btnAuto = document.createElement('button');
+        btnAuto.className = 'btn';
+        btnAuto.textContent = '正在发送当前项目…';
+        el.peerActions.appendChild(btnAuto);
+        show(el.peerCard);
+        S.phase = 'working';
+        setTimeout(function () {
+          hide(el.peerCard);
+          startProgress('waiting', '等待电脑端确认…');
+          NativeCall.sendBegin();
+        }, 300);
+        return;
+      }
       var btnPick = document.createElement('button');
       btnPick.className = 'btn';
       btnPick.textContent = '选择项目文件';
