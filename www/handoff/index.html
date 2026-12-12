@@ -112,7 +112,11 @@
     height: 100%;
     object-fit: cover;
     display: block;
+    background: #000;
+    /* 相机未就绪前隐藏 video 默认灰色占位，取景开始后才显示 */
+    visibility: hidden;
   }
+  #cam.live { visibility: visible; }
   .scan-shade {
     position: absolute;
     inset: 0;
@@ -186,26 +190,6 @@
     text-shadow: 0 1px 6px rgba(0,0,0,.85);
     line-height: 1.5;
   }
-  #btn-paste {
-    appearance: none;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    background: rgba(16, 18, 22, 0.55);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    color: #fff;
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    height: 44px;
-    padding: 0 22px;
-    border-radius: 22px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    cursor: pointer;
-  }
-  #btn-paste:active { opacity: 0.8; }
-  #btn-paste svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   /* 相机失败/权限被拒：深色提示面板盖在取景上 */
   #scan-error {
     position: absolute;
@@ -364,10 +348,6 @@
     </div>
     <div class="scan-bottom">
       <div id="scan-status">正在启动相机…</div>
-      <button id="btn-paste">
-        <svg viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M9 5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>
-        粘贴链接
-      </button>
     </div>
     <div id="scan-error" class="hidden">
       <div class="err-icon"><svg viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></div>
@@ -375,7 +355,6 @@
       <div class="err-sub" id="scan-err-sub"></div>
       <div class="actions">
         <button class="btn" id="btn-retry">重试</button>
-        <button class="btn secondary" id="btn-err-paste">粘贴链接</button>
       </div>
     </div>
   </div>
@@ -422,7 +401,7 @@
   window.NwHandoffPerm = {
     onResult: function (granted) {
       if (granted) startCameraIfPossible();
-      else showScanError('需要相机权限才能扫码', '请在系统设置中允许 NeoWarp 使用相机，然后点「重试」');
+      else showScanError('需要相机权限才能扫码', '请在系统设置中允许 NeoWarp 使用相机后点「重试」');
     }
   };
 
@@ -431,6 +410,7 @@
     if (S.rafId) cancelAnimationFrame(S.rafId);
     S.rafId = 0;
     if (S.camera) { try { S.camera.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} S.camera = null; }
+    el.cam.classList.remove('live');
     hide(el.scanner);   // 整个扫码层退场，露出信息/进度页
   }
 
@@ -452,7 +432,7 @@
       var msg = e && e.message || '';
       var nm = e && e.name || '';
       if (nm === 'NotAllowedError') {
-        showScanError('相机权限被拒绝', '请在系统设置中允许 NeoWarp 使用相机，然后点「重试」');
+        showScanError('相机权限被拒绝', '请在系统设置中允许 NeoWarp 使用相机后点「重试」');
       } else if (nm === 'NotFoundError') {
         showScanError('未找到可用摄像头', '请确认设备有后置摄像头后点「重试」');
       } else {
@@ -472,6 +452,7 @@
           S.camera = stream;
           el.cam.srcObject = stream;
           el.cam.play().catch(function () {});
+          el.cam.classList.add('live');
           el.scanStatus.textContent = '将二维码放入框内，自动识别';
           tick();
         })
@@ -518,25 +499,6 @@
   // 进入页面立即开扫（不再需要点按钮）
   startCameraIfPossible();
 
-  function pasteLink() {
-    if (navigator.clipboard && navigator.clipboard.readText) {
-      navigator.clipboard.readText().then(function (t) {
-        if (t && t.indexOf('http') === 0) {
-          stopCamera();
-          showPeerCard('识别成功', '正在连接电脑…');
-          NativeCall.connect(t);
-        } else {
-          showScanError('剪贴板没有链接', '请在电脑端复制二维码链接后再点「粘贴链接」');
-        }
-      }).catch(function () {
-        showScanError('无法读取剪贴板', '请使用扫码方式连接');
-      });
-    } else {
-      showScanError('暂不支持粘贴', '请使用扫码方式连接');
-    }
-  }
-  $('btn-paste').addEventListener('click', pasteLink);
-  $('btn-err-paste').addEventListener('click', pasteLink);
   $('btn-retry').addEventListener('click', startCameraIfPossible);
 
   /* ---------- 连接 ---------- */

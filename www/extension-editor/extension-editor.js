@@ -26,6 +26,7 @@
       cancel: '取消',
       newTab: '新建标签页 (Ctrl+T)',
       openFiles: '打开文件 (Ctrl+O)',
+      handoff: '接续（与电脑互传）',
       saved: '已保存',
       saveFailed: '保存失败：',
       openFailed: '文件打开失败：',
@@ -96,6 +97,7 @@
       cancel: 'Cancel',
       newTab: 'New Tab (Ctrl+T)',
       openFiles: 'Open File (Ctrl+O)',
+      handoff: 'Handoff (Transfer with PC)',
       saved: 'Saved',
       saveFailed: 'Save failed: ',
       openFailed: 'Failed to open file: ',
@@ -502,6 +504,7 @@
     $('dd-save-label').textContent = strings.save;
     $('btn-open-file-label').textContent = strings.openFrom;
     $('btn-open-file').title = strings.openFiles;
+    $('btn-handoff-label').textContent = strings.handoff;
     $('activity-ai').title = 'AI';
     $('activity-blocks').title = strings.blocksPreview;
     $('blocks-title').textContent = strings.blocksPreview;
@@ -651,6 +654,11 @@
     createTab({content: strings.newFileTemplate});
   });
   $('btn-open-file').addEventListener('click', openFilesViaDialog);
+  $('btn-handoff').addEventListener('click', function () {
+    if (window.__nw && typeof window.__nw.inv === 'function') {
+      window.__nw.inv('openWindow', {type: 'handoff'}).catch(function () {});
+    }
+  });
 
   // ── 添加到项目 / 添加到我的扩展 ─────────────────────────────
   // 两个按钮的显隐都跟随已打开的 Scratch 编辑器（主进程在编辑器开/关时广播；
