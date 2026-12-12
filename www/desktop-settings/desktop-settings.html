@@ -5271,8 +5271,12 @@
             ok = false;
           }
           if (!ok) {
-            const firstErr = panel.querySelector('.ai-field-row.has-error .settings-input');
-            if (firstErr) firstErr.focus();
+            const firstErrRow = panel.querySelector('.ai-field-row.has-error');
+            const firstErr = firstErrRow && firstErrRow.querySelector('.settings-input');
+            if (firstErr) { firstErr.focus({preventScroll: false}); firstErr.scrollIntoView({block: 'center', behavior: 'smooth'}); }
+            // 手机竖屏下错误提示常在可视区外，用户只看到"保存点不动" —— 显式 toast
+            const msgEl = firstErrRow && firstErrRow.querySelector('.ai-field-error');
+            if (msgEl && msgEl.textContent && typeof showToastTransient === 'function') showToastTransient(msgEl.textContent.trim());
             return null;
           }
           const base = {
@@ -5519,7 +5523,18 @@
           });
         });
 
-        $('#aiSaveBtn').addEventListener('click', () => {
+        // 手机端偶发：click 被滚动容器/软键盘层吞掉，pointerup 兜底一次
+        // （用标记避免与 click 双触发）
+        let aiSaveFired = false;
+        const fireSave = () => {
+          if (aiSaveFired) return;
+          aiSaveFired = true;
+          setTimeout(() => { aiSaveFired = false; }, 800);
+          doSaveModel();
+        };
+        $('#aiSaveBtn').addEventListener('click', fireSave);
+        $('#aiSaveBtn').addEventListener('pointerup', fireSave);
+        function doSaveModel () {
           const configs = collect();
           if (!configs) return;
           const stamp = Date.now();
@@ -5564,7 +5579,7 @@
           aiSaveConfigs();
           close();
           showToastTransient(isEdit ? aiS.configSaved : aiS.modelAdded);
-        });
+        }
 
         setTimeout(() => {
           const body = panel.querySelector('.ai-dialog-body');
