@@ -652,6 +652,9 @@ public class BridgeHub {
                 // 接续下载完成后打开：scratch → 编辑器；extension → 扩展编辑器
                 String path = args.optString("path", "");
                 String kind = args.optString("kind", "scratch");
+                // 按扩展名兜底：桌面端可能未带 X-NeoWarp-Kind 头，避免 .js 被当 scratch 打开
+                if (path.toLowerCase(java.util.Locale.ROOT).endsWith(".js")) kind = "extension";
+                else if (path.toLowerCase(java.util.Locale.ROOT).endsWith(".sb3")) kind = "scratch";
                 try {
                     File f = new File(path);
                     if (!f.exists()) { reply(cbId, new JSONObject().put("result", "not-found").toString()); return; }
@@ -660,8 +663,8 @@ public class BridgeHub {
                     addRecent(uri, f.getName());
                     notifyWindows("home", "recent-changed", null);
                     if ("extension".equals(kind)) {
-                        // NeoWarp: extension-editor 的 extGetInitial 会读窗口 payload，
-                        // 直接以 {file:{path,name,content}} 打开，编辑器自动建标签加载代码
+                        // NeoWarp: 用 showNew 强制新建扩展编辑器窗口，payload 一定写入
+                        // （show 复用旧窗口时不会带 payload，导致文件打不开只跳主页）
                         String content = new String(readAll(uri), StandardCharsets.UTF_8);
                         JSONObject pl = new JSONObject()
                                 .put("file", new JSONObject()
@@ -669,33 +672,12 @@ public class BridgeHub {
                                         .put("name", f.getName())
                                         .put("content", content))
                                 .put("locale", effectiveLocale());
-                        // 先更新全局 payload，确保新建窗口能读到；再前置/新建
                         windowPayloads.put("extension-editor", pl.toString());
-                        NWActivity extWin = findFirstByType("extension-editor");
-                        WindowActivity.show(caller, "extension-editor", pl.toString());
-                        if (extWin != null) {
-                            // 窗口已存在：show 只前置不传 payload，必须主动推事件
-                            // 让当前窗口开新标签加载文件（否则用户只看到旧内容/主页）
-                            JSONObject fp = new JSONObject()
-                                    .put("path", h.uri.toString())
-                                    .put("name", f.getName())
-                                    .put("content", content);
-                            notifyWindows("extension-editor", "open-paths",
-                                    new org.json.JSONArray().put(fp).toString());
-                        }
+                        WindowActivity.showNew(caller, "extension-editor", pl.toString());
                     } else {
-                        // scratch：新窗口走 pendingInitialFile；已有窗口推 solo-load-project
-                        // 直接把 handleId 对应的 sb3 加载进当前 VM（否则只前置旧工程）
-                        NWActivity edWin = findFirstByType("editor");
-                        if (edWin != null) {
-                            JSONObject lo = new JSONObject()
-                                    .put("handleId", handleId(h))
-                                    .put("name", f.getName());
-                            forwardToWindow("handoff", "editor", "solo-load-project", lo);
-                        } else {
-                            pendingInitialFile = uri;
-                            WindowActivity.show(caller, "editor", null);
-                        }
+                        // scratch：同样强制新建编辑器窗口，保证 pendingInitialFile 被读取
+                        pendingInitialFile = uri;
+                        WindowActivity.showNew(caller, "editor", null);
                     }
                     reply(cbId, new JSONObject().put("result", "opened").toString());
                 } catch (Exception e) {

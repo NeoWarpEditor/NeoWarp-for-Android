@@ -535,8 +535,7 @@
       NativeCall.inv('handoffCancel', {}).catch(function () {});
     },
     openLocal: function () {
-      NativeCall.inv('handoffOpenLocal', { path: S.downloaded.path, kind: S.downloaded.kind })
-        .catch(function () {});
+      return NativeCall.inv('handoffOpenLocal', { path: S.downloaded.path, kind: S.downloaded.kind });
     },
     pickFile: function () {
       NativeCall.inv('showOpenFilePicker', { pickerKind: 'handoff-pick' }).then(function (res) {
@@ -721,8 +720,20 @@
     btnOpen.className = 'btn';
     btnOpen.textContent = '打开项目';
     btnOpen.addEventListener('click', function () {
-      NativeCall.openLocal();
-      window.close && window.close();
+      btnOpen.disabled = true;
+      el.stage.textContent = '正在打开编辑器…';
+      NativeCall.openLocal().then(function (res) {
+        if (res && res.result === 'not-found') {
+          el.stage.textContent = '文件不存在，请重新接收';
+          btnOpen.disabled = false;
+          return;
+        }
+        // 先让原生窗口起来，再关闭接续窗口（window.close → Activity.finish）
+        setTimeout(function () { window.close && window.close(); history.back(); }, 500);
+      }).catch(function (e) {
+        el.stage.textContent = '打开失败：' + String(e && e.message || e);
+        btnOpen.disabled = false;
+      });
     });
     el.progActions.appendChild(btnOpen);
   }
