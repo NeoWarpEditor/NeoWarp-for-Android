@@ -4596,6 +4596,7 @@
     onDetachedStageInput: function (callback) { editorListeners.detachedStageInput = callback; },
     getCodeAreaBackgroundImage: function () { return sync('getCodeAreaBackgroundImage'); },
     setCodeAreaBackgroundImage: function (imageData) { return inv('setSetting', { key: 'codeAreaBackgroundImage', value: imageData }); },
+    onCodeAreaBackgroundChanged: function (cb) { on('editor', 'code-area-background-changed', cb); },
     getStageAreaBackgroundImage: function () { return sync('getStageAreaBackgroundImage'); },
     setStageAreaBackgroundImage: function (imageData) { return inv('setSetting', { key: 'stageAreaBackgroundImage', value: imageData }); },
     getTopBarDeviceStats: function () { return sync('getTopBarDeviceStats'); },

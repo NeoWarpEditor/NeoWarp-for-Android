@@ -286408,6 +286408,18 @@ const DesktopHOC = function DesktopHOC(WrappedComponent) {
         });
       }
 
+      // NeoWarp: 代码区背景图（桌面设置 → UI 设置）。设置页修改后 Java
+      // 广播 code-area-background-changed；事件只作信号，实际 data URL
+      // 仍走 sync 读取，避免把整张图片塞进 evaluateJavascript。
+      if (EditorPreload.onCodeAreaBackgroundChanged) {
+        EditorPreload.onCodeAreaBackgroundChanged(function () {
+          try {
+            var bg = EditorPreload.getCodeAreaBackgroundImage();
+            this.applyCodeAreaBackground(bg || null);
+          } catch (e) {}
+        }.bind(this));
+      }
+
       // NeoWarp: Windows 窗口样式（compact）：系统按钮并入顶栏时顶栏高度
       // 变为 36px 并保持窄档，<html> 的 data-compact-window-style 由
       // window-titlebar.js 在 React 渲染前就写好并处理广播；这里再兜底

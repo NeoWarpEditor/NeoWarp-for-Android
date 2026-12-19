@@ -510,6 +510,20 @@
         flex: 1 1 0; min-width: 0; padding: 7px 6px; text-align: center;
       }
 
+      /* 含图片预览+多按钮的行：窄屏下控件会挤占文字宽度导致标题竖排，
+         与 has-seg 一致改为文字独占上行、控件另起一行左对齐 */
+      .setting-row.has-media {
+        flex-wrap: wrap !important;
+        align-items: flex-start !important;
+      }
+      .setting-row.has-media .setting-info { flex: 1 1 100%; min-width: 0; }
+      .setting-row.has-media .setting-control {
+        flex: 1 1 100%;
+        margin: 9px 0 0 0 !important;
+        justify-content: flex-start;
+      }
+      .setting-row.has-media .setting-control .btn { flex: none; }
+
       /* Row icon (iOS colored squircle) */
       .row-icon {
         width: 20px;
@@ -978,7 +992,8 @@
       .home-logo-html-preview[hidden] {
         display: none;
       }
-      .home-background-preview {
+      .home-background-preview,
+      .code-area-background-preview {
         width: 64px;
         height: 40px;
         border-radius: 10px;
@@ -2169,6 +2184,22 @@
                   <button class="segment" data-value="horizontal"></button>
                   <button class="segment" data-value="vertical"></button>
                 </div>
+              </div>
+            </div>
+            <!-- NeoWarp: 编辑器代码区背景图。选择图片后写入设置并即时广播到编辑器，
+                 作用于积木工作区（.injectionDiv）背景。 -->
+            <div class="setting-row has-media" id="codeAreaBackgroundRow">
+              <div class="row-icon icon-indigo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              </div>
+              <div class="setting-info">
+                <div class="setting-label code-area-background-label"></div>
+                <div class="setting-desc code-area-background-desc"></div>
+              </div>
+              <div class="setting-control">
+                <img class="code-area-background-preview" alt="" hidden>
+                <button class="btn code-area-background-pick"></button>
+                <button class="btn btn-secondary code-area-background-clear" hidden></button>
               </div>
             </div>
             <!-- NeoWarp: 智能显示舞台（仅竖屏生效）。编辑 x/y/大小/方向 时
@@ -3371,6 +3402,70 @@
           DesktopSettingsPreload.setEditorLayout(segment.dataset.value);
         });
       }
+
+      // ===== 编辑器代码区背景图 =====
+      // 选择图片 → 等比压缩后以 data URL 存入设置；写入后 Java 广播
+      // code-area-background-changed，编辑器立即重读并应用到代码区。
+      const codeAreaBgPreview = document.querySelector('.code-area-background-preview');
+      const codeAreaBgPickBtn = document.querySelector('.code-area-background-pick');
+      const codeAreaBgClearBtn = document.querySelector('.code-area-background-clear');
+      document.querySelector('.code-area-background-label').textContent = strings['desktop-settings.code-area-background'] || '编辑器代码区背景图';
+      document.querySelector('.code-area-background-desc').textContent = strings['desktop-settings.code-area-background-desc'] || '为编辑器代码区（积木工作区）设置自定义背景图，选择后即时生效';
+      codeAreaBgPickBtn.textContent = strings['desktop-settings.code-area-background-pick'] || '选择图片';
+      codeAreaBgClearBtn.textContent = strings['desktop-settings.code-area-background-clear'] || '清除背景';
+
+      let currentCodeAreaBg = settings.codeAreaBackgroundImage || null;
+      const renderCodeAreaBgPreview = () => {
+        codeAreaBgClearBtn.hidden = !currentCodeAreaBg;
+        if (currentCodeAreaBg) {
+          codeAreaBgPreview.src = currentCodeAreaBg;
+          codeAreaBgPreview.hidden = false;
+        } else {
+          codeAreaBgPreview.removeAttribute('src');
+          codeAreaBgPreview.hidden = true;
+        }
+      };
+      renderCodeAreaBgPreview();
+
+      codeAreaBgPickBtn.addEventListener('click', () => {
+        const fileInput = document.createElement('input');
+        fileInput.type = 'file';
+        fileInput.accept = 'image/*';
+        fileInput.onchange = () => {
+          const file = fileInput.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const image = new Image();
+            image.onload = () => {
+              const MAX_SIZE = 1920;
+              const scale = Math.min(1, MAX_SIZE / Math.max(image.naturalWidth, image.naturalHeight));
+              let result = reader.result;
+              // 超过 1920px 或原图非 PNG（体积偏大）时统一重编码，控制设置体积
+              if (scale < 1 || file.type !== 'image/png') {
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.round(image.naturalWidth * scale);
+                canvas.height = Math.round(image.naturalHeight * scale);
+                canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+                // PNG 保留透明；其余转 JPEG 控制体积
+                result = canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88);
+              }
+              DesktopSettingsPreload.setCodeAreaBackgroundImage(result);
+              currentCodeAreaBg = result;
+              renderCodeAreaBgPreview();
+            };
+            image.src = reader.result;
+          };
+          reader.readAsDataURL(file);
+        };
+        fileInput.click();
+      });
+
+      codeAreaBgClearBtn.addEventListener('click', () => {
+        DesktopSettingsPreload.setCodeAreaBackgroundImage(null);
+        currentCodeAreaBg = null;
+        renderCodeAreaBgPreview();
+      });
 
       // ===== 智能显示舞台（仅竖屏生效，默认开启） =====
       // 编辑 x/y/大小/方向 时在代码区浮出舞台实时预览。
