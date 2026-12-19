@@ -126,16 +126,13 @@
         width: 34px;
         height: 34px;
         flex-shrink: 0;
+        border: 1px solid var(--card-border);
         border-radius: 10px;
-        background:
-          linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 55%),
-          linear-gradient(135deg, #4AA8FF 0%, #0A7AFF 55%, #5E5CE6 100%);
+        background: var(--hover-bg);
+        color: var(--text-secondary);
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow:
-          0 3px 8px rgba(10, 122, 255, 0.32),
-          inset 0 0 0 0.5px rgba(255, 255, 255, 0.25);
       }
       .app-icon svg {
         width: 18px;
@@ -279,21 +276,23 @@
       .nav {
         display: flex;
         flex-direction: column;
-        gap: 1px;
-        padding: 0 4px;
+        gap: 2px;
+        padding: 2px 4px;
         overflow-y: auto;
         min-height: 0;
       }
       .nav-item {
+        position: relative;
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 11px;
         width: 100%;
-        padding: 6px 10px;
+        min-height: 38px;
+        padding: 8px 10px;
         border: none;
-        border-radius: 10px;
+        border-radius: 9px;
         background: transparent;
-        color: var(--text);
+        color: var(--text-secondary);
         font: inherit;
         font-size: 13.5px;
         font-weight: 500;
@@ -303,35 +302,43 @@
       }
       .nav-item:hover {
         background: var(--hover-bg);
+        color: var(--text);
       }
       .nav-item:active {
         background: var(--active-bg);
       }
+      .nav-item:focus-visible {
+        outline: 2px solid var(--accent-ring);
+        outline-offset: -2px;
+      }
       .nav-item .nav-icon {
-        width: 26px;
-        height: 26px;
+        width: 20px;
+        height: 20px;
         flex-shrink: 0;
-        border-radius: 8px;
-        background: var(--tint);
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow:
-          0 1px 2px rgba(0, 0, 0, 0.14),
-          inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
-        transition: transform 0.14s var(--ease);
+        color: inherit;
       }
       .nav-item .nav-icon svg {
-        width: 14px;
-        height: 14px;
-      }
-      .nav-item:active .nav-icon {
-        transform: scale(0.9);
+        width: 18px;
+        height: 18px;
       }
       .nav-item.selected {
-        background: var(--tint-soft);
-        color: var(--tint-text);
+        background: var(--accent-soft);
+        color: var(--accent);
         font-weight: 600;
+      }
+      .nav-item.selected::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 3px;
+        height: 16px;
+        border-radius: 0 3px 3px 0;
+        background: var(--accent);
+        transform: translateY(-50%);
       }
       .nav-label {
         white-space: nowrap;
@@ -505,38 +512,20 @@
 
       /* Row icon (iOS colored squircle) */
       .row-icon {
-        width: 28px;
-        height: 28px;
-        border-radius: 8px;
+        width: 20px;
+        height: 20px;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        margin-right: 12px;
-        box-shadow:
-          0 1px 2px rgba(0, 0, 0, 0.14),
-          inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
+        margin-left: 4px;
+        margin-right: 16px;
+        color: var(--text-secondary);
       }
       .row-icon svg {
-        width: 16px;
-        height: 16px;
+        width: 18px;
+        height: 18px;
       }
-      .icon-green { background: #34C759; }
-      .icon-blue { background: #007AFF; }
-      .icon-orange { background: #FF9500; }
-      .icon-red { background: #FF3B30; }
-      .icon-purple { background: #AF52DE; }
-      .icon-indigo { background: #5856D6; }
-      .icon-gray { background: #8E8E93; }
-      .icon-teal { background: #00C7BE; }
-      [data-theme="dark"] .icon-green { background: #30D158; }
-      [data-theme="dark"] .icon-blue { background: #0A84FF; }
-      [data-theme="dark"] .icon-orange { background: #FF9F0A; }
-      [data-theme="dark"] .icon-red { background: #FF453A; }
-      [data-theme="dark"] .icon-purple { background: #BF5AF2; }
-      [data-theme="dark"] .icon-indigo { background: #7D7AFF; }
-      [data-theme="dark"] .icon-gray { background: #98989D; }
-      [data-theme="dark"] .icon-teal { background: #66D4CF; }
 
       /* Segmented control (iOS) */
       .segmented {
@@ -968,6 +957,10 @@
           0 1px 2px rgba(0, 0, 0, 0.12),
           0 0 0 0.5px var(--card-border);
       }
+      /* 默认 Logo 是透明底的 N：缩略图只取图案部分，避免显得过小 */
+      .home-logo-preview.home-logo-preview-default {
+        object-view-box: inset(20%);
+      }
       .home-logo-html-preview {
         display: inline-block;
         width: 40px;
@@ -1081,6 +1074,17 @@
         background: var(--active-bg);
       }
       .ai-row-btn.danger { color: var(--danger); }
+      .ai-image-disabled-tag {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+        color: var(--text-secondary);
+        background: color-mix(in srgb, var(--text) 6%, transparent);
+        border: 0.5px solid var(--card-border-strong);
+        padding: 3px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
       .ai-empty-row {
         margin: 6px;
         padding: 22px 18px;
@@ -1220,10 +1224,48 @@
         .ai-dialog { transform: none; transition: none; }
       }
       .ai-dialog-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
         padding: 18px 20px 4px;
         font-size: 16px;
         font-weight: 700;
         letter-spacing: -0.2px;
+      }
+      /* 「添加模型」标题行右侧的 LLM / 扩散模型切换 */
+      .ai-dialog-mode-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        border-radius: 10px;
+        border: 0.5px solid var(--card-border-strong);
+        background: color-mix(in srgb, var(--text) 6%, transparent);
+        flex-shrink: 0;
+      }
+      .ai-dialog-mode-btn {
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text-secondary);
+        font: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0;
+        padding: 5px 12px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 0.14s var(--ease), color 0.14s var(--ease);
+      }
+      .ai-dialog-mode-btn:hover {
+        color: var(--text);
+        background: var(--hover-bg);
+      }
+      .ai-dialog-mode-btn.active {
+        background: var(--accent);
+        color: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
       }
       .ai-dialog-body {
         overflow-y: auto;
@@ -1980,7 +2022,7 @@
       <aside class="sidebar">
         <div class="sidebar-header">
           <div class="app-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
           </div>
           <div class="sidebar-header-text">
             <div class="sidebar-title"></div>
@@ -2000,25 +2042,25 @@
         <nav class="nav">
           <button class="nav-item selected" data-page="ui">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a10 10 0 0 0 0 20z" fill="#fff" stroke="none"></path></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor" stroke="none"></path></svg>
             </span>
             <span class="nav-label"></span>
           </button>
           <button class="nav-item" data-page="language">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
             </span>
             <span class="nav-label"></span>
           </button>
           <button class="nav-item" data-page="media">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
             </span>
             <span class="nav-label"></span>
           </button>
           <button class="nav-item" data-page="performance">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>
             </span>
             <span class="nav-label"></span>
           </button>
@@ -2032,31 +2074,31 @@
           </button>
           <button class="nav-item" data-page="privacy">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
             </span>
             <span class="nav-label"></span>
           </button>
           <button class="nav-item" data-page="integrations">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
             </span>
             <span class="nav-label"></span>
           </button>
           <button class="nav-item" data-page="associations">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
             </span>
             <span class="nav-label"></span>
           </button>
           <button class="nav-item" data-page="ai">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2a1 1 0 0 1 .95.68l1.7 4.67 4.67 1.7a1 1 0 0 1 0 1.9l-4.67 1.7-1.7 4.67a1 1 0 0 1-1.9 0l-1.7-4.67-4.67-1.7a1 1 0 0 1 0-1.9l4.67-1.7 1.7-4.67A1 1 0 0 1 12 2zm7 12a.9.9 0 0 1 .86.61l.85 2.34 2.34.85a.9.9 0 0 1 0 1.71l-2.34.85-.85 2.34a.9.9 0 0 1-1.71 0l-.85-2.34-2.34-.85a.9.9 0 0 1 0-1.71l2.34-.85.85-2.34A.9.9 0 0 1 19 14z"/></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"></path><path d="M5 3v4"></path><path d="M3 5h4"></path><path d="M19 17v4"></path><path d="M17 19h4"></path></svg>
             </span>
             <span class="nav-label"></span>
           </button>
           <button class="nav-item" data-page="advanced">
             <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
             </span>
             <span class="nav-label"></span>
           </button>
@@ -2166,8 +2208,8 @@
             <!-- NeoWarp: 编辑器右键菜单毛玻璃效果开关。开启后积木区右键
                  菜单使用半透明背景 + 模糊；即时广播到所有编辑器窗口。 -->
             <div class="setting-row">
-              <div class="row-icon icon-indigo">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="14" rx="3"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 8h6"></path><path d="M7 12h10"></path></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="14" rx="3"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path><path d="M7 8h6"></path><path d="M7 12h10"></path></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label context-menu-glass-label"></div>
@@ -2186,8 +2228,8 @@
           <div class="group-title" data-group="group-home">主页定制</div>
           <div class="card">
             <div class="setting-row">
-              <div class="row-icon icon-indigo">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label show-recent-projects-label"></div>
@@ -2201,8 +2243,8 @@
               </div>
             </div>
             <div class="setting-row">
-              <div class="row-icon icon-indigo">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label home-logo-label"></div>
@@ -2224,8 +2266,8 @@
               </div>
             </div>
             <div class="setting-row">
-              <div class="row-icon icon-indigo">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label home-text-label"></div>
@@ -2236,8 +2278,8 @@
               </div>
             </div>
             <div class="setting-row">
-              <div class="row-icon icon-indigo">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label home-background-label"></div>
@@ -2250,8 +2292,8 @@
               </div>
             </div>
             <div class="setting-row">
-              <div class="row-icon icon-gray">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label home-reset-label"></div>
@@ -2292,8 +2334,8 @@
           <div class="group-title" data-group="group-media">音视频设备</div>
           <div class="card">
             <div class="setting-row">
-              <div class="row-icon icon-blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label selected-microphone-label"></div>
@@ -2304,8 +2346,8 @@
             </div>
 
             <div class="setting-row">
-              <div class="row-icon icon-blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label selected-camera-label"></div>
@@ -2324,8 +2366,8 @@
           <div class="group-title" data-group="group-perf">性能</div>
           <div class="card">
             <div class="setting-row">
-              <div class="row-icon icon-orange">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label hardware-acceleration-label"></div>
@@ -2339,8 +2381,8 @@
             </div>
 
             <div class="setting-row">
-              <div class="row-icon icon-orange">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label background-throttling-label"></div>
@@ -2354,8 +2396,8 @@
             </div>
 
             <div class="setting-row">
-              <div class="row-icon icon-orange">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label" id="exitFullscreenLabel"></div>
@@ -2457,8 +2499,8 @@
           <div class="group-title" data-group="group-privacy">隐私与安全</div>
           <div class="card">
             <div class="setting-row">
-              <div class="row-icon icon-red">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label bypass-cors-label"></div>
@@ -2472,8 +2514,8 @@
             </div>
 
             <div class="setting-row">
-              <div class="row-icon icon-red">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label spellchecker-label"></div>
@@ -2494,8 +2536,8 @@
           <h1 class="page-title"></h1>
           <div class="card">
             <div class="setting-row">
-              <div class="row-icon icon-purple">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label rich-presence-label"></div>
@@ -2516,8 +2558,8 @@
           <h1 class="page-title"></h1>
           <div class="card" id="fileAssociationsCard">
             <div class="setting-row">
-              <div class="row-icon icon-teal">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label assoc-sb3-label"></div>
@@ -2563,8 +2605,8 @@
           <h1 class="page-title"></h1>
           <div class="card">
             <div class="setting-row">
-              <div class="row-icon icon-gray">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
               </div>
               <div class="setting-info">
                 <div class="setting-label version-label"></div>
@@ -2585,8 +2627,8 @@
               </div>
             </a>
             <button class="row-button open-user-data">
-              <div class="row-icon icon-gray">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
+              <div class="row-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
               </div>
               <span class="row-text"></span>
               <svg class="chevron" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 2 10 10 2 18"></polyline></svg>
@@ -2614,7 +2656,10 @@
       };
       for (const [id, key] of Object.entries(sectionStringKeys)) {
         const label = strings[key];
-        document.querySelector(`.nav-item[data-page="${id}"] .nav-label`).textContent = label;
+        const navItem = document.querySelector(`.nav-item[data-page="${id}"]`);
+        navItem.querySelector('.nav-label').textContent = label;
+        navItem.title = label;
+        navItem.setAttribute('aria-label', label);
         document.querySelector(`.page[data-page="${id}"] .page-title`).textContent = label;
       }
       // 主标题对齐系统设置风格：大标题「设置」，副标题保留 NeoWarp 品牌
@@ -3489,6 +3534,7 @@
       const renderLogoPreview = () => {
         if (currentHomeLogo && /^data:image/i.test(currentHomeLogo)) {
           homeLogoPreview.src = currentHomeLogo;
+          homeLogoPreview.classList.remove('home-logo-preview-default');
           homeLogoPreview.alt = '';
           homeLogoPreview.hidden = false;
           homeLogoHtmlPreview.hidden = true;
@@ -3499,6 +3545,7 @@
           homeLogoHtmlPreview.hidden = false;
         } else if (defaultLogoDataUrl) {
           homeLogoPreview.src = defaultLogoDataUrl;
+          homeLogoPreview.classList.add('home-logo-preview-default');
           homeLogoPreview.alt = '';
           homeLogoPreview.hidden = false;
           homeLogoHtmlPreview.hidden = true;
@@ -3855,10 +3902,15 @@
           edit: '编辑',
           delete: '删除',
           active: '使用中',
+          imageDisabled: '已关闭',
           noKey: '未填 API Key',
           addTitle: '添加模型',
           editTitle: '编辑模型',
           editChannelTitle: '编辑渠道',
+          editImageTitle: '编辑扩散模型',
+          modeLlm: 'LLM',
+          modeDiffusion: '扩散模型',
+          imageModelsTitle: '生图模型（扩散模型）',
           deleteChannelConfirm: '删除渠道「{name}」及其下所有模型？',
           channelDeleted: '已删除渠道 {name}',
           groupProvider: '服务商',
@@ -3878,6 +3930,9 @@
           endpointAutoHint: '填 base URL 或完整端点均可，会自动补全 /chat/completions',
           fieldModelId: '模型 ID',
           fieldModelIdHint: '输入模型 ID 后点击“保存模型ID”，再在下方列表里编辑每个模型的能力；同一接口地址的模型会归为一组展示',
+          imageEndpointAutoHint: '填 base URL 或完整端点均可，会自动补全 /images/generations',
+          imageModelIdHint: '输入生图模型 ID 后点击“保存模型ID”，可保存多个；同样走 OpenAI 兼容的 images/generations 接口',
+          imageModelIdPlaceholder: '输入生图模型 ID，如 gpt-image-1',
           saveModelId: '保存模型ID',
           modelIdSaved: '已保存 {count} 个模型 ID',
           modelIdListEmpty: '还没有保存的模型 ID',
@@ -3943,10 +3998,15 @@
           edit: 'Edit',
           delete: 'Delete',
           active: 'In use',
+          imageDisabled: 'Disabled',
           noKey: 'No API key',
           addTitle: 'Add Model',
           editTitle: 'Edit Model',
           editChannelTitle: 'Edit Channel',
+          editImageTitle: 'Edit diffusion model',
+          modeLlm: 'LLM',
+          modeDiffusion: 'Diffusion',
+          imageModelsTitle: 'Image generation (diffusion models)',
           deleteChannelConfirm: 'Delete channel "{name}" and all its models?',
           channelDeleted: 'Deleted channel {name}',
           groupProvider: 'Provider',
@@ -3966,6 +4026,9 @@
           endpointAutoHint: 'Accepts a base URL or a full endpoint URL — /chat/completions is appended automatically',
           fieldModelId: 'Model IDs',
           fieldModelIdHint: 'Enter a model ID, click "Save model ID", then edit each model’s capabilities in the list below; models on the same endpoint are grouped together',
+          imageEndpointAutoHint: 'Accepts a base URL or a full endpoint — /images/generations is appended automatically',
+          imageModelIdHint: 'Enter an image model ID and click "Save model ID" (multiple allowed); uses the OpenAI-compatible images/generations API',
+          imageModelIdPlaceholder: 'Enter an image model ID, e.g. gpt-image-1',
           saveModelId: 'Save model ID',
           modelIdSaved: 'Saved {count} model IDs',
           modelIdListEmpty: 'No model IDs saved yet',
@@ -4027,7 +4090,10 @@
       const aiLang = (locale || 'en').toLowerCase().startsWith('zh') ? 'zh' : 'en';
       const aiS = AI_STRINGS[aiLang];
 
-      document.querySelector('.nav-item[data-page="ai"] .nav-label').textContent = aiS.section;
+      const aiNavItem = document.querySelector('.nav-item[data-page="ai"]');
+      aiNavItem.querySelector('.nav-label').textContent = aiS.section;
+      aiNavItem.title = aiS.section;
+      aiNavItem.setAttribute('aria-label', aiS.section);
       document.querySelector('.page[data-page="ai"] .page-title').textContent = aiS.section;
       document.getElementById('aiSharedNote').textContent = aiS.note;
 
@@ -4045,6 +4111,10 @@
         huaweipangu: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M10.341 17.042s.062-.061 0-.061C7.516 10.902 3.646 6.22 3.646 6.22S1.557 8.168 1.68 10.174c.061 1.52 1.228 2.37 1.228 2.37 1.843 1.763 6.266 4.012 7.31 4.499h.123zm-.737 1.52c0-.061-.123-.061-.123-.061l-7.371.243c.798 1.398 2.15 2.492 3.563 2.188.983-.243 3.194-1.763 3.87-2.25.123-.12.061-.12.061-.12zm.123-.67c.062-.06 0-.12 0-.12C6.471 15.581.206 12.3.206 12.3c-.553 1.763.184 3.161.184 3.161.798 1.702 2.334 2.189 2.334 2.189.676.303 1.413.303 1.413.303h5.529c.061 0 .061-.06.061-.06zm.492-14.831c-.308 0-1.168.243-1.168.243-1.965.486-2.395 2.249-2.395 2.249-.369 1.094 0 2.31 0 2.31.675 2.857 3.87 7.598 4.545 8.57l.062.062c.061 0 .061-.061.061-.061C12.43 5.796 10.22 3.06 10.22 3.06zm2.457 13.373c.061 0 .123-.061.123-.061.737-1.033 3.87-5.714 4.545-8.57 0 0 .369-1.399 0-2.31 0 0-.491-1.764-2.457-2.25 0 0-.553-.121-1.167-.243 0 0-2.211 2.796-1.106 13.312 0 .122.062.122.062.122zm1.72 2.067s-.062 0-.062.06v.122c.738.486 2.826 2.006 3.87 2.249 0 0 1.905.669 3.563-2.188l-7.371-.243zm9.398-6.261s-6.265 3.343-9.521 5.531c0 0-.062.06-.062.122 0 0 0 .06.062.06h5.651s.553 0 1.29-.303c0 0 1.536-.487 2.396-2.25 0-.06.737-1.458.184-3.16zM13.66 17.042s.061.06.122 0c1.045-.547 5.468-2.736 7.31-4.499 0 0 1.168-.911 1.23-2.37.122-2.067-1.967-3.951-1.967-3.951s-3.87 4.559-6.695 10.698c0 0-.062.06 0 .122z"></path></svg>',
         qwen: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12.604 1.34c.393.69.784 1.382 1.174 2.075a.18.18 0 00.157.091h5.552c.174 0 .322.11.446.327l1.454 2.57c.19.337.24.478.024.837-.26.43-.513.864-.76 1.3l-.367.658c-.106.196-.223.28-.04.512l2.652 4.637c.172.301.111.494-.043.77-.437.785-.882 1.564-1.335 2.34-.159.272-.352.375-.68.37-.777-.016-1.552-.01-2.327.016a.099.099 0 00-.081.05 575.097 575.097 0 01-2.705 4.74c-.169.293-.38.363-.725.364-.997.003-2.002.004-3.017.002a.537.537 0 01-.465-.271l-1.335-2.323a.09.09 0 00-.083-.049H4.982c-.285.03-.553-.001-.805-.092l-1.603-2.77a.543.543 0 01-.002-.54l1.207-2.12a.198.198 0 000-.197 550.951 550.951 0 01-1.875-3.272l-.79-1.395c-.16-.31-.173-.496.095-.965.465-.813.927-1.625 1.387-2.436.132-.234.304-.334.584-.335a338.3 338.3 0 012.589-.001.124.124 0 00.107-.063l2.806-4.895a.488.488 0 01.422-.246c.524-.001 1.053 0 1.583-.006L11.704 1c.341-.003.724.032.9.34zm-3.432.403a.06.06 0 00-.052.03L6.254 6.788a.157.157 0 01-.135.078H3.253c-.056 0-.07.025-.041.074l5.81 10.156c.025.042.013.062-.034.063l-2.795.015a.218.218 0 00-.2.116l-1.32 2.31c-.044.078-.021.118.068.118l5.716.008c.046 0 .08.02.104.061l1.403 2.454c.046.081.092.082.139 0l5.006-8.76.783-1.382a.055.055 0 01.096 0l1.424 2.53a.122.122 0 00.107.062l2.763-.02a.04.04 0 00.035-.02.041.041 0 000-.04l-2.9-5.086a.108.108 0 010-.113l.293-.507 1.12-1.977c.024-.041.012-.062-.035-.062H9.2c-.059 0-.073-.026-.043-.077l1.434-2.505a.107.107 0 000-.114L9.225 1.774a.06.06 0 00-.053-.031zm6.29 8.02c.046 0 .058.02.034.06l-.832 1.465-2.613 4.585a.056.056 0 01-.05.029.058.058 0 01-.05-.029L8.498 9.841c-.02-.034-.01-.052.028-.054l.216-.012 6.722-.012z"></path></svg>',
         sensenova: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23 8.333h-7.333v7.334H23V8.333z"></path><path d="M1 1v14.667h7.333V8.333h7.334V1H1z" fill-opacity=".33"></path><path d="M14.038 4.333h.17l1.459 1.456v.17l-1.63-1.626zM13.224 4.333h.17l2.273 2.268v.17l-2.443-2.438zM12.41 4.333h.17l3.087 3.08v.17l-3.257-3.25zM11.596 4.333h.17l3.9 3.892v.108h-.06l-4.01-4zM10.782 4.333h.17l4.01 4h-.17l-4.01-4zM9.968 4.333h.17l4.009 4h-.17l-4.01-4zM9.154 4.333h.17l4.009 4h-.17l-4.01-4zM8.34 4.333h.17l4.01 4h-.17l-4.01-4zM7.521 4.333h.17l4.01 4h-.17l-4.01-4zM6.707 4.333h.17l4.01 4h-.17l-4.01-4zM5.892 4.333h.17l4.009 4h-.17l-4.01-4zM5.077 4.333h.17l4.01 4h-.17l-4.01-4zM4.333 4.403v-.07h.1l4.01 4h-.11v.06l-4-3.99zM4.333 5.215v-.17l4 3.991v.17l-4-3.99zM4.333 6.027v-.17l4 3.991v.17l-4-3.99zM4.333 6.84v-.17l4 3.99v.17l-4-3.99zM4.333 7.652v-.17l4 3.99v.17l-4-3.99zM4.333 8.464v-.17l4 3.99v.17l-4-3.99zM4.333 9.276v-.17l4 3.991v.17l-4-3.991zM4.333 10.088v-.17l4 3.991v.17l-4-3.991zM4.333 10.9v-.17l4 3.991v.17l-4-3.991zM4.333 11.712v-.17l4 3.991v.134h-.036l-3.964-3.955zM4.333 12.526v-.17l3.318 3.31h-.17l-3.148-3.14zM4.333 13.34v-.169l2.502 2.496h-.17L4.333 13.34zM4.333 14.152v-.169l1.688 1.684h-.17l-1.518-1.514zM4.333 14.965v-.17l.874.872h-.17l-.704-.702zM15.667 5.146l-.815-.813h.17l.645.644v.169z"></path><path d="M23 15.667h-7.333V23H23v-7.333z" fill-opacity=".33"></path><path d="M15.667 15.667H8.333V23h7.334v-7.333z"></path></svg>',
+        minimax: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M16.278 2c1.156 0 2.093.927 2.093 2.07v12.501a.74.74 0 00.744.709.74.74 0 00.743-.709V9.099a2.06 2.06 0 012.071-2.049A2.06 2.06 0 0124 9.1v6.561a.649.649 0 01-.652.645.649.649 0 01-.653-.645V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v7.472a2.037 2.037 0 01-2.048 2.026 2.037 2.037 0 01-2.048-2.026v-12.5a.785.785 0 00-.788-.753.785.785 0 00-.789.752l-.001 15.904A2.037 2.037 0 0113.441 22a2.037 2.037 0 01-2.048-2.026V18.04c0-.356.292-.645.652-.645.36 0 .652.289.652.645v1.934c0 .263.142.506.372.638.23.131.514.131.744 0a.734.734 0 00.372-.638V4.07c0-1.143.937-2.07 2.093-2.07zm-5.674 0c1.156 0 2.093.927 2.093 2.07v11.523a.648.648 0 01-.652.645.648.648 0 01-.652-.645V4.07a.785.785 0 00-.789-.78.785.785 0 00-.789.78v14.013a2.06 2.06 0 01-2.07 2.048 2.06 2.06 0 01-2.071-2.048V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v3.8a2.06 2.06 0 01-2.071 2.049A2.06 2.06 0 010 12.9v-1.378c0-.357.292-.646.652-.646.36 0 .653.29.653.646V12.9c0 .418.343.757.766.757s.766-.339.766-.757V9.099a2.06 2.06 0 012.07-2.048 2.06 2.06 0 012.071 2.048v8.984c0 .419.343.758.767.758.423 0 .766-.339.766-.758V4.07c0-1.143.937-2.07 2.093-2.07z"></path></svg>',
+        hunyuan: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"></path></svg>',
+        nvidia: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M10.212 8.976V7.62c.127-.01.256-.017.388-.021 3.596-.117 5.957 3.184 5.957 3.184s-2.548 3.647-5.282 3.647a3.227 3.227 0 01-1.063-.175v-4.109c1.4.174 1.681.812 2.523 2.258l1.873-1.627a4.905 4.905 0 00-3.67-1.846 6.594 6.594 0 00-.729.044m0-4.476v2.025c.13-.01.259-.019.388-.024 5.002-.174 8.261 4.226 8.261 4.226s-3.743 4.69-7.643 4.69c-.338 0-.675-.031-1.007-.092v1.25c.278.038.558.057.838.057 3.629 0 6.253-1.91 8.794-4.169.421.347 2.146 1.193 2.501 1.564-2.416 2.083-8.048 3.763-11.24 3.763-.308 0-.603-.02-.894-.048V19.5H24v-15H10.21zm0 9.756v1.068c-3.356-.616-4.287-4.21-4.287-4.21a7.173 7.173 0 014.287-2.138v1.172h-.005a3.182 3.182 0 00-2.502 1.178s.615 2.276 2.507 2.931m-5.961-3.3c1.436-1.935 3.604-3.148 5.961-3.336V6.523C5.81 6.887 2 10.723 2 10.723s2.158 6.427 8.21 7.015v-1.166C5.77 16 4.25 10.958 4.25 10.958h-.002z"></path></svg>',
+        stepfun: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zM8.762 19.614H4.376v-4.386h4.386v4.386zm5.423 0H9.798v-4.386h4.387v4.386zm0-5.42H9.798V9.81h4.387v4.386zm0-5.418H9.798V4.39h4.387v4.386zm5.422-.004h-4.386V4.386h4.386v4.386z"></path></svg>',
         free: '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M20 6h-2.18c.11-.31.18-.65.18-1 0-1.66-1.34-3-3-3-1.11 0-2.08.6-2.6 1.5l-.4.67-.4-.67C11.08 2.6 10.11 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 11 8.76l1-1.36 1 1.36L15.38 12 17 10.83 14.92 8H20v6z"/></svg>',
         custom: '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>'
       };
@@ -4059,6 +4129,10 @@
         { key: 'gemini', color: '#4285f4', words: ['gemini', 'google'] },
         { key: 'huaweipangu', color: '#c7000b', words: ['pangu', 'huawei', '盘古', '华为'] },
         { key: 'sensenova', color: '#0a5cff', words: ['sensenova', 'sense-nova', '日日新'] },
+        { key: 'minimax', color: '#e2167e', words: ['minimax', 'mini-max', 'abab'] },
+        { key: 'hunyuan', color: '#0055e9', words: ['hunyuan', '混元', 'hy'] },
+        { key: 'nvidia', color: '#74b71b', words: ['nvidia', 'nemotron'] },
+        { key: 'stepfun', color: '#000000', words: ['step', 'stepfun', '阶跃'] },
         { key: 'openai', color: '#10a37f', words: ['openai', 'open-ai', 'gpt', 'chatgpt', 'davinci'] }
       ];
 
@@ -4108,12 +4182,14 @@
           name: 'OpenAI', logo: '#10a37f', logoText: 'O',
           endpoint: 'https://api.openai.com/v1/chat/completions',
           supportsVision: true,
-          // GPT-6.2（2026-11）：Astra 面向高难度长周期项目与科研，Sol 面向日常
-          // 编码、写作与多步 Agent 工作流，均为 1.05M 上下文 / 128K 输出。
-          // GPT-6.x/5.5/5.4 为 1.05M 上下文 / 128K 输出，5.4-mini/nano 与
-          // 5.3-codex 为 400K / 128K。早期无后缀的 gpt-5.6 已拆分为
-          // sol/terra/luna 变体，按官方 ID 收录。
+          // GPT-6.3 Astra（2026-12-11）接替 GPT-6.2 Astra 成为旗舰：支持音频/视频
+          // 直接入模与 Codex 持久模式（长时自主任务），1.05M 上下文 / 128K 输出。
+          // 本代暂无 Sol 变体，日常编码/写作仍推荐 GPT-6.2 Sol。GPT-6.x/5.5/5.4
+          // 为 1.05M 上下文 / 128K 输出，5.4-mini/nano 为 400K / 128K。早期无后缀
+          // 的 gpt-5.6 已拆分为 sol/terra/luna 变体，按官方 ID 收录。gpt-5.3-codex
+          // 已于 2026-10-01 弃用（2027-04-01 关停，由 gpt-6-sol 接替），不再列出。
           models: [
+            { id: 'gpt-6.3-astra', name: 'GPT-6.3 Astra', supportsReasoning: true, contextLimit: 1050000, maxOutput: 131072 },
             { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', supportsReasoning: true, contextLimit: 1050000, maxOutput: 131072 },
             { id: 'gpt-6.2-astra', name: 'GPT-6.2 Astra', supportsReasoning: true, contextLimit: 1050000, maxOutput: 131072 },
             { id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol', supportsReasoning: true, contextLimit: 1050000, maxOutput: 131072 },
@@ -4126,18 +4202,18 @@
             { id: 'gpt-5.5', name: 'GPT-5.5', supportsReasoning: true, contextLimit: 1050000, maxOutput: 131072 },
             { id: 'gpt-5.4', name: 'GPT-5.4', supportsReasoning: true, contextLimit: 1050000, maxOutput: 131072 },
             { id: 'gpt-5.4-mini', name: 'GPT-5.4 Mini', supportsReasoning: true, contextLimit: 400000, maxOutput: 131072 },
-            { id: 'gpt-5.4-nano', name: 'GPT-5.4 Nano', supportsReasoning: true, contextLimit: 400000, maxOutput: 131072 },
-            { id: 'gpt-5.3-codex', name: 'GPT-5.3 Codex', supportsReasoning: true, contextLimit: 400000, maxOutput: 131072 }
+            { id: 'gpt-5.4-nano', name: 'GPT-5.4 Nano', supportsReasoning: true, contextLimit: 400000, maxOutput: 131072 }
           ],
-          defaultModel: 'gpt-6.2-sol'
+          defaultModel: 'gpt-6.3-astra'
         },
         deepseek: {
           name: 'DeepSeek', logo: '#4f46e5', logoText: 'D',
           endpoint: 'https://api.deepseek.com/chat/completions',
           supportsVision: true,
           // 官方在售两个型号：deepseek-v4-pro 与 deepseek-flash（DeepSeek-V4.1-Flash，
-          // 已支持视觉）。旧的 deepseek-v4-flash 已退役，由 deepseek-flash 接管。
-          // 两者均 1M 上下文 / 384K 最大输出。
+          // 已支持视觉，2026-12-14 更新至 V4.1-Flash-1214 检查点）。旧的
+          // deepseek-v4-flash 已退役，由 deepseek-flash 接管。两者均 1M 上下文 /
+          // 384K 最大输出；暂无 V5 / V4.2。
           models: [
             { id: 'deepseek-v4-pro', name: 'DeepSeek V4 Pro', supportsReasoning: true, supportsVision: false, contextLimit: 1000000, maxOutput: 393216 },
             { id: 'deepseek-flash', name: 'DeepSeek Flash', supportsReasoning: true, contextLimit: 1000000, maxOutput: 393216 }
@@ -4148,11 +4224,11 @@
           name: 'Zhipu GLM', logo: '#3859ff', logoText: 'Z',
           endpoint: 'https://open.bigmodel.cn/api/paas/v4/chat/completions',
           supportsVision: true,
-          // 参数来自智谱开放文档：GLM-5.4（2026-11）采用 Loop Transformer 架构，
-          // 新增视觉理解能力，1M 上下文 / 128K 输出；GLM-5.3 系列同样 1M / 128K，
-          // 多模态的是 GLM-5.3-Flash / FlashX。
-          // GLM-5.4 已向 GLM Coding Plan 全量开放，API 待安全评估完成后开放。
-          // alwaysThinking：思考常开，请求里传 disabled 会直接报错。
+          // 参数来自智谱开放文档：GLM-5.4（2026-11 发布，API 已于 2026-12-02 全量
+          // 上线，兼容 OpenAI / Anthropic 协议）采用 Loop Transformer 架构，新增
+          // 视觉理解能力，1M 上下文 / 128K 输出；GLM-5.3 系列同样 1M / 128K，
+          // 多模态的是 GLM-5.3-Flash / FlashX。GLM-5.5 尚未发布（延期传闻已被
+          // 智谱辟谣）。alwaysThinking：思考常开，请求里传 disabled 会直接报错。
           models: [
             { id: 'glm-5.4', name: 'GLM-5.4', supportsReasoning: true, supportsVision: true, contextLimit: 1000000, maxOutput: 131072 },
             { id: 'glm-5.3', name: 'GLM-5.3', supportsReasoning: true, supportsVision: false, alwaysThinking: true, contextLimit: 1000000, maxOutput: 131072 },
@@ -4173,46 +4249,54 @@
             { id: 'kimi-k3.1-pro', name: 'Kimi K3.1 Pro', supportsReasoning: true, supportsVision: true, alwaysThinking: true, contextLimit: 1000000, maxOutput: 1048576 },
             { id: 'kimi-k3.1-pro-highspeed', name: 'Kimi K3.1 Pro Highspeed', supportsReasoning: true, supportsVision: true, alwaysThinking: true, contextLimit: 1000000, maxOutput: 1048576 },
             // K3 始终开启思考模式（无法关闭），max_completion_tokens 默认 131072
-            { id: 'kimi-k3', name: 'Kimi K3', supportsReasoning: true, supportsVision: true, alwaysThinking: true, contextLimit: 1000000, maxOutput: 131072 },
-            { id: 'kimi-k2.7-code', name: 'Kimi K2.7 Code', supportsReasoning: true, supportsVision: true, contextLimit: 262144, maxOutput: 16384 },
-            { id: 'kimi-k2.6', name: 'Kimi K2.6', supportsReasoning: false, contextLimit: 262144, maxOutput: 16384 }
+            { id: 'kimi-k3', name: 'Kimi K3', supportsReasoning: true, supportsVision: true, alwaysThinking: true, contextLimit: 1000000, maxOutput: 131072 }
           ],
+          // K2.6 / K2.7 系列已停售（官方标注 2026-12 下旬退役，新注册用户不可用），不再列出。
           defaultModel: 'kimi-k3.1-pro'
         },
         gemini: {
           name: 'Google Gemini', logo: '#4285f4', logoText: 'G',
           endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
           supportsVision: true,
-          // Gemini 4 Argon（2026-10）为旗舰推理模型，1M 统一上下文，同步输出
-          // 上限 64K（long decode 可扩展至 1M）；3.8 Flash 为上一代稳定 Flash。
+          // Gemini 4 Carbon（2026-11-10 GA）为最强推理旗舰；Neon（2026-11-18）为
+          // 付费前沿档；Hydrogen（2026-11-12）为 4 系唯一带免费档的型号。Argon
+          // 转型为高效前沿档仍在售；3.8 Flash 仍可用（官方推荐新项目用 Hydrogen）。
+          // 4 系均 1M 统一上下文 / 同步输出上限 64K。
           models: [
+            { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', supportsReasoning: true, contextLimit: 1048576, maxOutput: 65536 },
+            { id: 'gemini-4-neon', name: 'Gemini 4 Neon', supportsReasoning: true, contextLimit: 1048576, maxOutput: 65536 },
+            { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', supportsReasoning: true, contextLimit: 1048576, maxOutput: 65536 },
             { id: 'gemini-4-argon', name: 'Gemini 4 Argon', supportsReasoning: true, contextLimit: 1048576, maxOutput: 65536 },
             { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', supportsReasoning: true, contextLimit: 1048576, maxOutput: 65536 }
           ],
-          defaultModel: 'gemini-4-argon'
+          defaultModel: 'gemini-4-carbon'
         },
         huaweipangu: {
           name: 'Huawei Pangu', logo: '#cf0a2c', logoText: 'H',
-          endpoint: 'https://api.huaweicloud.com/api/v2/chat/completions',
+          endpoint: 'https://api.modelarts-maas.com/v2/chat/completions',
           supportsVision: false,
+          // openPangu-2.1-Pro（2026-11-15 上线华为云 MaaS）为开源盘古最新旗舰，
+          // 主打 Agent、AI 编码（鸿蒙 ArkTS / 昇腾算子）与推理优化，512K 上下文；
+          // API 模型 ID 为小写 openpangu-2.1-pro。旧 openPangu-2.0-Pro / Flash
+          // 已随 2.1 上线正式下线，不再列出。
           models: [
-            { id: 'pangu-2.0-pro', name: 'Pangu 2.0 Pro', supportsReasoning: true, contextLimit: 524288, maxOutput: 16384 },
-            { id: 'pangu-2.0-flash', name: 'Pangu 2.0 Flash', supportsReasoning: false, contextLimit: 524288, maxOutput: 16384 }
+            { id: 'openpangu-2.1-pro', name: 'Pangu 2.1 Pro', supportsReasoning: true, contextLimit: 524288, maxOutput: 16384 }
           ],
-          defaultModel: 'pangu-2.0-pro'
+          defaultModel: 'openpangu-2.1-pro'
         },
         qwen: {
           name: 'Qwen', logo: '#6366f1', logoText: 'Q',
           endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',
           models: [
-            // 百炼推荐列表（1M 上下文）：qwen3.8-max 为最强推理档，
-            // qwen3.7-plus 为官方推荐的成本均衡档；qwen3.7-max 已转为旧版。
-            { id: 'qwen3.8-max', name: 'Qwen3.8 Max', supportsReasoning: true, contextLimit: 1000000, maxOutput: 65536 },
-            { id: 'qwen3.8-flash', name: 'Qwen3.8 Flash', supportsReasoning: true, contextLimit: 1000000, maxOutput: 65536 },
+            // Qwen4-Max（2026-11-16）基于 Qwen4 架构，原生视觉（文本/图片/视频
+            // 输入），1M 上下文 / 128K 输出（思考模式最大 262K）。百炼推荐列表
+            // （2026-12）：qwen4-max 复杂推理与编程、qwen3.7-plus 均衡档、
+            // qwen3.8-flash 快速低成本档；qwen3.8-max 与 qwen3.7-flash 已移出推荐。
+            { id: 'qwen4-max', name: 'Qwen4 Max', supportsReasoning: true, supportsVision: true, contextLimit: 1000000, maxOutput: 131072 },
             { id: 'qwen3.7-plus', name: 'Qwen3.7 Plus', supportsReasoning: true, contextLimit: 1000000, maxOutput: 65536 },
-            { id: 'qwen3.7-flash', name: 'Qwen3.7 Flash', supportsReasoning: true, contextLimit: 1000000, maxOutput: 65536 }
+            { id: 'qwen3.8-flash', name: 'Qwen3.8 Flash', supportsReasoning: true, contextLimit: 1000000, maxOutput: 65536 }
           ],
-          defaultModel: 'qwen3.7-plus'
+          defaultModel: 'qwen4-max'
         },
         // NeoWarp 官方免费中转：仅在模型列表中展示，不进入“添加模型”服务商网格；
         // 免费配置由主进程动态注入（密钥不落盘），模型与截止时间须与
@@ -4237,6 +4321,75 @@
           defaultModel: 'custom',
           isCustom: true
         }
+      };
+
+      // 生图扩散模型服务商与预设模型 ID（2026-12 核实的最新在售型号）。
+      // 全部走 OpenAI 兼容的 images/generations 接口（与图片编辑器 generate_image 实现一致）；
+      // 自定义模式可填任意兼容端点。
+      // 与图片编辑器 index.html 的 AI_IMAGE_PROVIDERS 保持同一份端点表。
+      const AI_IMAGE_PROVIDERS = {
+        openai: {
+          name: 'OpenAI', logoKey: 'openai', color: '#10a37f',
+          endpoint: 'https://api.openai.com/v1/images/generations',
+          models: [
+            { id: 'gpt-image-2.6-sunburst', name: 'GPT Image 2.6 Sunburst' },
+            { id: 'gpt-image-2.6-flare', name: 'GPT Image 2.6 Flare' },
+            { id: 'gpt-image-2.5-sunburst', name: 'GPT Image 2.5 Sunburst' },
+            { id: 'gpt-image-2.5-flare', name: 'GPT Image 2.5 Flare' }
+          ],
+          defaultModel: 'gpt-image-2.6-sunburst'
+        },
+        gemini: {
+          name: 'Google Gemini', logoKey: 'gemini', color: '#4285f4',
+          endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/images/generations',
+          models: [
+            { id: 'gemini-nano-banana-3', name: 'Nano Banana 3' },
+            { id: 'gemini-nano-banana-2.1', name: 'Nano Banana 2.1' },
+            { id: 'gemini-3-pro-image', name: 'Nano Banana Pro' },
+            { id: 'gemini-3.1-flash-image', name: 'Nano Banana 2' },
+            { id: 'gemini-3.1-flash-lite-image', name: 'Nano Banana 2 Lite' }
+          ],
+          defaultModel: 'gemini-nano-banana-3'
+        },
+        qwen: {
+          name: 'Qwen', nameZh: '通义千问', logoKey: 'qwen', color: '#6366f1',
+          endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1/images/generations',
+          models: [
+            { id: 'qwen-image-3.0-pro', name: 'Qwen Image 3.0 Pro' },
+            { id: 'qwen-image-3.0', name: 'Qwen Image 3.0' },
+            { id: 'qwen-image-2.1-pro', name: 'Qwen Image 2.1 Pro' },
+            { id: 'qwen-image-2.1-turbo', name: 'Qwen Image 2.1 Turbo' }
+          ],
+          defaultModel: 'qwen-image-3.0-pro'
+        },
+        glm: {
+          name: 'Zhipu GLM', logoKey: 'glm', color: '#3859ff',
+          endpoint: 'https://open.bigmodel.cn/api/paas/v4/images/generations',
+          models: [
+            { id: 'glm-image', name: 'GLM-Image' }
+          ],
+          defaultModel: 'glm-image'
+        },
+        custom: {
+          name: 'Custom', nameZh: '自定义', logoKey: 'custom', color: '#888',
+          isCustom: true, models: [], defaultModel: ''
+        }
+      };
+
+      const aiImageProviderName = (key) => {
+        const p = AI_IMAGE_PROVIDERS[key] || {};
+        return (aiLang === 'zh' ? (p.nameZh || p.name) : (p.nameEn || p.name)) || key;
+      };
+
+      // 与主进程 ai-model-configs.js 的 normalizeImageEndpoint 保持同一实现：
+      // base URL 或完整端点都统一补全为 …/images/generations
+      const normalizeImageEndpoint = (url) => {
+        let u = String(url || '').trim();
+        if (!u) return u;
+        if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+        u = u.replace(/\/+$/, '');
+        if (/\/images\/generations$/i.test(u)) return u;
+        return u + '/images/generations';
       };
 
       // API 格式：标签内直接标注请求路径；接口地址输入框下方会按所选格式
@@ -4306,6 +4459,8 @@
 
       let aiConfigs = [];
       let aiActiveId = null;
+      // 扩散模型（生图模型）配置，与对话模型配置分开存放
+      let aiImageConfigs = [];
 
       const aiEscape = (text) => String(text)
         .replace(/&/g, '&amp;')
@@ -4335,7 +4490,8 @@
 
       const aiSaveConfigs = () => DesktopSettingsPreload.saveAiModelConfigs({
         configs: aiConfigs,
-        activeId: aiActiveId
+        activeId: aiActiveId,
+        imageConfigs: aiImageConfigs
       });
 
       const aiSetActive = (id) => {
@@ -4431,12 +4587,60 @@
         return row;
       }
 
+      /** 扩散模型配置实际使用的模型 ID（自定义渠道取 customModelId）。 */
+      function aiImageModelId (cfg) {
+        const p = AI_IMAGE_PROVIDERS[cfg.provider] || {};
+        return p.isCustom ? (cfg.customModelId || cfg.model || '') : (cfg.model || '');
+      }
+
+      /** 扩散模型行标题：优先预设显示名，其次模型 ID / 备注名。 */
+      function aiImageModelLabel (cfg) {
+        const p = AI_IMAGE_PROVIDERS[cfg.provider] || {};
+        const modelId = aiImageModelId(cfg);
+        const preset = (p.models || []).find((m) => m.id === modelId);
+        return (preset && preset.name) || modelId || cfg.name || aiS.unnamed;
+      }
+
+      function aiImageModelRow (cfg) {
+        const p = AI_IMAGE_PROVIDERS[cfg.provider] || {};
+        const label = aiImageModelLabel(cfg);
+        const disabled = cfg.enabled === false;
+        const providerLabel = aiImageProviderName(cfg.provider);
+        const address = (p.isCustom || cfg.customEndpoint)
+          ? normalizeImageEndpoint(cfg.customEndpoint || '')
+          : (p.endpoint || '');
+        const endpointHost = String(address || '').replace(/^https?:\/\//i, '').split('/')[0];
+        const channelName = cfg.name || endpointHost || providerLabel;
+        const desc = (channelName && channelName !== providerLabel
+          ? providerLabel + ' · ' + channelName
+          : providerLabel) + (!cfg.apiKey ? ' · ' + aiS.noKey : '');
+
+        const row = document.createElement('div');
+        row.className = 'setting-row ai-model-row ai-image-model-row';
+        row.title = address;
+        row.innerHTML =
+          '<div class="ai-provider-logo model-brand-logo" style="background:' + (p.color || '#888') + ';">' +
+            (AI_LOGO_SVG[p.logoKey || cfg.provider] || aiEscape(p.logoText || '?')) + '</div>' +
+          '<div class="setting-info">' +
+            '<div class="setting-label">' + aiEscape(label) + '</div>' +
+            '<div class="setting-desc">' + aiEscape(desc) + '</div>' +
+          '</div>' +
+          '<div class="setting-control">' +
+            (disabled ? '<span class="ai-image-disabled-tag">' + aiEscape(aiS.imageDisabled) + '</span>' : '') +
+            '<button type="button" class="ai-row-btn ai-image-edit-btn">' + aiEscape(aiS.edit) + '</button>' +
+            '<button type="button" class="ai-row-btn danger ai-image-delete-btn">' + aiEscape(aiS.delete) + '</button>' +
+          '</div>';
+        row.querySelector('.ai-image-edit-btn').addEventListener('click', () => openAiImageModelDialog(cfg.id));
+        row.querySelector('.ai-image-delete-btn').addEventListener('click', () => aiDeleteImageConfig(cfg.id));
+        return row;
+      }
+
       function renderAiModelList () {
         const list = document.getElementById('aiModelList');
         if (!list) return;
         list.innerHTML = '';
 
-        if (!aiConfigs.length) {
+        if (!aiConfigs.length && !aiImageConfigs.length) {
           const empty = document.createElement('div');
           empty.className = 'ai-empty-row';
           empty.textContent = aiS.noModels;
@@ -4524,12 +4728,18 @@
           list.appendChild(wrap);
         });
 
+        // 扩散模型（生图模型）单独成组，不参与对话模型的激活/分组逻辑
+        if (aiImageConfigs.length) {
+          list.appendChild(aiGroupHead(aiS.imageModelsTitle, ''));
+          aiImageConfigs.forEach((cfg) => list.appendChild(aiImageModelRow(cfg)));
+        }
+
         const addBtn = document.createElement('button');
         addBtn.type = 'button';
         addBtn.className = 'row-button';
         addBtn.innerHTML =
-          '<div class="row-icon icon-blue">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>' +
+          '<div class="row-icon">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>' +
           '</div><span class="row-text"></span>';
         addBtn.querySelector('.row-text').textContent = aiS.addModel;
         addBtn.addEventListener('click', () => openAiModelDialog(null));
@@ -4549,6 +4759,17 @@
         if (aiActiveId === id) {
           aiActiveId = aiConfigs.length ? aiConfigs[Math.min(idx, aiConfigs.length - 1)].id : null;
         }
+        renderAiModelList();
+        aiSaveConfigs();
+        showToastTransient(aiS.modelDeleted.replace('{name}', name));
+      }
+
+      function aiDeleteImageConfig (id) {
+        const idx = aiImageConfigs.findIndex((c) => c.id === id);
+        if (idx === -1) return;
+        if (!confirm(aiS.deleteConfirm)) return;
+        const name = aiImageModelLabel(aiImageConfigs[idx]);
+        aiImageConfigs.splice(idx, 1);
         renderAiModelList();
         aiSaveConfigs();
         showToastTransient(aiS.modelDeleted.replace('{name}', name));
@@ -4791,7 +5012,15 @@
           '</div>';
 
         panel.innerHTML =
-          '<div class="ai-dialog-head">' + aiEscape(isEdit ? (editGroupIds ? aiS.editChannelTitle : aiS.editTitle) : aiS.addTitle) + '</div>' +
+          '<div class="ai-dialog-head">' +
+          '<span class="ai-dialog-title">' + aiEscape(isEdit ? (editGroupIds ? aiS.editChannelTitle : aiS.editTitle) : aiS.addTitle) + '</span>' +
+          // 仅新增时显示 LLM / 扩散模型切换；编辑沿用原类型，不提供切换
+          (isEdit ? '' :
+            '<div class="ai-dialog-mode-switch" role="tablist">' +
+            '<button type="button" class="ai-dialog-mode-btn active" data-mode="llm">' + aiEscape(aiS.modeLlm) + '</button>' +
+            '<button type="button" class="ai-dialog-mode-btn" data-mode="image">' + aiEscape(aiS.modeDiffusion) + '</button>' +
+            '</div>') +
+          '</div>' +
           '<div class="ai-dialog-body">' +
           // 服务商仅在添加时可选；编辑模型/渠道沿用原配置的服务商，不显示该分组
           (isEdit ? '' :
@@ -5175,10 +5404,14 @@
           }));
         }
 
-        function close () {
+        function close (immediate) {
           fmtSelect.destroy();
-          overlay.classList.remove('open');
           document.removeEventListener('keydown', onKey);
+          if (immediate) {
+            if (overlay.parentNode) overlay.remove();
+            return;
+          }
+          overlay.classList.remove('open');
           setTimeout(() => {
             if (overlay.parentNode) overlay.remove();
           }, 200);
@@ -5191,7 +5424,18 @@
         }
         document.addEventListener('keydown', onKey);
         // 仅通过“取消”按钮或 Esc 关闭对话框；点击遮罩不关闭，避免误触丢失已填内容
-        $('#aiCancelBtn').addEventListener('click', close);
+        $('#aiCancelBtn').addEventListener('click', () => close());
+        // 标题行右侧切换到「扩散模型」：立即替换为生图模型表单
+        if (!isEdit) {
+          panel.querySelectorAll('.ai-dialog-mode-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              if (btn.dataset.mode === 'image') {
+                close(true);
+                openAiImageModelDialog(null);
+              }
+            });
+          });
+        }
 
         // 测试连接：经 tw-ai-proxy 转发（主进程无 CORS 限制），不可用时直连。
         // Authorization 等请求头必须编码进 &h= 传给转发层（与 ai-assistant.html
@@ -5439,14 +5683,358 @@
         }, 60);
       }
 
-      DesktopSettingsPreload.getAiModelConfigs().then(({configs, activeId}) => {
+      // 新增/编辑扩散模型（生图模型）对话框；id 为 null 表示新增。
+      // 入口：添加模型弹窗标题行右侧的「扩散模型」按钮，或生图模型行上的「编辑」。
+      function openAiImageModelDialog (id) {
+        const isEdit = typeof id === 'string';
+        const cfg = isEdit ? aiImageConfigs.find((c) => c.id === id) : null;
+        const draft = {
+          name: (cfg && cfg.name) || '',
+          provider: (cfg && cfg.provider) || 'openai',
+          apiKey: (cfg && cfg.apiKey) || '',
+          customEndpoint: (cfg && cfg.customEndpoint) || '',
+          model: (cfg && (cfg.provider === 'custom' ? (cfg.customModelId || cfg.model) : cfg.model)) || ''
+        };
+        const isCustomProvider = () => !!(AI_IMAGE_PROVIDERS[draft.provider] || {}).isCustom;
+
+        let dialogImageModels = ((AI_IMAGE_PROVIDERS[draft.provider] || {}).models || []).slice();
+        if (!isCustomProvider() && draft.model && !dialogImageModels.some((m) => m.id === draft.model)) {
+          dialogImageModels.push({ id: draft.model, name: draft.model });
+        }
+        let selectedImageModels = new Set(isCustomProvider()
+          ? []
+          : [(draft.model && dialogImageModels.some((m) => m.id === draft.model))
+              ? draft.model
+              : (dialogImageModels[0] ? dialogImageModels[0].id : '')].filter(Boolean));
+        // 自定义服务商：手动保存的模型 ID 列表（可多个，共用同一端点与密钥）
+        let customImageModelIds = isCustomProvider() && draft.model ? [draft.model] : [];
+
+        const overlay = document.createElement('div');
+        overlay.className = 'ai-dialog-overlay open';
+        const panel = document.createElement('div');
+        panel.className = 'ai-dialog';
+
+        const fieldRow = (rowId, label, inner, hint) =>
+          '<div class="ai-field-row" id="' + rowId + '">' +
+          '<label class="ai-field-label">' + aiEscape(label) + '</label>' +
+          inner +
+          (hint ? '<div class="ai-field-hint">' + aiEscape(hint) + '</div>' : '') +
+          '<div class="ai-field-error"></div>' +
+          '</div>';
+
+        const providerGridHtml = () => Object.keys(AI_IMAGE_PROVIDERS).map((k) => {
+          const p = AI_IMAGE_PROVIDERS[k];
+          return '<button type="button" class="provider-option' +
+            (draft.provider === k ? ' selected' : '') + '" data-provider="' + k + '">' +
+            '<span class="provider-option-logo" style="background:' + (p.color || '#888') + ';">' +
+            (AI_LOGO_SVG[p.logoKey || k] || aiEscape(p.logoText || '?')) + '</span>' +
+            '<span class="provider-option-name">' + aiEscape(aiImageProviderName(k)) + '</span>' +
+            '</button>';
+        }).join('');
+
+        const modelListHtml = () => dialogImageModels.map((m) =>
+          '<button type="button" class="model-option' +
+            (selectedImageModels.has(m.id) ? ' selected' : '') + '" data-model="' + aiEscape(m.id) + '" aria-pressed="' + selectedImageModels.has(m.id) + '">' +
+            '<span class="model-option-body">' +
+            '<span class="model-option-name">' + aiEscape(m.name || m.id) + '</span>' +
+            (m.name && m.name !== m.id ? '<span class="model-option-meta">' + aiEscape(m.id) + '</span>' : '') +
+            '</span>' +
+            '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' +
+            '</button>').join('');
+
+        panel.innerHTML =
+          '<div class="ai-dialog-head">' +
+          '<span class="ai-dialog-title">' + aiEscape(isEdit ? aiS.editImageTitle : aiS.addTitle) + '</span>' +
+          (isEdit ? '' :
+            '<div class="ai-dialog-mode-switch" role="tablist">' +
+            '<button type="button" class="ai-dialog-mode-btn" data-mode="llm">' + aiEscape(aiS.modeLlm) + '</button>' +
+            '<button type="button" class="ai-dialog-mode-btn active" data-mode="image">' + aiEscape(aiS.modeDiffusion) + '</button>' +
+            '</div>') +
+          '</div>' +
+          '<div class="ai-dialog-body">' +
+          '<div class="form-group"><div class="form-group-label">' + aiEscape(aiS.groupProvider) + '</div>' +
+          '<div class="provider-grid" id="aiImageProviderGrid">' + providerGridHtml() + '</div></div>' +
+          '<div class="form-group" id="aiImagePresetGroup"><div class="form-group-label">' + aiEscape(aiS.groupModel) + '</div>' +
+          '<div class="model-option-list" id="aiImageModelListDialog">' + modelListHtml() + '</div>' +
+          '<div class="ai-field-error" id="aiImageModelSelectionError"></div></div>' +
+          '<div class="form-group" id="aiImageEndpointGroup"><div class="form-group-label">' + aiEscape(aiS.groupEndpoint) + '</div>' +
+          fieldRow('aiImageEndpointRow', aiS.fieldEndpoint,
+            '<input type="text" id="aiImageEndpoint" class="settings-input settings-input-mono" placeholder="https://api.example.com/v1" value="' + aiEscape(draft.customEndpoint) + '">' +
+            '<div class="ai-field-hint">' + aiEscape(aiS.imageEndpointAutoHint) + '</div>') +
+          fieldRow('aiImageModelIdRow', aiS.fieldModelId,
+            '<div class="ai-custom-model-tools">' +
+            '<input type="text" id="aiImageModelId" class="settings-input settings-input-mono" placeholder="' + aiEscape(aiS.imageModelIdPlaceholder) + '" spellcheck="false" autocomplete="off">' +
+            '<button type="button" class="ai-fetch-models-btn" id="aiImageAddModelIdBtn">' + aiEscape(aiS.saveModelId) + '</button></div>' +
+            '<div class="ai-model-id-list" id="aiImageCustomModelList"></div>',
+            aiS.imageModelIdHint) +
+          '</div>' +
+          '<div class="form-group" id="aiImageCredentialsGroup"><div class="form-group-label">' + aiEscape(aiS.groupCredentials) + '</div>' +
+          fieldRow('aiImageApiKeyRow', aiS.fieldApiKey,
+            '<div class="settings-input-group">' +
+            '<input type="password" id="aiImageApiKey" class="settings-input settings-input-mono" placeholder="sk-..." value="' + aiEscape(draft.apiKey) + '" autocomplete="off" spellcheck="false">' +
+            '<button type="button" class="settings-input-affix" id="aiImageKeyToggle">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>' +
+            '</button></div>', aiS.fieldApiKeyHint) +
+          fieldRow('aiImageNameRow', aiS.fieldName,
+            '<input type="text" id="aiImageName" class="settings-input" placeholder="' + aiEscape(aiImageProviderName(draft.provider)) + '" value="' + aiEscape(draft.name) + '">',
+            aiS.fieldNameHint) +
+          '</div>' +
+          '</div>' +
+          '<div class="ai-dialog-foot">' +
+          '<div class="test-result" id="aiImageTestResult"></div>' +
+          '<button type="button" class="btn btn-secondary" id="aiImageCancelBtn">' + aiEscape(aiS.cancel) + '</button>' +
+          '<button type="button" class="btn" id="aiImageSaveBtn">' + aiEscape(aiS.save) + '</button>' +
+          '</div>';
+
+        overlay.appendChild(panel);
+        document.body.appendChild(overlay);
+
+        const $ = (sel) => panel.querySelector(sel);
+        const endpointIn = $('#aiImageEndpoint');
+        const modelIdIn = $('#aiImageModelId');
+        const keyIn = $('#aiImageApiKey');
+        const nameIn = $('#aiImageName');
+
+        function renderCustomImageModelList () {
+          const host = $('#aiImageCustomModelList');
+          if (!host) return;
+          host.innerHTML = customImageModelIds.map((mid, i) =>
+            '<div class="ai-model-id-item" data-index="' + i + '">' +
+            '<div class="ai-model-id-row">' +
+            '<div class="ai-model-id-main"><span class="ai-model-id-name">' + aiEscape(mid) + '</span></div>' +
+            '<button type="button" class="ai-model-id-edit" data-remove-image-id>' + aiEscape(aiS.removeModelId) + '</button>' +
+            '</div></div>'
+          ).join('') || ('<div class="ai-model-id-empty">' + aiEscape(aiS.modelIdListEmpty) + '</div>');
+        }
+
+        function syncImageGroups () {
+          const custom = isCustomProvider();
+          $('#aiImagePresetGroup').style.display = custom ? 'none' : '';
+          $('#aiImageEndpointGroup').style.display = custom ? '' : 'none';
+          if (custom) renderCustomImageModelList();
+          nameIn.placeholder = aiImageProviderName(draft.provider);
+        }
+        syncImageGroups();
+
+        function clearErrors () {
+          panel.querySelectorAll('.ai-field-row.has-error').forEach((el) => {
+            el.classList.remove('has-error');
+            const err = el.querySelector('.ai-field-error');
+            if (err) err.textContent = '';
+          });
+          const selErr = $('#aiImageModelSelectionError');
+          if (selErr) selErr.textContent = '';
+        }
+        function setError (rowSel, message) {
+          const row = $(rowSel);
+          if (!row) return;
+          row.classList.add('has-error');
+          const err = row.querySelector('.ai-field-error');
+          if (err) err.textContent = message;
+        }
+
+        $('#aiImageProviderGrid').addEventListener('click', (e) => {
+          const btn = e.target.closest('.provider-option');
+          if (!btn) return;
+          draft.provider = btn.dataset.provider;
+          const p = AI_IMAGE_PROVIDERS[draft.provider] || {};
+          dialogImageModels = (p.models || []).slice();
+          selectedImageModels = new Set(dialogImageModels[0] ? [dialogImageModels[0].id] : []);
+          panel.querySelectorAll('.provider-option').forEach((b) => {
+            b.classList.toggle('selected', b.dataset.provider === draft.provider);
+          });
+          $('#aiImageModelListDialog').innerHTML = modelListHtml();
+          syncImageGroups();
+          clearErrors();
+        });
+
+        $('#aiImageModelListDialog').addEventListener('click', (e) => {
+          const btn = e.target.closest('.model-option');
+          if (!btn) return;
+          const modelId = btn.dataset.model;
+          if (selectedImageModels.has(modelId)) selectedImageModels.delete(modelId);
+          else selectedImageModels.add(modelId);
+          btn.classList.toggle('selected', selectedImageModels.has(modelId));
+          btn.setAttribute('aria-pressed', String(selectedImageModels.has(modelId)));
+          $('#aiImageModelSelectionError').textContent = '';
+        });
+
+        const addCustomImageModelIds = () => {
+          const ids = Array.from(new Set(modelIdIn.value
+            .split(/[\s,，;；]+/)
+            .map((v) => v.trim())
+            .filter(Boolean)));
+          if (!ids.length) {
+            setError('#aiImageModelIdRow', aiS.errModelIdRequired);
+            return;
+          }
+          let added = 0;
+          ids.forEach((modelId) => {
+            if (customImageModelIds.includes(modelId)) return;
+            customImageModelIds.push(modelId);
+            added++;
+          });
+          modelIdIn.value = '';
+          clearErrors();
+          renderCustomImageModelList();
+          if (added) showToastTransient(aiS.modelIdSaved.replace('{count}', added));
+        };
+        $('#aiImageAddModelIdBtn').addEventListener('click', addCustomImageModelIds);
+        modelIdIn.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addCustomImageModelIds();
+          }
+        });
+        $('#aiImageCustomModelList').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-remove-image-id]');
+          if (!btn) return;
+          const item = e.target.closest('.ai-model-id-item');
+          const index = parseInt(item.dataset.index, 10);
+          if (isNaN(index) || index < 0 || index >= customImageModelIds.length) return;
+          customImageModelIds.splice(index, 1);
+          renderCustomImageModelList();
+        });
+
+        $('#aiImageKeyToggle').addEventListener('click', function () {
+          const showing = keyIn.type === 'text';
+          keyIn.type = showing ? 'password' : 'text';
+          this.title = showing ? aiS.showKey : aiS.hideKey;
+        });
+
+        function collect () {
+          clearErrors();
+          const custom = isCustomProvider();
+          let ok = true;
+          const key = keyIn.value.trim();
+          const endpoint = endpointIn.value.trim();
+          if (custom) {
+            // 输入框里还没点“保存模型ID”的内容也算数，避免保存时丢掉刚填的 ID
+            const pending = modelIdIn.value.split(/[\s,，;；]+/).map((v) => v.trim()).filter(Boolean);
+            pending.forEach((modelId) => {
+              if (!customImageModelIds.includes(modelId)) customImageModelIds.push(modelId);
+            });
+            if (pending.length) {
+              modelIdIn.value = '';
+              renderCustomImageModelList();
+            }
+            if (!endpoint) {
+              setError('#aiImageEndpointRow', aiS.errEndpointRequired);
+              ok = false;
+            } else if (/\s/.test(endpoint)) {
+              setError('#aiImageEndpointRow', aiS.errEndpointInvalid);
+              ok = false;
+            }
+            if (!customImageModelIds.length) {
+              setError('#aiImageModelIdRow', aiS.errModelIdRequired);
+              ok = false;
+            }
+          } else if (!selectedImageModels.size) {
+            $('#aiImageModelSelectionError').textContent = aiS.errModelRequired;
+            ok = false;
+          }
+          if (!key) {
+            setError('#aiImageApiKeyRow', aiS.errKeyRequired);
+            ok = false;
+          }
+          if (!ok) {
+            const firstErr = panel.querySelector('.ai-field-row.has-error .settings-input');
+            if (firstErr) firstErr.focus();
+            return null;
+          }
+          const enabled = isEdit && cfg ? cfg.enabled !== false : true;
+          const base = {
+            name: nameIn.value.trim(),
+            provider: draft.provider,
+            apiKey: key,
+            apiFormat: 'openai',
+            customEndpoint: custom ? normalizeImageEndpoint(endpoint) : ''
+          };
+          if (custom) {
+            return customImageModelIds.map((modelId) => Object.assign({}, base, {
+              model: 'custom',
+              customModelId: modelId,
+              enabled: enabled
+            }));
+          }
+          return dialogImageModels.filter((m) => selectedImageModels.has(m.id)).map((m) => Object.assign({}, base, {
+            model: m.id,
+            customModelId: '',
+            enabled: enabled
+          }));
+        }
+
+        function close (immediate) {
+          document.removeEventListener('keydown', onKey);
+          if (immediate) {
+            if (overlay.parentNode) overlay.remove();
+            return;
+          }
+          overlay.classList.remove('open');
+          setTimeout(() => {
+            if (overlay.parentNode) overlay.remove();
+          }, 200);
+        }
+        function onKey (e) {
+          if (e.key === 'Escape') {
+            e.stopPropagation();
+            close();
+          }
+        }
+        document.addEventListener('keydown', onKey);
+        $('#aiImageCancelBtn').addEventListener('click', () => close());
+        // 标题行右侧切换回「LLM」：立即替换为对话模型表单
+        if (!isEdit) {
+          panel.querySelectorAll('.ai-dialog-mode-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              if (btn.dataset.mode === 'llm') {
+                close(true);
+                openAiModelDialog(null);
+              }
+            });
+          });
+        }
+
+        $('#aiImageSaveBtn').addEventListener('click', () => {
+          const configs = collect();
+          if (!configs) return;
+          const stamp = Date.now();
+          if (isEdit && cfg) {
+            Object.assign(cfg, configs[0]);
+            configs.slice(1).forEach((data, index) => {
+              data.id = 'imgcfg_' + stamp + '_' + index;
+              aiImageConfigs.push(data);
+            });
+          } else {
+            configs.forEach((data, index) => {
+              data.id = 'imgcfg_' + stamp + '_' + index;
+              aiImageConfigs.push(data);
+            });
+          }
+          renderAiModelList();
+          aiSaveConfigs();
+          close();
+          showToastTransient(isEdit ? aiS.configSaved : aiS.modelAdded);
+        });
+
+        setTimeout(() => {
+          const body = panel.querySelector('.ai-dialog-body');
+          const target = keyIn.value ? nameIn : keyIn;
+          target.focus({preventScroll: true});
+          if (body) body.scrollTop = 0;
+        }, 60);
+      }
+
+      DesktopSettingsPreload.getAiModelConfigs().then(({configs, activeId, imageConfigs}) => {
         aiConfigs = configs || [];
         aiActiveId = activeId || null;
+        aiImageConfigs = imageConfigs || [];
         renderAiModelList();
       });
-      DesktopSettingsPreload.onAiModelConfigsChanged(({configs, activeId}) => {
+      DesktopSettingsPreload.onAiModelConfigsChanged(({configs, activeId, imageConfigs}) => {
         aiConfigs = configs || [];
         aiActiveId = activeId || null;
+        aiImageConfigs = imageConfigs || [];
         // 对话框打开期间不重绘底层列表，避免编辑中的表单被覆盖观感打断
         if (!document.querySelector('.ai-dialog')) renderAiModelList();
       });

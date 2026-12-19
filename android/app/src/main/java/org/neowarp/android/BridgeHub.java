@@ -1434,9 +1434,28 @@ public class BridgeHub {
             /* ---------- SOLO ---------- */
             case "soloGetState": {
                 JSONObject o = new JSONObject();
-                o.put("hasProject", false);
-                o.put("projectName", "");
+                JSONObject cur = soloCurrentProject;
+                o.put("project", cur == null ? JSONObject.NULL : cur);
+                o.put("loadError", soloLoadError == null ? JSONObject.NULL : soloLoadError);
+                o.put("unsaved", soloUnsaved);
+                o.put("hasProject", cur != null);
+                o.put("projectName", cur == null ? "" : cur.optString("name", ""));
                 reply(cbId, o.toString());
+                return;
+            }
+            case "soloSetUnsaved": {
+                soloUnsaved = args.optBoolean("value", args.optBoolean("unsaved", false));
+                reply(cbId, ok());
+                return;
+            }
+            case "soloAdoptProject": {
+                JSONObject res = adoptSoloProject(caller, winType, args.optString("path", ""), args.optString("type", "sb3"));
+                reply(cbId, res.toString());
+                return;
+            }
+            case "soloClearProject": {
+                clearSoloProjectState();
+                reply(cbId, ok());
                 return;
             }
             case "soloPickProject": {
@@ -1456,6 +1475,19 @@ public class BridgeHub {
                 JSONObject o = new JSONObject();
                 o.put("handleId", args.optString("handleId"));
                 o.put("name", args.optString("name"));
+                FileHandle sh = handle(args.optString("handleId"));
+                if (sh != null) {
+                    JSONObject sp = new JSONObject();
+                    sp.put("id", handleId(sh));
+                    sp.put("name", sh.name == null ? args.optString("name") : sh.name);
+                    String ln = sh.name == null ? "" : sh.name.toLowerCase(java.util.Locale.ROOT);
+                    sp.put("type", ln.endsWith(".js") ? "js" : "sb3");
+                    sp.put("path", sh.uri.toString());
+                    sp.put("uri", sh.uri.toString());
+                    soloCurrentProject = sp;
+                    soloUnsaved = false;
+                    soloLoadError = null;
+                }
                 startSoloFramePump();
                 NWActivity ed = getEditor();
                 if (ed == null) {
@@ -3703,6 +3735,10 @@ public class BridgeHub {
     /** editor JS 上报的泵统计（诊断用）：vm 是否可见、draw/帧计数、最近错误 */
     private static volatile String soloPumpReport = null;
     private volatile JSONObject soloStageAreaSize = null;
+    /* SOLO 当前工程与运行状态（对齐桌面 solo.js 的 solo-get-state / adopt / clear） */
+    private volatile JSONObject soloCurrentProject = null;
+    private volatile boolean soloUnsaved = false;
+    private volatile String soloLoadError = null;
     /* SOLO 舞台帧槽：editor 持续覆盖写，舞台窗口/SOLO 缩略图轮询拉取。
        大 dataURL 的 __nw.evt evaluateJavascript 投递在真机上不可靠
        （诊断显示 749 帧 0 到达，而 cb 小消息通道正常），改走轮询。 */
@@ -3740,6 +3776,71 @@ public class BridgeHub {
         if (soloPumpRunning) return;
         soloPumpRunning = true;
         main.postDelayed(soloPumpRunnable, SOLO_PUMP_INTERVAL_MS);
+    }
+
+    private void clearSoloProjectState() {
+        soloCurrentProject = null;
+        soloUnsaved = false;
+        soloLoadError = null;
+    }
+
+    /** SOLO 会话切换：按工程路径/URI 把工程重新挂回后台编辑器（对齐桌面 solo-adopt-project）。 */
+    private JSONObject adoptSoloProject(NWActivity caller, String winType, String pathStr, String type) {
+        JSONObject res = new JSONObject();
+        try {
+            if (pathStr == null || pathStr.isEmpty()) {
+                res.put("success", false);
+                res.put("error", "Missing project path");
+                return res;
+            }
+            Uri uri = Uri.parse(pathStr);
+            if (uri.getScheme() == null) uri = Uri.fromFile(new File(pathStr));
+            if (!"content".equals(uri.getScheme())) {
+                File f = new File(uri.getPath() == null ? pathStr : uri.getPath());
+                if (!f.exists() || !f.canRead()) {
+                    res.put("success", false);
+                    res.put("error", "Project file not found");
+                    return res;
+                }
+            }
+            String nm = nameOf(uri);
+            boolean isJs = "js".equalsIgnoreCase(type)
+                    || (nm != null && nm.toLowerCase(java.util.Locale.ROOT).endsWith(".js"));
+            FileHandle h = handleByUri(uri);
+            boolean same = soloCurrentProject != null
+                    && uri.toString().equals(soloCurrentProject.optString("path", ""));
+            JSONObject proj = new JSONObject();
+            proj.put("id", handleId(h));
+            proj.put("name", nm);
+            proj.put("type", isJs ? "js" : "sb3");
+            proj.put("path", uri.toString());
+            proj.put("uri", uri.toString());
+            soloCurrentProject = proj;
+            if (!same) {
+                soloUnsaved = false;
+                soloLoadError = null;
+                JSONObject load = new JSONObject();
+                load.put("handleId", handleId(h));
+                load.put("name", nm);
+                if (!isJs) startSoloFramePump();
+                NWActivity ed = getEditor();
+                if (ed == null) {
+                    pendingSoloLoad = load;
+                    WindowActivity.showSoloHost(caller);
+                } else {
+                    pendingSoloLoad = null;
+                    forwardToWindow(winType, "editor", "solo-load-project", load);
+                }
+            }
+            res.put("success", true);
+            res.put("project", soloCurrentProject);
+        } catch (Exception e) {
+            try {
+                res.put("success", false);
+                res.put("error", String.valueOf(e.getMessage()));
+            } catch (Exception ignored) {}
+        }
+        return res;
     }
 
     private void createSoloProject(String cbId, String name, String type, String content) {
@@ -3791,6 +3892,9 @@ public class BridgeHub {
             o.put("type", isJs ? "js" : "sb3");
             o.put("path", target.getAbsolutePath());
             o.put("uri", uri.toString());
+            soloCurrentProject = o;
+            soloUnsaved = false;
+            soloLoadError = null;
             if (!isJs) startSoloFramePump(); // js 工程没有舞台画面流
             reply(cbId, o.toString());
         } catch (Exception e) {

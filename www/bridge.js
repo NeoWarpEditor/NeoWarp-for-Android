@@ -5174,6 +5174,10 @@
     var soloThumbSeq = 0;
       window.SoloPreload = {
         getState: function () { return inv('soloGetState'); },
+        // SOLO 状态机（对齐桌面 solo.js）：未保存标记、按会话切换工程、清空工作区
+        setUnsaved: function (value) { return inv('soloSetUnsaved', { value: !!value }); },
+        adoptProject: function (payload) { return inv('soloAdoptProject', payload || {}); },
+        clearProject: function () { return inv('soloClearProject'); },
         pickProject: function (type) { return inv('soloPickProject', { type: type }); },
         // SOLO AI 建工程：由 Java 真正创建并落盘（sb3 空工程 / js 源码文件），
         // 返回 {id,name,type,path}。不依赖后台编辑器宿主窗口，
