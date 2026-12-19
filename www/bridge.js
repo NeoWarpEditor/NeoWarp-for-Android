@@ -1505,11 +1505,6 @@
         P + '.blocklyFlyoutBackground{fill:var(--nw-card) !important;stroke:none !important}',
         PV + '.blocklyFlyoutBackground{clip-path:inset(0 round 16px) !important}',
         P + '.blocklyMainBackground{fill:var(--nw-card) !important;stroke:none !important}',
-        /* 自定义代码区背景图：编辑器把图片写入 SVG <pattern>，这里用
-           !important 指定给主背景 rect（避免卡片底色盖住图片，也兜底
-           Blockly 重置 rect 内联样式的情况） */
-        P + '.injectionDiv[data-custom-background="true"] .blocklyMainBackground{'
-          + 'fill:url(#nw-code-area-bg-pattern) !important}',
         /* 代码区卡片左右各留 12px 黑色边距（图一精致感）；只裁视觉，
            拖拽交互区域不变，边缘 12px 内放积木时压在黑底上，影响极小 */
         PV + '.blocklyMainBackground{clip-path:inset(var(--nw-top-h,184px) 12px 0 12px round 16px) !important}',
@@ -4601,7 +4596,6 @@
     onDetachedStageInput: function (callback) { editorListeners.detachedStageInput = callback; },
     getCodeAreaBackgroundImage: function () { return sync('getCodeAreaBackgroundImage'); },
     setCodeAreaBackgroundImage: function (imageData) { return inv('setSetting', { key: 'codeAreaBackgroundImage', value: imageData }); },
-    onCodeAreaBackgroundChanged: function (cb) { on('editor', 'code-area-background-changed', cb); },
     getStageAreaBackgroundImage: function () { return sync('getStageAreaBackgroundImage'); },
     setStageAreaBackgroundImage: function (imageData) { return inv('setSetting', { key: 'stageAreaBackgroundImage', value: imageData }); },
     getTopBarDeviceStats: function () { return sync('getTopBarDeviceStats'); },

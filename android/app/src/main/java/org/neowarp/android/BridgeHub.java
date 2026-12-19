@@ -836,9 +836,6 @@ public class BridgeHub {
                             .replace("smartStage", "smart-stage") + "-changed", value);
                 } else if ("topBarDeviceStats".equals(key)) {
                     notifyEditorEvent("top-bar-device-stats-changed", false);
-                } else if ("codeAreaBackgroundImage".equals(key)) {
-                    // 只发变更信号；编辑器收到后 sync 读取完整 data URL 并应用到代码区
-                    notifyEditorEvent("code-area-background-changed", null);
                 }
                 reply(cbId, ok());
                 return;
