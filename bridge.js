@@ -173,6 +173,14 @@
   window.__nw = {
     cb: cb,
     evt: evt,
+    /** 通用异步 IPC（接续页/编辑器菜单等页面直接调用）——此前未暴露，
+     *  window.__nw.inv 永远 undefined，导致接续整条链路静默失败 */
+    inv: inv,
+    /** 读取本窗口 openWindow 时携带的 payload */
+    getWindowPayload: function () { return inv('getWindowPayload'); },
+    /** 事件订阅（window.__nw.on('handoff','handoff-status',fn)） */
+    on: on,
+    off: off,
     /** 关闭当前窗口（Android WebView 中 window.close() 无效，统一走宿主） */
     closeSelf: function () {
       inv('closeWindow');
@@ -326,6 +334,33 @@
         port.postMessage({ response: { id: data.id, result: null } });
       } else if (data.finish) {
         java.writeFinish(handleId);
+        // NeoWarp: 保存完成 -> 截取舞台画面作为最近项目缩略图（失败静默，
+        // 不影响保存流程）。取舞台 canvas 中尺寸最大的一帧（渲染层），
+        // cover 裁剪到 384x288，JPEG 压缩后交给 Java 存入最近项目记录。
+        try {
+          var nwCanvasList = document.querySelectorAll('[class*="stage_stage_"] canvas');
+          var nwCv = null;
+          for (var ni = 0; ni < nwCanvasList.length; ni++) {
+            if (!nwCv || nwCanvasList[ni].width * nwCanvasList[ni].height > nwCv.width * nwCv.height) {
+              nwCv = nwCanvasList[ni];
+            }
+          }
+          if (nwCv && nwCv.width > 8 && nwCv.height > 8) {
+            var nwSmall = document.createElement('canvas');
+            nwSmall.width = 384;
+            nwSmall.height = 288;
+            var nwCtx = nwSmall.getContext('2d');
+            nwCtx.fillStyle = '#0e0e10';
+            nwCtx.fillRect(0, 0, nwSmall.width, nwSmall.height);
+            var nwS = Math.max(nwSmall.width / nwCv.width, nwSmall.height / nwCv.height);
+            var nwDw = nwCv.width * nwS, nwDh = nwCv.height * nwS;
+            try {
+              nwCtx.drawImage(nwCv, (nwSmall.width - nwDw) / 2, (nwSmall.height - nwDh) / 2, nwDw, nwDh);
+              var nwUrl = nwSmall.toDataURL('image/jpeg', 0.62);
+              if (java.saveRecentThumb) java.saveRecentThumb(handleId, nwUrl);
+            } catch (nwErr) {}
+          }
+        } catch (nwErr) {}
         port.postMessage({ response: { id: data.id, result: null } });
       } else if (data.abort) {
         java.writeAbort(handleId);
@@ -752,20 +787,24 @@
           /* 原生只有下方 8px 圆角（菜单挂在工具栏下沿）；改到工具栏上方后需四角圆角 */
           + 'border-radius:12px !important}',
         P + '[class*="menu-bar_menu-bar-menu_"], ' + P + '[class*="menu-bar_menu-bar-menu_"] *{font-size:13px !important}',
-        /* 设置菜单的三级菜单（Language / 积木颜色 / 主题色）：原生是
-           position:absolute;left:100% 且只靠 :hover 展开 —— 手机没有 hover
-           所以「点不开」，向右展开又会跑出一屏。竖屏改成「一级菜单外的独立
-           浮层」：fixed 贴屏幕右侧、底部与一级菜单对齐，一级菜单保持完整不
-           被撑开，孙级菜单不再压在子级菜单项上（见 bindSubmenuToggle）。 */
+        /* 设置菜单的二级菜单（Language / 积木颜色 / 主题色）：原生是
+           position:absolute;left:100% 且只靠 :hover 展开 —— 手机没有 hover，
+           而且一级菜单自身 overflow:auto 会把向右展开的子菜单整块裁掉
+           （实测：属性已展开但完全看不见，表现为「点不开」）。竖屏改为
+           position:fixed 独立浮层脱离裁剪，left/top/width/max-height 由
+           placeSubmenu() 按触发项实时计算并 clamp 进屏幕：贴触发项右侧，
+           底边与触发项对齐，放不下时自动左移收进屏幕。 */
         P + '[class*="menu_submenu_"]{'
-          + 'position:fixed !important;left:auto !important;right:8px !important;'
-          + 'top:auto !important;bottom:calc(var(--nw-menu-h) + 4px) !important;'
-          + 'width:min(170px, 45vw) !important;min-width:0 !important;max-width:none !important;'
-          + 'max-height:min(52vh, 420px) !important;overflow-y:auto !important;'
+          + 'position:fixed !important;left:0 !important;right:auto !important;'
+          + 'top:0 !important;bottom:auto !important;'
+          + 'width:min(200px, 48vw) !important;min-width:0 !important;max-width:none !important;'
+          + 'max-height:min(56vh, 460px) !important;overflow-y:auto !important;'
           + 'overflow-x:hidden !important;margin:0 !important;z-index:150 !important;'
           + 'border:1px solid rgba(128,128,128,.28) !important;border-radius:12px !important;'
           + 'box-shadow:0 10px 30px rgba(0,0,0,.38) !important;'
           + '-webkit-overflow-scrolling:touch}',
+        /* 触发项保留 relative（其它菜单项的定位仍依赖它） */
+        P + '[class*="menu_menu-item_"]{position:relative !important}',
         P + '[class*="menu_submenu_"] > [class*="menu_menu_"]{'
           + 'position:static !important;width:100% !important;max-width:100% !important;'
           + 'min-width:0 !important;max-height:none !important;overflow:visible !important}',
@@ -820,7 +859,10 @@
 
         /* (5) Blocks 容器填满编辑区；分类栏只占上部积木区 */
         P + '[class*="gui_blocks-wrapper_"]{flex:1 1 auto !important;min-height:0 !important;position:relative !important}',
-        P + '[class*="gui_blocks-wrapper_"] > *{height:100% !important;min-height:0 !important}',
+        /* 直接子元素撑满积木区；但扩展库的右键/长按菜单也渲染在 blocks-wrapper
+           内部（position:fixed），height:100% 会把它拉成整屏高的空条，
+           这里显式排除带 context-menu 的浮层 */
+        P + '[class*="gui_blocks-wrapper_"] > *:not([class*="context-menu"]){height:100% !important;min-height:0 !important}',
         P + '.injectionDiv{height:100% !important;position:relative !important}',
         /* 竖版：分类列在左（原生位置），紧凑排版；纵向可滚（分类多时），
            touch-action:pan-y 交给 Blockly 自己处理触摸（浏览器不抢手势） */
@@ -1902,6 +1944,54 @@
           }
           return false;
         }
+        /* 子菜单是 position:fixed 独立浮层（脱离一级菜单 overflow:auto 的裁剪），
+           坐标必须自己算：贴触发项右侧、底边与触发项对齐，放不下就左移/上移
+           收进屏幕，且不压到底部工具栏。 */
+        function placeSubmenu(item) {
+          var sub = null;
+          for (var i = 0; i < item.children.length; i++) {
+            if (String(item.children[i].className || '').indexOf('menu_submenu_') >= 0) { sub = item.children[i]; break; }
+          }
+          if (!sub) return;
+          var vw = window.innerWidth, vh = window.innerHeight;
+          var ir = item.getBoundingClientRect();
+          var w = Math.min(200, Math.round(vw * 0.48));
+          var maxH = Math.min(460, Math.round(vh * 0.56));
+          sub.style.setProperty('width', w + 'px', 'important');
+          sub.style.setProperty('max-height', maxH + 'px', 'important');
+          sub.style.setProperty('left', '-9999px', 'important');
+          sub.style.setProperty('top', '0px', 'important');
+          var h = sub.offsetHeight || maxH;
+          // 底部安全线：工具栏顶边（没有工具栏就用视口底）
+          var bottomLimit = vh - 8;
+          var bar = item.closest('[class*="gui_menu-bar-position_"]');
+          if (bar) {
+            var br = bar.getBoundingClientRect();
+            if (br.top > 0 && br.top < vh) bottomLimit = Math.min(bottomLimit, br.top - 6);
+          }
+          var top = ir.bottom - h;               // 底边与触发项底边对齐
+          if (top < 8) top = 8;
+          if (top + h > bottomLimit) top = Math.max(8, bottomLimit - h);
+          var left = ir.right + 4;               // 贴触发项右侧
+          if (left + w > vw - 8) left = Math.max(8, vw - 8 - w);   // 放不下就左移收进屏幕
+          // 若某个祖先带 transform/filter/will-change 等（会成为 fixed 的包含块），
+          // 视口坐标要换算成该祖先的局部坐标，否则浮层会整体偏移
+          var ox = 0, oy = 0, p = sub.parentElement;
+          while (p && p !== document.documentElement) {
+            var ps = getComputedStyle(p);
+            var bdf = ps.backdropFilter || ps.webkitBackdropFilter || 'none';
+            if (ps.transform !== 'none' || ps.filter !== 'none' || ps.perspective !== 'none'
+              || bdf !== 'none' || (ps.willChange && ps.willChange !== 'auto')
+              || (ps.contain && /paint|layout|strict|content/.test(ps.contain))) {
+              var pr = p.getBoundingClientRect();
+              ox = pr.left; oy = pr.top;
+              break;
+            }
+            p = p.parentElement;
+          }
+          sub.style.setProperty('left', Math.round(left - ox) + 'px', 'important');
+          sub.style.setProperty('top', Math.round(top - oy) + 'px', 'important');
+        }
         function itemOf(target) {
           if (!target || !target.closest) return null;
           var inMenu = target.closest('[class*="menu_menu_"]');
@@ -1925,7 +2015,7 @@
             }
           }
           if (item.getAttribute('data-nw-expanded') === '1') item.removeAttribute('data-nw-expanded');
-          else item.setAttribute('data-nw-expanded', '1');
+          else { item.setAttribute('data-nw-expanded', '1'); placeSubmenu(item); }
         }
         // 冒泡阶段：React 的 onClick 已经跑完，此时收起浮层才安全
         document.addEventListener('click', function (e) {
@@ -1959,6 +2049,12 @@
           }
         }, true);
         document.addEventListener('click', function (e) { toggleFrom(e.target); }, true);
+        // 屏幕尺寸变化（旋转/键盘弹出）时重新摆放已展开的浮层
+        window.addEventListener('resize', function () {
+          if (!active()) return;
+          var all = document.querySelectorAll('[data-nw-expanded="1"]');
+          for (var i = 0; i < all.length; i++) { try { placeSubmenu(all[i]); } catch (e) {} }
+        });
       }
 
       /* ---------------- 图一：一级菜单按触发按钮水平对齐 ----------------
@@ -4781,8 +4877,6 @@
     window.HomePreload = {
       // 兜底对象：sync 失败也不让页面初始化脚本崩掉
       getInfo: function () { var v = sync('homeGetInfo'); return v || { locale: 'zh-CN', version: '0.0.1' }; },
-      getAvailableUpdate: function () { return inv('getAvailableUpdate'); },
-      onUpdateAvailable: function (callback) { on('home', 'update-available', callback); },
       getTheme: function () { return inv('getTheme'); },
       themeApplied: function (theme) { return inv('themeApplied', { theme: theme }); },
       onThemeChanged: function (callback) { on('home', 'theme-changed', callback); },
@@ -4799,6 +4893,7 @@
       // SOLO 必须开 "solo" 类型：URL 带 ?nwwin=solo → WIN_TYPE='solo' → 注入 SoloPreload（IS_SOLO=true），
       // 且 solo 不在浮动窗口列表 → 全屏。之前误用 ai-assistant 类型导致普通 AI 小窗。
       openSolo: function () { return inv('openWindow', { type: 'solo' }); },
+      openHandoff: function () { return inv('openWindow', { type: 'handoff' }); },
       getRecentProjects: function () { return inv('getRecentProjects'); },
       openRecentProject: function (filePath) { return inv('openRecentProject', { path: filePath }); },
       onRecentChanged: function (callback) { on('home', 'recent-changed', callback); }
@@ -4889,15 +4984,6 @@
     };
   }
 
-  if (WIN_TYPE === 'update') {
-    window.UpdatePreload = {
-      getStrings: function () { return sync('updateGetStrings'); },
-      getInfo: function () { return sync('updateGetInfo'); },
-      download: function () { return inv('updateDownload'); },
-      ignore: function (permanently) { return inv('updateIgnore', { permanently: !!permanently }); }
-    };
-  }
-
   if (WIN_TYPE === 'packager') {
     window.GlobalPackagerImporter = function () {
       return inv('requestEditorExport')
@@ -4980,9 +5066,7 @@
   if (WIN_TYPE === 'desktop-settings') {
     window.DesktopSettingsPreload = {
       init: function () { return sync('settingsInit'); },
-      setUpdateChecker: function (v) { return inv('setSetting', { key: 'updateChecker', value: v }); },
       setUITheme: function (v) { return inv('setUITheme', { value: v }); },
-      checkForUpdates: function () { return inv('checkForUpdates'); },
       enumerateMediaDevices: function () { return inv('enumerateMediaDevices'); },
       setMicrophone: function (v) { return inv('setSetting', { key: 'microphone', value: v }); },
       setCamera: function (v) { return inv('setSetting', { key: 'camera', value: v }); },
@@ -5251,6 +5335,7 @@
       onState: function (cb2) { ssListeners.state = cb2; },
       onOverlays: function (cb2) { ssListeners.overlays = cb2; },
       sendControl: function (action) { return inv('soloStageControl', { action: action }); },
+      sendStageAreaSize: function (size) { return inv('soloStageAreaSize', size || {}); },
       sendAnswer: function (text) { return inv('soloStageAnswer', { text: String(text == null ? '' : text) }); },
       ready: function () { return inv('soloStageReady'); },
       /** 诊断：宿主/泵/编辑器 VM 的链路状态，画面出不来时显示在 hint 里 */

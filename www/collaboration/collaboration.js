@@ -239,6 +239,16 @@
       el.hostPassword.focus();
       return;
     }
+    if (password.length < 8) {
+      setError(el.hostError, '房间密码至少需要 8 个字符');
+      el.hostPassword.focus();
+      return;
+    }
+    if (password.length > 128) {
+      setError(el.hostError, '房间密码过长');
+      el.hostPassword.focus();
+      return;
+    }
     if (!port || port < 1 || port > 65535) {
       setError(el.hostError, '端口号需要在 1 到 65535 之间');
       el.hostPort.focus();

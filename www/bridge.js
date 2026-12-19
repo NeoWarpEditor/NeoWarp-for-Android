@@ -4877,8 +4877,6 @@
     window.HomePreload = {
       // 兜底对象：sync 失败也不让页面初始化脚本崩掉
       getInfo: function () { var v = sync('homeGetInfo'); return v || { locale: 'zh-CN', version: '0.0.1' }; },
-      getAvailableUpdate: function () { return inv('getAvailableUpdate'); },
-      onUpdateAvailable: function (callback) { on('home', 'update-available', callback); },
       getTheme: function () { return inv('getTheme'); },
       themeApplied: function (theme) { return inv('themeApplied', { theme: theme }); },
       onThemeChanged: function (callback) { on('home', 'theme-changed', callback); },
@@ -4986,15 +4984,6 @@
     };
   }
 
-  if (WIN_TYPE === 'update') {
-    window.UpdatePreload = {
-      getStrings: function () { return sync('updateGetStrings'); },
-      getInfo: function () { return sync('updateGetInfo'); },
-      download: function () { return inv('updateDownload'); },
-      ignore: function (permanently) { return inv('updateIgnore', { permanently: !!permanently }); }
-    };
-  }
-
   if (WIN_TYPE === 'packager') {
     window.GlobalPackagerImporter = function () {
       return inv('requestEditorExport')
@@ -5077,9 +5066,7 @@
   if (WIN_TYPE === 'desktop-settings') {
     window.DesktopSettingsPreload = {
       init: function () { return sync('settingsInit'); },
-      setUpdateChecker: function (v) { return inv('setSetting', { key: 'updateChecker', value: v }); },
       setUITheme: function (v) { return inv('setUITheme', { value: v }); },
-      checkForUpdates: function () { return inv('checkForUpdates'); },
       enumerateMediaDevices: function () { return inv('enumerateMediaDevices'); },
       setMicrophone: function (v) { return inv('setSetting', { key: 'microphone', value: v }); },
       setCamera: function (v) { return inv('setSetting', { key: 'camera', value: v }); },
@@ -5348,6 +5335,7 @@
       onState: function (cb2) { ssListeners.state = cb2; },
       onOverlays: function (cb2) { ssListeners.overlays = cb2; },
       sendControl: function (action) { return inv('soloStageControl', { action: action }); },
+      sendStageAreaSize: function (size) { return inv('soloStageAreaSize', size || {}); },
       sendAnswer: function (text) { return inv('soloStageAnswer', { text: String(text == null ? '' : text) }); },
       ready: function () { return inv('soloStageReady'); },
       /** 诊断：宿主/泵/编辑器 VM 的链路状态，画面出不来时显示在 hint 里 */

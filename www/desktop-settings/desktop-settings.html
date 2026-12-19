@@ -340,7 +340,6 @@
       }
 
       /* Section tints (light) */
-      .nav-item[data-page="updates"]      { --tint: #34C759; --tint-soft: rgba(52, 199, 89, 0.15);  --tint-text: #248A3D; }
       .nav-item[data-page="ui"]           { --tint: #5856D6; --tint-soft: rgba(88, 86, 214, 0.13);  --tint-text: #5856D6; }
       .nav-item[data-page="language"]     { --tint: #5AC8FA; --tint-soft: rgba(90, 200, 250, 0.14); --tint-text: #0A84FF; }
       .nav-item[data-page="media"]        { --tint: #007AFF; --tint-soft: rgba(0, 122, 255, 0.13);  --tint-text: #007AFF; }
@@ -352,7 +351,6 @@
       .nav-item[data-page="advanced"]     { --tint: #8E8E93; --tint-soft: rgba(142, 142, 147, 0.18); --tint-text: #636366; }
       .nav-item[data-page="ai"]           { --tint: #FF2D55; --tint-soft: rgba(255, 45, 85, 0.12);  --tint-text: #D81E4A; }
       /* Section tints (dark) */
-      [data-theme="dark"] .nav-item[data-page="updates"]      { --tint: #30D158; --tint-text: #30D158; }
       [data-theme="dark"] .nav-item[data-page="ui"]           { --tint: #7D7AFF; --tint-text: #7D7AFF; }
       [data-theme="dark"] .nav-item[data-page="language"]     { --tint: #64D2FF; --tint-text: #64D2FF; }
       [data-theme="dark"] .nav-item[data-page="media"]        { --tint: #0A84FF; --tint-text: #0A84FF; }
@@ -803,22 +801,6 @@
         line-height: 1.55;
       }
 
-      /* Update status message */
-      .update-status-message {
-        font-size: 13px;
-        color: var(--text-secondary);
-        padding: 12px 2px 0 2px;
-        line-height: 1.5;
-      }
-      .update-status-message a {
-        color: var(--accent);
-        text-decoration: none;
-        font-weight: 500;
-      }
-      .update-status-message a:hover {
-        text-decoration: underline;
-      }
-
       /* Button (filled / outline) */
       .btn {
         display: inline-flex;
@@ -857,10 +839,6 @@
         width: 14px;
         height: 14px;
         flex-shrink: 0;
-      }
-      /* 检查更新进行中：让按钮图标旋转 */
-      .check-for-updates-btn[disabled] svg {
-        animation: ai-spin 0.9s linear infinite;
       }
       .btn-secondary {
         background: transparent;
@@ -2020,13 +1998,7 @@
         <div class="search-results" id="search-results" hidden></div>
 
         <nav class="nav">
-          <button class="nav-item selected" data-page="updates">
-            <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-            </span>
-            <span class="nav-label"></span>
-          </button>
-          <button class="nav-item" data-page="ui">
+          <button class="nav-item selected" data-page="ui">
             <span class="nav-icon">
               <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a10 10 0 0 0 0 20z" fill="#fff" stroke="none"></path></svg>
             </span>
@@ -2104,44 +2076,6 @@
           <span class="detail-title" id="detail-title"></span>
           <span class="detail-spacer"></span>
         </div>
-        <!-- Updates -->
-        <section class="page active" data-page="updates">
-          <h1 class="page-title"></h1>
-          <div class="group-title" data-group="group-update">更新</div>
-          <div class="card">
-            <div class="setting-row">
-              <div class="row-icon icon-green">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-              </div>
-              <div class="setting-info">
-                <div class="setting-label check-update-label"></div>
-                <div class="setting-desc check-update-desc"></div>
-              </div>
-              <div class="setting-control">
-                <button class="btn check-for-updates-btn">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 12a9 9 0 11-6.219-8.56"></path>
-                  </svg>
-                  <span class="check-btn-text"></span>
-                </button>
-              </div>
-            </div>
-            <div class="setting-row" id="updateCheckerRow">
-              <div class="row-icon icon-blue">
-                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-              </div>
-              <div class="setting-info">
-                <div class="setting-label update-checker-label"></div>
-              </div>
-              <div class="setting-control">
-                <div class="update-checker-select" data-custom-select></div>
-              </div>
-            </div>
-          </div>
-          <div class="alert alert-warning update-checker-warning" hidden></div>
-          <p class="update-status-message"></p>
-        </section>
-
         <!-- UI Settings -->
         <section class="page" data-page="ui">
           <h1 class="page-title"></h1>
@@ -2668,7 +2602,6 @@
 
       // ===== Sidebar & page titles =====
       const sectionStringKeys = {
-        updates: 'desktop-settings.section-updates',
         ui: 'desktop-settings.section-ui',
         language: 'desktop-settings.section-language',
         media: 'desktop-settings.section-media',
@@ -2691,7 +2624,6 @@
 
       // 分组标题：优先用 l10n，缺失时保留 HTML 里的中文兜底（英文环境也不至于空白）
       const groupStringKeys = {
-        'group-update': 'desktop-settings.group-update',
         'group-appearance': 'desktop-settings.group-appearance',
         'group-home': 'desktop-settings.group-home',
         'group-media': 'desktop-settings.group-media',
@@ -3038,50 +2970,6 @@
         });
       }
 
-      // ===== Check for updates =====
-      const checkForUpdatesBtn = document.querySelector('.check-for-updates-btn');
-      const checkBtnText = document.querySelector('.check-btn-text');
-      const updateStatusMessage = document.querySelector('.update-status-message');
-      const checkUpdateLabel = document.querySelector('.check-update-label');
-      const checkUpdateDesc = document.querySelector('.check-update-desc');
-
-      checkUpdateLabel.textContent = strings['desktop-settings.check-for-updates'] || '检查更新';
-      checkUpdateDesc.textContent = strings['desktop-settings.update-source']
-        || '每天第一次打开软件自动检查 · 更新源：NeoWarpEditor/NeoWarp-for-Android';
-      checkBtnText.textContent = strings['desktop-settings.check-now'] || '立即检查';
-
-      let isChecking = false;
-      checkForUpdatesBtn.onclick = async () => {
-        if (isChecking) return;
-        isChecking = true;
-        checkBtnText.textContent = strings['desktop-settings.checking'] || '检查中...';
-        checkForUpdatesBtn.disabled = true;
-        updateStatusMessage.textContent = '';
-
-        try {
-          const result = await DesktopSettingsPreload.checkForUpdates();
-
-          if (result.error) {
-            updateStatusMessage.textContent = (strings['desktop-settings.check-error'] || '检查更新失败：{error}').replace('{error}', result.error);
-            updateStatusMessage.style.color = 'var(--danger)';
-          } else if (result.hasUpdate) {
-            updateStatusMessage.innerHTML = (strings['desktop-settings.update-available'] || '发现新版本 {version}！')
-              .replace('{version}', result.latestVersion) + ' <a href="' + result.releaseUrl + '" style="color:var(--accent);">前往下载</a>';
-            updateStatusMessage.style.color = 'var(--success)';
-          } else {
-            updateStatusMessage.textContent = strings['desktop-settings.no-update'] || '已是最新版本！';
-            updateStatusMessage.style.color = 'var(--success)';
-          }
-        } catch (error) {
-          updateStatusMessage.textContent = (strings['desktop-settings.check-error'] || '检查更新失败：{error}').replace('{error}', error.message);
-          updateStatusMessage.style.color = 'var(--danger)';
-        }
-
-        isChecking = false;
-        checkBtnText.textContent = strings['desktop-settings.check-now'] || '立即检查';
-        checkForUpdatesBtn.disabled = false;
-      };
-
       // ===== 自定义下拉组件 =====
       // 原生 <select> 的弹层由系统渲染，无法跟随应用的深色主题（白底浅字、
       // 字体也不一致，属于设置里显示异常的来源之一）。这里用按钮 + 弹层完整
@@ -3393,44 +3281,6 @@
           window.removeEventListener('resize', this.onWinResize);
         }
       }
-
-      // ===== 检查更新频率 =====
-      // Android 版固定为「每天第一次打开软件时检查一次」，这里只保留开关。
-      // 不再沿用桌面版的更新通道下拉（unstable/stable/security/never）——
-      // 那组值写进设置会导致 Java 侧 getBoolean 类型冲突、下拉显示为空。
-      const updateCheckerRow = document.getElementById('updateCheckerRow');
-      const updateCheckerSelect = document.querySelector('.update-checker-select');
-      const updateCheckerWarning = document.querySelector('.update-checker-warning');
-      const updateCheckerLabel = document.querySelector('.update-checker-label');
-      updateCheckerLabel.textContent = strings['desktop-settings.update-frequency'] || '自动检查更新';
-      const freqInfo = updateCheckerLabel.parentElement;
-      let freqDesc = freqInfo.querySelector('.setting-desc');
-      if (!freqDesc) {
-        freqDesc = document.createElement('div');
-        freqDesc.className = 'setting-desc';
-        freqInfo.appendChild(freqDesc);
-      }
-      freqDesc.textContent = strings['desktop-settings.update-frequency-desc']
-        || '每天第一次打开软件时自动检查一次，也可在上方手动立即检查';
-
-      const updateCheckerWidget = new CustomSelect(updateCheckerSelect);
-      updateCheckerWidget.setOptions([
-        { value: 'daily', label: strings['desktop-settings.update-frequency-daily'] || '每天首次打开' },
-        { value: 'manual', label: strings['desktop-settings.update-frequency-manual'] || '仅手动检查' }
-      ]);
-      const autoCheckEnabled = settings.updateChecker !== false
-        && settings.updateChecker !== 'never'
-        && settings.updateChecker !== 'manual';
-      updateCheckerSelect.value = autoCheckEnabled ? 'daily' : 'manual';
-      updateCheckerWarning.textContent = strings['desktop-settings.update-frequency-off-warning']
-        || '关闭后不会自动收到新版本提醒，仍可手动检查。';
-      updateCheckerWarning.hidden = autoCheckEnabled;
-      updateCheckerSelect.onchange = () => {
-        const enabled = updateCheckerSelect.value !== 'manual';
-        // 传布尔值，Java 侧 setSettingValue 会写成 Boolean，与 getBoolean 一致
-        DesktopSettingsPreload.setUpdateChecker(enabled);
-        updateCheckerWarning.hidden = enabled;
-      };
 
       // ===== UI theme =====
       const uiThemeSegments = Array.from(document.querySelectorAll('#uiThemeSegmented .segment'));

@@ -4,8 +4,8 @@ NeoWarp 桌面版（Electron / TurboWarp fork）的 Android 移植。APK 内置�
 用 Capacitor 6 工程结构 + 自研 Java 桥替代 Electron 主进程，页面代码零改动。
 
 - 应用名：**NeoWarp**（`org.neowarp.android`）
-- 版本：**0.0.7**（versionCode 7）
-- 系统要求：Android 12（API 31）及以上
+- 版本：**0.0.10**（versionCode 10）
+- 系统要求：Android 8.0（API 26）及以上
 - 启动行为：打开 APK 直接进入主页（home.html），与桌面版无参启动一致
 - 图标：`art/icon.png` 生成全密度 mipmap + 自适应图标（foreground/background）
 - 全面屏：`resizeableActivity` + `maxAspectRatio=3.0` + 刘海区 `shortEdges` 绘制
@@ -112,11 +112,11 @@ python3 prepare-www.py
 | 麦克风 / 摄像头扩展 | ✓ | ✓（系统权限） |
 | 多窗口（AI 助手/打包器/任务管理器…） | BrowserWindow | 独立 Activity ✓ |
 | 编辑器内工具浮窗 | 无（桌面无需） | ✓（AI/待办/项目分析/任务管理/协作） |
-| 局域网多人协作 | ✓ | ✓（与桌面版协议互通；编辑器内浮窗发起/加入） |
+| 局域网多人协作 | ✓（协议 v3） | ✓（协议 v3：PBKDF2 + 会话密钥帧签名；编辑器内浮窗发起/加入） |
 | SOLO 工程后台宿主 | ✓ | ✓（全屏 SOLO 窗口，AI 改动自动回写 sb3） |
 | 手机预览（二维码投屏） | ✓ | 入口保留，投屏暂不可用 |
 | 网页搜索（AI 助手内置） | ✓ | 暂不可用 |
-| 自动更新 | ✓ | 检查降级为不可用（用应用商店更新） |
+| 内置更新检查 / 更新日志 | 已移除（12-18 同步） | 已移除（与桌面版一致） |
 
 其余功能（编辑器、扩展加载、打包器导出、任务管理器、桌面设置、最近项目、
 主题跟随系统深色模式等）与桌面版一致。

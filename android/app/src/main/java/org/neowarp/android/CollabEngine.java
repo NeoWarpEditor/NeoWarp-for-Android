@@ -57,8 +57,8 @@ import javax.crypto.spec.SecretKeySpec;
  */
 public class CollabEngine {
 
-    // ---- 认证常量（对齐 server.js:14-24 / collaboration.js:11-15）----
-    public static final int AUTH_PROTOCOL_VERSION = 2;
+    // ---- 认证常量（对齐 collaboration-server.js v3 / collaboration.js v3）----
+    public static final int AUTH_PROTOCOL_VERSION = 3;
     public static final int AUTH_KDF_ITERATIONS = 210000;
     public static final int AUTH_NONCE_BYTES = 32;
     public static final int AUTH_SALT_BYTES = 16;
@@ -68,8 +68,16 @@ public class CollabEngine {
     private static final int AUTH_MAX_FAILURES_PER_IP = 5;
     private static final long AUTH_IP_BLOCK_MS = 60000;
     private static final long AUTH_FAILURE_DELAY_MS = 400;
-    private static final int AUTH_MIN_ITERATIONS = 10000;
-    private static final int AUTH_MAX_ITERATIONS = 1000000;
+    // v3 协议常量（连接/限流/密码）
+    private static final int MIN_PASSWORD_LENGTH = 8;
+    private static final int MAX_PASSWORD_LENGTH = 128;
+    private static final int MAX_CONNECTIONS = 64;
+    private static final int MAX_CONNECTIONS_PER_IP = 16;
+    private static final int MAX_UNAUTHENTICATED_CONNECTIONS = 32;
+    private static final int MAX_UNAUTHENTICATED_BUFFER_BYTES = 16 * 1024;
+    private static final long DISCOVER_RATE_WINDOW_MS = 60 * 1000;
+    private static final int DISCOVER_RATE_MAX = 60;
+    public static final String AUTH_INCOMPATIBLE_ERROR = "认证协议不兼容，请升级 NeoWarp";
 
     public static final String MAGIC_STRING = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
@@ -344,14 +352,205 @@ public class CollabEngine {
         return true;
     }
 
+    private static boolean isLowerHexOfLength(String s, int len) {
+        if (s == null || s.length() != len) return false;
+        for (int i = 0; i < len; i++) {
+            char c = s.charAt(i);
+            if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+        }
+        return true;
+    }
+
+    // ====================================================================
+    // 2.5 会话帧签名（v3：认证后所有消息 HMAC-SHA256(sessionKey, raw)）
+    // ====================================================================
+
+    /** sessionKey = HMAC-SHA256(key, nonce || ":session")，对齐 server.js deriveSessionKey。 */
+    public static byte[] deriveSessionKey(byte[] key, byte[] nonce) {
+        if (key == null || nonce == null) return null;
+        byte[] suffix = ":session".getBytes(StandardCharsets.US_ASCII);
+        byte[] data = new byte[nonce.length + suffix.length];
+        System.arraycopy(nonce, 0, data, 0, nonce.length);
+        System.arraycopy(suffix, 0, data, nonce.length, suffix.length);
+        return hmacSha256(key, data);
+    }
+
+    /**
+     * 将消息对象序列化（键保持插入顺序，数字/字符串转义对齐 JS JSON.stringify）
+     * 并在末尾追加 ,"mac":"&lt;hex&gt;"}。返回 null 表示失败。
+     */
+    public static String signMessage(byte[] sessionKey, JSONObject message) {
+        if (sessionKey == null || message == null) return null;
+        String raw = jsStringify(message);
+        byte[] mac = hmacSha256(sessionKey, raw.getBytes(StandardCharsets.UTF_8));
+        if (mac == null) return null;
+        return raw.substring(0, raw.length() - 1) + ",\"mac\":\"" + toHex(mac) + "\"}";
+    }
+
+    /**
+     * 校验入站已签名消息（v3）。text 为收到的原始 JSON 文本。
+     * 校验失败必须丢弃该消息（返回 false）。
+     */
+    public static boolean verifySignedMessage(byte[] sessionKey, JSONObject message, String text) {
+        if (sessionKey == null || message == null) return false;
+        Object macObj = message.opt("mac");
+        if (!(macObj instanceof String)) return false;
+        String mac = (String) macObj;
+        if (!isHexOfLength(mac, 64)) return false;
+        String raw = null;
+        if (text != null) {
+            String suffix = ",\"mac\":\"" + mac + "\"}";
+            if (text.endsWith(suffix)) {
+                raw = text.substring(0, text.length() - suffix.length()) + "}";
+            }
+        }
+        if (raw == null) {
+            // 兼容：原文字节可能与重新序列化不同（如有空白），按删 mac 后序列化还原
+            JSONObject copy = new JSONObject();
+            try {
+                Iterator<String> it = message.keys();
+                while (it.hasNext()) {
+                    String k = it.next();
+                    if ("mac".equals(k)) continue;
+                    copy.put(k, message.opt(k));
+                }
+            } catch (JSONException e) {
+                return false;
+            }
+            raw = jsStringify(copy);
+        }
+        byte[] expected = hmacSha256(sessionKey, raw.getBytes(StandardCharsets.UTF_8));
+        if (expected == null) return false;
+        return constantTimeEquals(fromHex(mac), expected);
+    }
+
+    /** JSON 序列化，与 JS JSON.stringify 的输出保持一致（键保留插入顺序）。 */
+    public static String jsStringify(Object v) {
+        StringBuilder sb = new StringBuilder();
+        jsStringifyTo(sb, v);
+        return sb.toString();
+    }
+
+    private static void jsStringifyTo(StringBuilder sb, Object v) {
+        if (v == null || v == JSONObject.NULL) {
+            sb.append("null");
+        } else if (v instanceof String) {
+            jsQuote(sb, (String) v);
+        } else if (v instanceof Boolean) {
+            sb.append(((Boolean) v) ? "true" : "false");
+        } else if (v instanceof Number) {
+            sb.append(jsNumber((Number) v));
+        } else if (v instanceof JSONArray) {
+            JSONArray a = (JSONArray) v;
+            sb.append('[');
+            for (int i = 0; i < a.length(); i++) {
+                if (i > 0) sb.append(',');
+                jsStringifyTo(sb, a.opt(i));
+            }
+            sb.append(']');
+        } else if (v instanceof JSONObject) {
+            JSONObject o = (JSONObject) v;
+            sb.append('{');
+            Iterator<String> it = o.keys();
+            boolean first = true;
+            while (it.hasNext()) {
+                String k = it.next();
+                if (!first) sb.append(',');
+                first = false;
+                jsQuote(sb, k);
+                sb.append(':');
+                jsStringifyTo(sb, o.opt(k));
+            }
+            sb.append('}');
+        } else {
+            jsQuote(sb, String.valueOf(v));
+        }
+    }
+
+    /** ECMAScript Number -> JSON 文本（整数不带 .0，-0 输出 0，非有限数输出 null）。 */
+    private static String jsNumber(Number n) {
+        if (n instanceof Integer || n instanceof Long || n instanceof Short || n instanceof Byte) {
+            return n.toString();
+        }
+        double d = n.doubleValue();
+        if (Double.isNaN(d) || Double.isInfinite(d)) return "null";
+        if (d == 0.0) return "0"; // 含 -0.0，JS JSON.stringify(-0) === "0"
+        double abs = Math.abs(d);
+        if (d == Math.rint(d) && abs < 9.007199254740992E15) {
+            return Long.toString((long) d);
+        }
+        if (d == Math.rint(d) && abs < 1e21) {
+            return new java.math.BigDecimal(d).toPlainString();
+        }
+        String s = Double.toString(d).replace('E', 'e');
+        int e = s.indexOf('e');
+        if (e >= 0) {
+            String mant = s.substring(0, e);
+            if (mant.endsWith(".0")) mant = mant.substring(0, mant.length() - 2);
+            String exp = s.substring(e + 1);
+            if (!exp.startsWith("-") && !exp.startsWith("+")) exp = "+" + exp;
+            s = mant + "e" + exp;
+        }
+        return s;
+    }
+
+    /** JS JSON.stringify 字符串转义规则（不转义 / 与非 ASCII；控制字符用 Unicode 转义）。 */
+    private static void jsQuote(StringBuilder sb, String s) {
+        sb.append('"');
+        int start = 0;
+        int n = s.length();
+        for (int i = 0; i < n; i++) {
+            char c = s.charAt(i);
+            boolean escape = c == '"' || c == '\\' || c < 0x20
+                    || Character.isHighSurrogate(c) || Character.isLowSurrogate(c);
+            if (!escape) continue;
+            if (i > start) sb.append(s, start, i);
+            switch (c) {
+                case '"': sb.append("\\\""); break;
+                case '\\': sb.append("\\\\"); break;
+                case '\b': sb.append("\\b"); break;
+                case '\f': sb.append("\\f"); break;
+                case '\n': sb.append("\\n"); break;
+                case '\r': sb.append("\\r"); break;
+                case '\t': sb.append("\\t"); break;
+                default:
+                    if (c < 0x20) {
+                        appendUnicodeEscape(sb, c);
+                    } else if (Character.isHighSurrogate(c)) {
+                        if (i + 1 < n && Character.isLowSurrogate(s.charAt(i + 1))) {
+                            sb.append(c).append(s.charAt(i + 1));
+                            i++;
+                        } else {
+                            appendUnicodeEscape(sb, c);
+                        }
+                    } else {
+                        appendUnicodeEscape(sb, c);
+                    }
+                    break;
+            }
+            start = i + 1;
+        }
+        if (start < n) sb.append(s, start, n);
+        sb.append('"');
+    }
+
+    private static void appendUnicodeEscape(StringBuilder sb, char c) {
+        sb.append("\\u");
+        for (int shift = 12; shift >= 0; shift -= 4) {
+            sb.append(HEX[(c >> shift) & 0x0f]);
+        }
+    }
+
     /** 客户端校验 challenge 并保存 key/nonce，用于计算 proof 与验证 serverProof。 */
     private static final class AuthState {
         final byte[] key;
         final byte[] nonce;
+        final byte[] sessionKey;
 
         AuthState(byte[] key, byte[] nonce) {
             this.key = key;
             this.nonce = nonce;
+            this.sessionKey = deriveSessionKey(key, nonce);
         }
 
         String proof() {
@@ -368,14 +567,18 @@ public class CollabEngine {
     }
 
     private static AuthState createAuthState(String password, JSONObject challenge) {
+        if (challenge == null) return null;
+        // v3：只接受 version === 3 且 iterations 恰好等于 210000（不得接受服务端下发任意迭代次数）
+        Object verObj = challenge.opt("version");
+        if (!(verObj instanceof Number) || ((Number) verObj).doubleValue() != AUTH_PROTOCOL_VERSION) return null;
+        Object iterObj = challenge.opt("iterations");
+        if (!(iterObj instanceof Number) || ((Number) iterObj).doubleValue() != AUTH_KDF_ITERATIONS) return null;
         String nonceHex = challenge.optString("nonce", "");
         String saltHex = challenge.optString("salt", "");
-        int iterations = challenge.optInt("iterations", -1);
-        if (!isHexOfLength(nonceHex, 64) || !isHexOfLength(saltHex, 32)) return null;
-        if (iterations < AUTH_MIN_ITERATIONS || iterations > AUTH_MAX_ITERATIONS) return null;
+        if (!isLowerHexOfLength(nonceHex, 64) || !isLowerHexOfLength(saltHex, 32)) return null;
         byte[] salt = fromHex(saltHex);
         byte[] nonce = fromHex(nonceHex);
-        byte[] key = pbkdf2(password, salt, iterations);
+        byte[] key = pbkdf2(password, salt, AUTH_KDF_ITERATIONS);
         if (salt == null || nonce == null || key == null) return null;
         return new AuthState(key, nonce);
     }
@@ -1016,11 +1219,14 @@ public class CollabEngine {
         private final HostCallback cb;
         private final String id;
         private final AtomicInteger clientCounter = new AtomicInteger(0);
+        /** 启动失败原因（与桌面版错误文案对齐），start() 失败后可读。 */
+        public volatile String lastError = null;
 
         private ServerSocket serverSocket;
         private volatile boolean running = false;
         private final ConcurrentHashMap<Socket, Client> clients = new ConcurrentHashMap<>();
         private final ConcurrentHashMap<String, IpFail> ipFails = new ConcurrentHashMap<>();
+        private final ConcurrentHashMap<String, DiscoverRate> discoverRates = new ConcurrentHashMap<>();
         private ScheduledExecutorService scheduler;
         private Thread acceptThread;
         private Thread heartbeatThread;
@@ -1042,14 +1248,34 @@ public class CollabEngine {
         }
 
         public boolean start() {
-            if (password.isEmpty()) return false;
+            if (password.isEmpty()) {
+                lastError = "请先设置房间密码";
+                return false;
+            }
+            if (password.length() < MIN_PASSWORD_LENGTH) {
+                lastError = "房间密码至少需要 " + MIN_PASSWORD_LENGTH + " 个字符";
+                return false;
+            }
+            if (password.length() > MAX_PASSWORD_LENGTH) {
+                lastError = "房间密码过长";
+                return false;
+            }
             try {
                 serverSocket = new ServerSocket();
                 serverSocket.setReuseAddress(true);
-                serverSocket.bind(new InetSocketAddress(port));
+                // 绑定到选定局域网 IPv4（找不到则退回通配，便于热点/USB 共享等场景）
+                String bindAddr = pickLanIPv4();
+                if (bindAddr != null) {
+                    serverSocket.bind(new InetSocketAddress(bindAddr, port));
+                } else {
+                    serverSocket.bind(new InetSocketAddress(port));
+                }
             } catch (IOException e) {
+                serverSocket = null;
+                lastError = "端口被占用，请更换端口";
                 return false; // 端口占用等
             }
+            lastError = null;
             running = true;
             scheduler = Executors.newScheduledThreadPool(2);
             heartbeatThread = new Thread(this::heartbeatLoop, "nw-host-heartbeat");
@@ -1136,10 +1362,37 @@ public class CollabEngine {
 
                 OutputStream out = s.getOutputStream();
                 if (discover) {
+                    long now = System.currentTimeMillis();
+                    DiscoverRate dr = discoverRates.get(ip);
+                    boolean limited = false;
+                    if (dr == null || now - dr.windowStart > DISCOVER_RATE_WINDOW_MS) {
+                        dr = new DiscoverRate();
+                        dr.windowStart = now;
+                        dr.count = 1;
+                        discoverRates.put(ip, dr);
+                    } else {
+                        dr.count++;
+                        if (dr.count > DISCOVER_RATE_MAX) limited = true;
+                    }
+                    if (limited) {
+                        byte[] body429 = "{\"ok\":false,\"error\":\"too many requests\"}"
+                                .getBytes(StandardCharsets.UTF_8);
+                        String resp429 = "HTTP/1.1 429 Too Many Requests\r\n"
+                                + "Content-Type: application/json; charset=utf-8\r\n"
+                                + "X-Content-Type-Options: nosniff\r\n"
+                                + "Content-Length: " + body429.length + "\r\n"
+                                + "Connection: close\r\n\r\n";
+                        out.write(resp429.getBytes(StandardCharsets.US_ASCII));
+                        out.write(body429);
+                        out.flush();
+                        closeQuietly(s);
+                        return;
+                    }
                     byte[] body = getDiscoveryInfo().toString().getBytes(StandardCharsets.UTF_8);
+                    // v3：/discover 不附带 CORS 宽源头，阻止任意网页探测
                     String resp = "HTTP/1.1 200 OK\r\n"
                             + "Content-Type: application/json; charset=utf-8\r\n"
-                            + "Access-Control-Allow-Origin: *\r\n"
+                            + "X-Content-Type-Options: nosniff\r\n"
                             + "Content-Length: " + body.length + "\r\n"
                             + "Connection: close\r\n\r\n";
                     out.write(resp.getBytes(StandardCharsets.US_ASCII));
@@ -1152,8 +1405,41 @@ public class CollabEngine {
                 String upgrade = headers.get("upgrade");
                 String version = headers.get("sec-websocket-version");
                 String key = headers.get("sec-websocket-key");
-                if (upgrade == null || !upgrade.toLowerCase(Locale.US).contains("websocket")
-                        || !"13".equals(version) || !"/".equals(pathname) || key == null) {
+                boolean isUpgrade = upgrade != null && upgrade.toLowerCase(Locale.US).contains("websocket");
+                if (!isUpgrade) {
+                    // 非 /discover 的普通 HTTP 请求：404 text/plain
+                    byte[] body404 = "NeoWarp Collaboration Server".getBytes(StandardCharsets.UTF_8);
+                    String resp = "HTTP/1.1 404 Not Found\r\n"
+                            + "Content-Type: text/plain\r\n"
+                            + "X-Content-Type-Options: nosniff\r\n"
+                            + "Content-Length: " + body404.length + "\r\n"
+                            + "Connection: close\r\n\r\n";
+                    out.write(resp.getBytes(StandardCharsets.US_ASCII));
+                    out.write(body404);
+                    out.flush();
+                    closeQuietly(s);
+                    return;
+                }
+                // v3：拒绝带 Origin 的 WS 升级（浏览器 WebSocket 总会带 Origin），
+                // 桌面端/原生客户端默认不带，用于阻止任意网页连接本机协作端口。
+                if (headers.containsKey("origin")) {
+                    closeQuietly(s);
+                    return;
+                }
+                if (!"13".equals(version) || !"/".equals(pathname) || key == null) {
+                    closeQuietly(s);
+                    return;
+                }
+                // 连接数上限：总量 / 单 IP / 未认证连接
+                int sameIp = 0;
+                int unauth = 0;
+                int total = clients.size();
+                for (Client c : clients.values()) {
+                    if (ip.equals(c.ip)) sameIp++;
+                    if (!c.authenticated) unauth++;
+                }
+                if (total >= MAX_CONNECTIONS || sameIp >= MAX_CONNECTIONS_PER_IP
+                        || unauth >= MAX_UNAUTHENTICATED_CONNECTIONS) {
                     closeQuietly(s);
                     return;
                 }
@@ -1191,7 +1477,9 @@ public class CollabEngine {
                     }
                     client.lastSeen = System.currentTimeMillis();
                     acc.append(tmp, 0, n);
-                    if (acc.size() > MAX_BUFFER_BYTES) {
+                    // v3：认证前缓冲上限单独收紧到 16KB，认证后 64MB
+                    int bufLimit = client.authenticated ? MAX_BUFFER_BYTES : MAX_UNAUTHENTICATED_BUFFER_BYTES;
+                    if (acc.size() > bufLimit) {
                         handleClose(client);
                         break;
                     }
@@ -1246,22 +1534,28 @@ public class CollabEngine {
             String type = message.optString("type", "");
             if ("ping".equals(type)) {
                 client.lastSeen = System.currentTimeMillis();
+                // v3：认证后的 ping/pong 也必须签名验签
+                if (client.authenticated && !verifySignedMessage(client.sessionKey, message, text)) return;
                 try {
-                    sendJson(client, putNullable(new JSONObject()
-                            .put("type", "pong"), "onlineCount", getTotalOnlineCount()));
+                    JSONObject pong = new JSONObject().put("type", "pong");
+                    putNullable(pong, "onlineCount", getTotalOnlineCount());
+                    if (client.authenticated) sendSecure(client, pong);
+                    else sendJson(client, pong);
                 } catch (JSONException ignored) {
                 }
                 return;
             }
             if ("auth-init".equals(type)) {
-                handleAuthInit(client, message);
+                if (!client.authenticated) handleAuthInit(client, message);
                 return;
             }
             if ("auth".equals(type)) {
-                handleAuthProof(client, message);
+                if (!client.authenticated) handleAuthProof(client, message);
                 return;
             }
             if (!client.authenticated) return;
+            // v3：认证后每一条消息都必须带有有效的 sessionKey MAC，否则丢弃
+            if (!verifySignedMessage(client.sessionKey, message, text)) return;
 
             if ("chat".equals(type)) {
                 long timestamp = System.currentTimeMillis();
@@ -1278,9 +1572,9 @@ public class CollabEngine {
                 }
                 for (Client other : clients.values()) {
                     if (other == client || !other.authenticated) continue;
-                    sendJson(other, withSelf(chatData, false));
+                    sendSecure(other, withSelf(chatData, false));
                 }
-                sendJson(client, withSelf(chatData, true));
+                sendSecure(client, withSelf(chatData, true));
                 if (cb != null) cb.onChatMessage(withSelf(chatData, false));
                 return;
             }
@@ -1303,7 +1597,7 @@ public class CollabEngine {
                 }
                 for (Client other : clients.values()) {
                     if (other == client || !other.authenticated) continue;
-                    sendJson(other, updateData);
+                    sendSecure(other, updateData);
                 }
                 if (cb != null) cb.onProjectUpdate(updateData);
             }
@@ -1321,6 +1615,14 @@ public class CollabEngine {
 
         private void handleAuthInit(Client client, JSONObject message) {
             if (client.authenticated) return;
+            // v3：协议版本不匹配的旧客户端无法参与会话帧签名校验，直接拒绝并断开
+            Object verObj = message.opt("version");
+            boolean versionOk = verObj instanceof Number
+                    && ((Number) verObj).doubleValue() == AUTH_PROTOCOL_VERSION;
+            if (!versionOk) {
+                sendAuthFailure(client, AUTH_INCOMPATIBLE_ERROR, true, false);
+                return;
+            }
             if (getAuthBlockRemaining(client.ip) > 0) {
                 sendAuthFailure(client, "尝试次数过多，请稍后再试", true, false);
                 return;
@@ -1360,6 +1662,11 @@ public class CollabEngine {
             if (client.authenticated) return;
             Challenge challenge = client.authChallenge;
             client.authChallenge = null; // challenge 单次使用
+            // v3：封禁检查必须也在这里（否则可预先领 challenge 后在封禁期并发提交 proof）
+            if (getAuthBlockRemaining(client.ip) > 0) {
+                sendAuthFailure(client, "尝试次数过多，请稍后再试", true, false);
+                return;
+            }
             if (challenge == null) {
                 sendAuthFailure(client, "认证请求无效，请重试", false, true);
                 return;
@@ -1392,6 +1699,8 @@ public class CollabEngine {
 
             ipFails.remove(client.ip);
             client.authenticated = true;
+            // v3：派生会话密钥，之后所有收发消息都用它做 HMAC 签名/验签
+            client.sessionKey = deriveSessionKey(key, challenge.nonce);
             if (client.authTimeout != null) {
                 client.authTimeout.cancel(false);
                 client.authTimeout = null;
@@ -1420,7 +1729,7 @@ public class CollabEngine {
             for (Client other : clients.values()) {
                 if (other == client || !other.authenticated) continue;
                 try {
-                    sendJson(other, new JSONObject()
+                    sendSecure(other, new JSONObject()
                             .put("type", "member-joined")
                             .put("username", client.username)
                             .put("avatar", client.avatar)
@@ -1497,6 +1806,14 @@ public class CollabEngine {
             sendToClient(client, json.toString());
         }
 
+        /** v3：认证后所有消息都附加会话密钥 HMAC 再发送。 */
+        private void sendSecure(Client client, JSONObject message) {
+            if (client.closed || client.sessionKey == null) return;
+            String signed = signMessage(client.sessionKey, message);
+            if (signed == null) return;
+            sendToClient(client, signed);
+        }
+
         private void sendToClient(Client client, String message) {
             if (client.closed) return;
             try {
@@ -1564,7 +1881,7 @@ public class CollabEngine {
                 }
             }
             try {
-                sendJson(client, new JSONObject()
+                sendSecure(client, new JSONObject()
                         .put("type", "project-update-rejected")
                         .put("reason", decision.optString("reason", ""))
                         .put("message", decision.optString("message", ""))
@@ -1628,11 +1945,11 @@ public class CollabEngine {
                 roomProjectDecodeError = null;
             }
             try {
-                String data = new JSONObject().put("type", "project-update").put("project", projectJson).toString();
+                JSONObject data = new JSONObject().put("type", "project-update").put("project", projectJson);
                 for (Client c : clients.values()) {
                     if (!c.authenticated) continue;
                     if (targetUsername != null && !targetUsername.equals(c.username)) continue;
-                    sendToClient(c, data);
+                    sendSecure(c, data);
                 }
             } catch (JSONException ignored) {
             }
@@ -1649,7 +1966,7 @@ public class CollabEngine {
                         .put("timestamp", timestamp);
                 for (Client c : clients.values()) {
                     if (!c.authenticated) continue;
-                    sendJson(c, withSelf(data, false));
+                    sendSecure(c, withSelf(data, false));
                 }
                 if (cb != null) cb.onChatMessage(withSelf(data, true));
             } catch (JSONException ignored) {
@@ -1662,15 +1979,16 @@ public class CollabEngine {
             if (scheduler != null) scheduler.shutdownNow();
 
             try {
-                String endMessage = new JSONObject()
+                JSONObject endMessage = new JSONObject()
                         .put("type", "collaboration-ended")
-                        .put("reason", "host-ended").toString();
-                for (Client c : clients.values()) sendToClient(c, endMessage);
+                        .put("reason", "host-ended");
+                for (Client c : clients.values()) sendSecure(c, endMessage);
             } catch (JSONException ignored) {
             }
             for (Client c : clients.values()) closeClient(c);
             clients.clear();
             ipFails.clear();
+            discoverRates.clear();
             synchronized (projectLock) {
                 roomProjectPayload = null;
                 roomProject = null;
@@ -1701,6 +2019,11 @@ public class CollabEngine {
                     boolean expired = entry.blockedUntil <= now;
                     boolean idle = now - entry.lastFailure > 10 * 60 * 1000;
                     if (expired && idle) it.remove();
+                }
+                Iterator<Map.Entry<String, DiscoverRate>> dit = discoverRates.entrySet().iterator();
+                while (dit.hasNext()) {
+                    Map.Entry<String, DiscoverRate> e = dit.next();
+                    if (now - e.getValue().windowStart > DISCOVER_RATE_WINDOW_MS) dit.remove();
                 }
 
                 for (Client c : clients.values()) {
@@ -1741,7 +2064,7 @@ public class CollabEngine {
             for (Client other : clients.values()) {
                 if (!other.authenticated) continue;
                 try {
-                    sendJson(other, new JSONObject()
+                    sendSecure(other, new JSONObject()
                             .put("type", "member-left")
                             .put("username", username)
                             .put("onlineCount", getTotalOnlineCount())
@@ -1774,6 +2097,39 @@ public class CollabEngine {
             long lastFailure = 0;
         }
 
+        private static final class DiscoverRate {
+            long windowStart = 0;
+            int count = 0;
+        }
+
+        /** 选一个局域网 IPv4（优先 192.168.x.x / 10.x.x.x / 172.16-31.x.x），过滤常见虚拟网卡；无则 null。 */
+        private static String pickLanIPv4() {
+            String fallback = null;
+            try {
+                java.util.Enumeration<java.net.NetworkInterface> nifs = java.net.NetworkInterface.getNetworkInterfaces();
+                while (nifs.hasMoreElements()) {
+                    java.net.NetworkInterface nif = nifs.nextElement();
+                    if (nif.isLoopback() || !nif.isUp()) continue;
+                    String dname = nif.getDisplayName() == null ? "" : nif.getDisplayName();
+                    String iname = nif.getName() == null ? "" : nif.getName();
+                    String virt = "(?i).*(VMware|VirtualBox|Hyper-V|vEthernet|docker|br-|veth).*";
+                    if (dname.matches(virt) || iname.matches(virt)) continue;
+                    java.util.Enumeration<java.net.InetAddress> addrs = nif.getInetAddresses();
+                    while (addrs.hasMoreElements()) {
+                        java.net.InetAddress a = addrs.nextElement();
+                        if (!(a instanceof java.net.Inet4Address) || a.isLoopbackAddress()
+                                || a.isLinkLocalAddress()) continue;
+                        String ip = a.getHostAddress();
+                        if (ip.startsWith("192.168.") || ip.startsWith("10.")
+                                || ip.matches("^172\\.(1[6-9]|2\\d|3[01])\\..*")) return ip;
+                        if (fallback == null) fallback = ip;
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+            return fallback;
+        }
+
         private final class Client {
             final Socket socket;
             final String ip;
@@ -1787,6 +2143,7 @@ public class CollabEngine {
             volatile long lastSeen = System.currentTimeMillis();
             volatile String username;
             volatile String avatar;
+            volatile byte[] sessionKey = null;
             volatile String authNickname = "";
             volatile String authAvatar = "";
             volatile Challenge authChallenge;
@@ -1853,6 +2210,7 @@ public class CollabEngine {
         private volatile String handshakeError = null;
         private volatile AuthState authState;
         private volatile JSONObject authResult;
+        private volatile byte[] sessionKey = null;
 
         private volatile long lastPongTime = 0;
         private Thread readerThread;
@@ -1907,7 +2265,8 @@ public class CollabEngine {
                     return false;
                 }
 
-                sendJson(new JSONObject().put("type", "auth-init")
+                sendPlainJson(new JSONObject().put("type", "auth-init")
+                        .put("version", AUTH_PROTOCOL_VERSION)
                         .put("nickname", nickname).put("avatar", avatar));
 
                 byte[] tmp = new byte[8192];
@@ -1998,17 +2357,22 @@ public class CollabEngine {
             }
             if (opcode != OPCODE_TEXT) return;
 
+            String text = new String(frame.payload, StandardCharsets.UTF_8);
             JSONObject message;
             try {
-                message = new JSONObject(new String(frame.payload, StandardCharsets.UTF_8));
+                message = new JSONObject(text);
             } catch (JSONException e) {
                 return;
             }
             String type = message.optString("type", "");
             if ("auth-challenge".equals(type) || "auth-result".equals(type)) {
-                handleHandshakeMessage(message);
+                if (!handshakeDone) handleHandshakeMessage(message);
                 return;
             }
+            // v3：认证成功前丢弃所有非认证消息（project-update / chat / member-* 等）
+            if (!handshakeSuccess) return;
+            // v3：认证后每条入站消息必须携带有效会话 MAC，否则丢弃
+            if (!verifySignedMessage(sessionKey, message, text)) return;
             routeMessage(type, message);
         }
 
@@ -2016,15 +2380,20 @@ public class CollabEngine {
             if (handshakeDone) return;
             String type = message.optString("type", "");
             if ("auth-challenge".equals(type)) {
+                // v3：已处理过 challenge 时忽略后续 challenge
+                if (authState != null) return;
                 authState = createAuthState(password, message);
                 if (authState == null) {
+                    // 校验失败直接关闭连接并提示协议不兼容
                     handshakeDone = true;
                     handshakeSuccess = false;
-                    handshakeError = "认证协议不兼容，请升级 NeoWarp";
+                    handshakeError = AUTH_INCOMPATIBLE_ERROR;
+                    closed = true;
+                    closeQuietly(socket);
                     return;
                 }
                 try {
-                    sendJson(new JSONObject().put("type", "auth").put("proof", authState.proof()));
+                    sendPlainJson(new JSONObject().put("type", "auth").put("proof", authState.proof()));
                 } catch (Exception e) {
                     handshakeDone = true;
                     handshakeSuccess = false;
@@ -2042,6 +2411,7 @@ public class CollabEngine {
                     }
                     handshakeSuccess = true;
                     authResult = message;
+                    sessionKey = authState.sessionKey;
                 } else {
                     handshakeSuccess = false;
                     handshakeError = message.optString("error", "认证失败");
@@ -2079,6 +2449,9 @@ public class CollabEngine {
                     break;
                 case "collaboration-ended":
                     closed = true;
+                    connected = false;
+                    handshakeSuccess = false;
+                    sessionKey = null;
                     if (heartbeatThread != null) heartbeatThread.interrupt();
                     closeQuietly(socket);
                     cb.onEnded(message.optString("reason", ""));
@@ -2139,16 +2512,33 @@ public class CollabEngine {
             if (closed) return;
             closed = true;
             connected = false;
+            handshakeSuccess = false;
+            sessionKey = null;
             if (heartbeatThread != null) heartbeatThread.interrupt();
             closeQuietly(socket);
             if (cb != null) cb.onEnded("connection-lost");
         }
 
-        private void sendJson(JSONObject json) {
+        /** 认证前明文 JSON（auth-init / auth）。 */
+        private void sendPlainJson(JSONObject json) {
             try {
                 synchronized (sendLock) {
                     if (closed || out == null) return;
                     sendFrameMasked(out, OPCODE_TEXT, json.toString().getBytes(StandardCharsets.UTF_8));
+                }
+            } catch (IOException ignored) {
+            }
+        }
+
+        /** v3：认证后所有消息附加 sessionKey 的 HMAC 签名再发送。 */
+        private void sendSignedJson(JSONObject json) {
+            if (sessionKey == null) return;
+            String signed = signMessage(sessionKey, json);
+            if (signed == null) return;
+            try {
+                synchronized (sendLock) {
+                    if (closed || out == null) return;
+                    sendFrameMasked(out, OPCODE_TEXT, signed.getBytes(StandardCharsets.UTF_8));
                 }
             } catch (IOException ignored) {
             }
@@ -2159,7 +2549,7 @@ public class CollabEngine {
         public void sendChat(String text) {
             if (!connected || closed) return;
             try {
-                sendJson(new JSONObject().put("type", "chat").put("text", text == null ? "" : text));
+                sendSignedJson(new JSONObject().put("type", "chat").put("text", text == null ? "" : text));
             } catch (JSONException ignored) {
             }
         }
@@ -2167,7 +2557,7 @@ public class CollabEngine {
         public void sendProjectUpdate(String projectJson) {
             if (!connected || closed) return;
             try {
-                sendJson(new JSONObject().put("type", "project-update")
+                sendSignedJson(new JSONObject().put("type", "project-update")
                         .put("project", projectJson == null ? "" : projectJson));
             } catch (JSONException ignored) {
             }
@@ -2176,7 +2566,7 @@ public class CollabEngine {
         public void sendPing() {
             if (!connected || closed) return;
             try {
-                sendJson(new JSONObject().put("type", "ping"));
+                sendSignedJson(new JSONObject().put("type", "ping"));
             } catch (JSONException ignored) {
             }
         }
@@ -2189,6 +2579,8 @@ public class CollabEngine {
         public void close() {
             closed = true;
             connected = false;
+            handshakeSuccess = false;
+            sessionKey = null;
             if (heartbeatThread != null) heartbeatThread.interrupt();
             closeQuietly(socket);
         }

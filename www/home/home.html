@@ -610,86 +610,6 @@
         fill: currentColor;
       }
 
-      /* ===== "检测到新版本"胶囊（左下角，与右下角圆按钮对称） ===== */
-      #update-capsule {
-        position: fixed;
-        z-index: 2;
-        bottom: 26px;
-        left: 26px;
-        height: 46px;
-        padding: 0 18px 0 9px;
-        border: 1px solid var(--card-border);
-        border-radius: 999px;
-        background: var(--card);
-        backdrop-filter: blur(12px);
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        color: var(--text-dim);
-        cursor: pointer;
-        text-decoration: none;
-        transition: background 0.15s ease,
-                    color 0.15s ease, border-color 0.15s ease, transform 0.2s ease;
-      }
-      #update-capsule[hidden] { display: none; }
-      #update-capsule:hover {
-        background: var(--card-hover);
-        border-color: var(--card-border-hover);
-        color: var(--text);
-        transform: translateY(-2px);
-      }
-      #update-capsule:focus-visible {
-        outline: 2px solid var(--focus-ring);
-        outline-offset: 2px;
-      }
-      /* 出现动画（reduced-motion 时全局规则会压缩至 0ms） */
-      #update-capsule.reveal {
-        animation: capsule-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
-      }
-      @keyframes capsule-in {
-        from { opacity: 0; transform: translateY(12px) scale(0.94); }
-        to   { opacity: 1; transform: translateY(0) scale(1); }
-      }
-      /* 圆形浅绿上箭头 */
-      #update-capsule .update-dot {
-        width: 28px;
-        height: 28px;
-        flex: none;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: var(--update-dot-bg);
-      }
-      #update-capsule .update-dot svg {
-        width: 16px;
-        height: 16px;
-        fill: none;
-        stroke: var(--update-dot-color);
-        stroke-width: 2.6;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-      }
-      #update-capsule .update-text {
-        display: flex;
-        flex-direction: column;
-        gap: 1px;
-        line-height: 1.2;
-      }
-      #update-capsule .update-title {
-        font-size: 13px;
-        font-weight: 600;
-        letter-spacing: 0.2px;
-        color: var(--text);
-        white-space: nowrap;
-      }
-      #update-capsule .update-version {
-        font-size: 11px;
-        color: var(--text-faint);
-        font-variant-numeric: tabular-nums;
-        white-space: nowrap;
-      }
-
       /* ===== 提示气泡 ===== */
       #toast {
         position: fixed;
@@ -799,8 +719,7 @@
       body.custom-bg .menu-button,
       body.custom-bg .recent-item,
       body.custom-bg #github-button,
-      body.custom-bg #settings-button,
-      body.custom-bg #update-capsule {
+      body.custom-bg #settings-button {
         background: var(--glass-bg);
         backdrop-filter: none;
         -webkit-backdrop-filter: none;
@@ -810,16 +729,13 @@
       body.custom-bg .menu-button:hover,
       body.custom-bg .recent-item:hover,
       body.custom-bg #github-button:hover,
-      body.custom-bg #settings-button:hover,
-      body.custom-bg #update-capsule:hover {
+      body.custom-bg #settings-button:hover {
         background: var(--glass-bg-hover);
       }
       body.custom-bg .menu-button > *,
       body.custom-bg .recent-item > *,
       body.custom-bg #github-button > svg,
-      body.custom-bg #settings-button > svg,
-      body.custom-bg #update-capsule > .update-dot,
-      body.custom-bg #update-capsule > .update-text {
+      body.custom-bg #settings-button > svg {
         position: relative;
         z-index: 1;
       }
@@ -870,8 +786,7 @@
       body.custom-bg .menu-button:hover .lg-tint,
       body.custom-bg .recent-item:hover .lg-tint,
       body.custom-bg #github-button:hover .lg-tint,
-      body.custom-bg #settings-button:hover .lg-tint,
-      body.custom-bg #update-capsule:hover .lg-tint {
+      body.custom-bg #settings-button:hover .lg-tint {
         background: var(--glass-bg-hover);
       }
       /* 罕见兜底：不支持元素级 SVG 滤镜时退化为纯 backdrop 模糊 */
@@ -1365,7 +1280,6 @@
       }
       .panel { width: min(560px, 100%) !important; gap: 16px !important; }
       .panel-header { display: none !important; }
-      #update-capsule { bottom: 18px !important; }
 
       @media (max-width: 420px) { #greeting { font-size: 20px !important; } }
     </style>
@@ -1481,16 +1395,6 @@
       </section>
     </main>
 
-    <a id="update-capsule" href="" title="" hidden>
-      <span class="update-dot" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-      </span>
-      <span class="update-text">
-        <span class="update-title"></span>
-        <span class="update-version"></span>
-      </span>
-    </a>
-
     <div class="modal-overlay" id="collab-modal">
       <div class="collab-card" role="dialog" aria-modal="true" aria-labelledby="collab-modal-title">
         <div class="collab-card-header">
@@ -1591,8 +1495,6 @@
           cancel: '取消',
           settings: '设置',
           github: 'GitHub 仓库',
-          updateAvailable: '检测到新版本',
-          viewReleases: '前往 GitHub Releases',
           recent: '最近项目',
           recentMissing: '该文件已不存在，已从列表移除'
         },
@@ -1636,8 +1538,6 @@
           cancel: 'Cancel',
           settings: 'Settings',
           github: 'GitHub Repository',
-          updateAvailable: 'New version available',
-          viewReleases: 'View GitHub Releases',
           recent: 'Recent Projects',
           recentMissing: 'This file no longer exists and was removed from the list'
         }
@@ -1834,7 +1734,7 @@
         parts.feDisp.setAttribute('scale', amount);
       }
 
-      const LG_SELECTOR = '.menu-button:not(#btn-collab-open-file):not(#btn-collab-new):not(#btn-collab-join), .recent-item, #settings-button, #update-capsule';
+      const LG_SELECTOR = '.menu-button:not(#btn-collab-open-file):not(#btn-collab-new):not(#btn-collab-join), .recent-item, #settings-button';
       let lgObserver = null;
 
       function lgApply(el) {
@@ -2391,41 +2291,6 @@
       settingsButton.addEventListener('click', () => {
         HomePreload.openSettings();
       });
-
-      // ===== "检测到新版本"胶囊 =====
-      // 启动时的每日检测由主进程完成；这里加载时拉取一次结果，
-      // 并监听广播（检测完成 / 桌面设置手动检查后）即时刷新。
-      const updateCapsule = document.getElementById('update-capsule');
-      const RELEASES_URL = 'https://github.com/NeoWarpEditor/NeoWarp-for-Android/releases';
-
-      function applyAvailableUpdate (data) {
-        if (data && data.version) {
-          const wasHidden = updateCapsule.hidden;
-          updateCapsule.hidden = false;
-          updateCapsule.href = data.url || RELEASES_URL;
-          updateCapsule.title = strings.viewReleases;
-          updateCapsule.setAttribute('aria-label', strings.viewReleases);
-          updateCapsule.querySelector('.update-title').textContent = strings.updateAvailable;
-          updateCapsule.querySelector('.update-version').textContent = 'v' + data.version;
-          if (wasHidden) {
-            // 出现时播放入场动画（隐藏→显示切换时重新触发）
-            updateCapsule.classList.remove('reveal');
-            void updateCapsule.offsetWidth;
-            updateCapsule.classList.add('reveal');
-          }
-          updateLiquidGlass();
-        } else {
-          updateCapsule.hidden = true;
-          updateCapsule.classList.remove('reveal');
-        }
-      }
-
-      if (HomePreload.getAvailableUpdate) {
-        HomePreload.getAvailableUpdate().then(applyAvailableUpdate).catch(() => {});
-      }
-      if (HomePreload.onUpdateAvailable) {
-        HomePreload.onUpdateAvailable(applyAvailableUpdate);
-      }
 
       // ============================================================
       // 特殊日子彩蛋

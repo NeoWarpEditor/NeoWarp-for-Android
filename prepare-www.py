@@ -49,7 +49,6 @@ MAPPING = [
     ("src-renderer/solo-stage", "solo-stage"),
     ("src-renderer/task-manager", "task-manager"),
     ("src-renderer/todo-list", "todo-list"),
-    ("src-renderer/update", "update"),
     ("dist-library-files", "library"),
     ("dist-extensions", "extensions"),
     ("Expands", "expands"),
