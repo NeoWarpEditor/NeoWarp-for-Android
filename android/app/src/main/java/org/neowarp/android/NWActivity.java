@@ -176,6 +176,17 @@ public abstract class NWActivity extends AppCompatActivity {
         return windowType;
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 从桌面设置等上层窗口返回时，设置可能已改动代码区背景图。
+        // Android 多 Activity 切换下 WebView 的 focus/visibilitychange 不保证触发，
+        // 这里主动通知编辑器重读设置并应用背景图（幂等）。
+        if (webView != null && "editor".equals(windowType) && !isSoloHost()) {
+            evaluateJs("(function(){try{window.__nw&&window.__nw.evt('editor','code-area-background-changed',null);}catch(e){}})();");
+        }
+    }
+
     protected void loadMain() {
         webView.loadUrl(BridgeHub.BASE_URL + BridgeHub.entryPathFor(windowType));
     }

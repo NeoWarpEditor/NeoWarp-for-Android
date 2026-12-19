@@ -3438,17 +3438,17 @@
           reader.onload = () => {
             const image = new Image();
             image.onload = () => {
-              const MAX_SIZE = 1920;
+              const MAX_SIZE = 1440;
               const scale = Math.min(1, MAX_SIZE / Math.max(image.naturalWidth, image.naturalHeight));
               let result = reader.result;
-              // 超过 1920px 或原图非 PNG（体积偏大）时统一重编码，控制设置体积
+              // 超过 1440px 或原图非 PNG（体积偏大）时统一重编码，控制设置体积
               if (scale < 1 || file.type !== 'image/png') {
                 const canvas = document.createElement('canvas');
                 canvas.width = Math.round(image.naturalWidth * scale);
                 canvas.height = Math.round(image.naturalHeight * scale);
                 canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
                 // PNG 保留透明；其余转 JPEG 控制体积
-                result = canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.88);
+                result = canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.86);
               }
               DesktopSettingsPreload.setCodeAreaBackgroundImage(result);
               currentCodeAreaBg = result;

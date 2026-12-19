@@ -281866,13 +281866,22 @@ const DesktopHOC = function DesktopHOC(WrappedComponent) {
       setTimeout(() => this.setupFlyoutFrostedGlass(), 3000);
 
       // Listen for settings changes
-      window.addEventListener('focus', () => {
-        const newCodeBackgroundImage = EditorPreload.getCodeAreaBackgroundImage();
-        this.applyCodeAreaBackground(newCodeBackgroundImage);
-        if (EditorPreload.getStageAreaBackgroundImage) {
-          const newStageBackgroundImage = EditorPreload.getStageAreaBackgroundImage();
-          this.applyStageAreaBackground(newStageBackgroundImage);
-        }
+      const refreshAreaBackgrounds = () => {
+        try {
+          const newCodeBackgroundImage = EditorPreload.getCodeAreaBackgroundImage();
+          this.applyCodeAreaBackground(newCodeBackgroundImage || null);
+          if (EditorPreload.getStageAreaBackgroundImage) {
+            const newStageBackgroundImage = EditorPreload.getStageAreaBackgroundImage();
+            this.applyStageAreaBackground(newStageBackgroundImage || null);
+          }
+        } catch (e) {}
+      };
+      window.addEventListener('focus', refreshAreaBackgrounds);
+      window.addEventListener('pageshow', refreshAreaBackgrounds);
+      // Android 多窗口切换（设置页返回）不一定触发 window focus；页面重新可见时
+      // 也重新读取一次，确保后台期间错过的 code-area-background-changed 被补偿。
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') refreshAreaBackgrounds();
       });
 
       // NeoWarp: Task Manager - per-sprite stats collection
@@ -287243,6 +287252,60 @@ const DesktopHOC = function DesktopHOC(WrappedComponent) {
         this._codeAreaBackgroundObserver = null;
       }
       this._isApplyingCodeBackground = false;
+      const codeAreaPatternId = 'nw-code-area-bg-pattern';
+      // NeoWarp Android：bridge 皮肤把 .blocklyMainBackground 填成卡片底色
+      // （fill: var(--nw-card)），并用 !important 覆盖 injectionDiv 的
+      // background-image，导致直接铺在 injectionDiv 的图片完全不可见。
+      // 这里把图片写进 SVG <pattern> 并作为主背景 rect 的填充，卡片圆角/
+      // 裁剪（clip-path）与积木层级保持不变。
+      const applySvgMainBackground = () => {
+        const svg = document.querySelector('.blocklySvg');
+        if (!svg) return;
+        let pattern = document.getElementById(codeAreaPatternId);
+        if (pattern && !svg.contains(pattern)) {
+          try { pattern.remove(); } catch (e) {}
+          pattern = null;
+        }
+        if (this._codeAreaBackgroundImage) {
+          if (!pattern) {
+            let defs = svg.querySelector('defs');
+            if (!defs) {
+              defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+              svg.insertBefore(defs, svg.firstChild);
+            }
+            pattern = document.createElementNS('http://www.w3.org/2000/svg', 'pattern');
+            pattern.setAttribute('id', codeAreaPatternId);
+            pattern.setAttribute('patternUnits', 'objectBoundingBox');
+            pattern.setAttribute('patternContentUnits', 'objectBoundingBox');
+            pattern.setAttribute('width', '1');
+            pattern.setAttribute('height', '1');
+            const image = document.createElementNS('http://www.w3.org/2000/svg', 'image');
+            image.setAttribute('x', '0');
+            image.setAttribute('y', '0');
+            image.setAttribute('width', '1');
+            image.setAttribute('height', '1');
+            image.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+            pattern.appendChild(image);
+            defs.appendChild(pattern);
+          }
+          const image = pattern.querySelector('image');
+          if (image && image.getAttribute('href') !== this._codeAreaBackgroundImage) {
+            image.setAttribute('href', this._codeAreaBackgroundImage);
+          }
+          const mainBg = svg.querySelector('.blocklyMainBackground');
+          if (mainBg) {
+            mainBg.style.setProperty('fill', 'url(#' + codeAreaPatternId + ')', 'important');
+            mainBg.setAttribute('data-nw-code-bg', 'true');
+          }
+        } else {
+          if (pattern) pattern.remove();
+          const mainBg = svg.querySelector('.blocklyMainBackground');
+          if (mainBg) {
+            mainBg.style.removeProperty('fill');
+            mainBg.removeAttribute('data-nw-code-bg');
+          }
+        }
+      };
       const applyBackground = () => {
         this._isApplyingCodeBackground = true;
         const injectionDiv = document.querySelector('.injectionDiv');
@@ -287271,6 +287334,7 @@ const DesktopHOC = function DesktopHOC(WrappedComponent) {
             blocklySvg.style.backgroundColor = '';
           }
         }
+        applySvgMainBackground();
 
         // Reset flag after current frame so observer can catch future external changes
         requestAnimationFrame(() => {
@@ -287281,14 +287345,29 @@ const DesktopHOC = function DesktopHOC(WrappedComponent) {
 
       // Use MutationObserver to immediately restore background when overridden by Blockly/React
       if (backgroundImage) {
+        let retryCount = 0;
         const setupObserver = () => {
           const injectionDiv = document.querySelector('.injectionDiv');
           if (!injectionDiv) return false;
-          this._codeAreaBackgroundObserver = new MutationObserver(() => {
+          if (this._codeAreaBackgroundObserver) this._codeAreaBackgroundObserver.disconnect();
+          this._codeAreaBackgroundObserver = new MutationObserver((records) => {
             if (this._isApplyingCodeBackground) return;
             if (!this._codeAreaBackgroundImage) return;
+            let needApply = false;
+            for (let i = 0; i < records.length; i++) {
+              const target = records[i].target;
+              if (target && target.classList && target.classList.contains('blocklyMainBackground')) {
+                if (target.style.getPropertyValue('fill').indexOf(codeAreaPatternId) === -1) {
+                  needApply = true;
+                  break;
+                }
+              }
+            }
             const div = document.querySelector('.injectionDiv');
             if (div && div.getAttribute('data-custom-background') !== 'true') {
+              needApply = true;
+            }
+            if (needApply) {
               applyBackground();
             }
           });
@@ -287297,16 +287376,22 @@ const DesktopHOC = function DesktopHOC(WrappedComponent) {
             subtree: true,
             attributeFilter: ['style']
           });
+          // 观察器就绪后补一次应用：首次调用时 Blockly 主背景可能还没渲染
+          applyBackground();
           return true;
         };
 
-        // Try to set up observer immediately; if element doesn't exist yet, retry once
+        // Try to set up observer immediately; if element doesn't exist yet, retry
+        // until Blockly workspace mounts (up to ~15s) instead of a single 500ms probe.
         if (!setupObserver()) {
-          const retryId = setTimeout(() => {
-            if (!this._codeAreaBackgroundObserver) {
-              setupObserver();
+          const retryId = setTimeout(function retrySetup() {
+            if (this._codeAreaBackgroundObserver) return;
+            if (!this._codeAreaBackgroundImage) return;
+            if (!setupObserver() && ++retryCount < 60) {
+              const nextId = setTimeout(retrySetup.bind(this), 250);
+              this._codeAreaBackgroundTimeouts.push(nextId);
             }
-          }, 500);
+          }.bind(this), 250);
           this._codeAreaBackgroundTimeouts.push(retryId);
         }
       }
