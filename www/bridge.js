@@ -1811,7 +1811,7 @@
         P0 + '{--nw-menu-h:44px}',
         P + '[class*="gui_menu-bar-position_"]{margin:0 !important;'
           + 'width:100% !important;box-sizing:border-box !important;'
-          + 'padding:0 12px calc(12px + env(safe-area-inset-bottom,0px)) !important;'
+          + 'padding:0 20px calc(12px + env(safe-area-inset-bottom,0px)) !important;'
           + 'background:var(--nw-bg) !important;'
           + 'display:flex !important;justify-content:center !important}',
         /* 页面禁止滚动：工具栏 margin + 100% 宽曾把 scrollWidth 撑到 494>486，
@@ -1822,9 +1822,8 @@
         P + '[class*="menu-bar_menu-bar_"]{background:var(--nw-card) !important;'
           + 'border-radius:20px !important;height:var(--nw-menu-h) !important;'
           + 'min-height:var(--nw-menu-h) !important;padding:0 46px 0 12px !important;'
-          + 'width:-webkit-fit-content !important;width:fit-content !important;'
-          + 'max-width:100% !important;flex:0 1 auto !important;margin:0 auto !important;'
-          + 'position:relative !important}',
+          + 'width:100% !important;max-width:560px !important;flex:1 1 auto !important;'
+          + 'margin:0 auto !important;position:relative !important}',
         /* 高级设置 / 插件按钮由 JS 打标后隐藏（仅竖屏；横屏保留原生底栏） */
         P + '.nw-moved-item{display:none !important}',
         /* 胶囊按内容收缩后移除原生 8px gap，改用子项左右 margin 控制间距
