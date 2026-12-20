@@ -1805,11 +1805,15 @@
         P + '.nw-jog-pop-track.nw-jog-ret .nw-jog-pop-knob{'
           + 'transition:transform .45s cubic-bezier(.34,1.56,.64,1) !important}',
 
-        /* ---- 底部工具栏：圆角灰条（高度压缩为 44px，用户要求） ---- */
+        /* ---- 底部工具栏：圆角灰条（高度压缩为 44px，用户要求） ----
+           高级设置 / 插件按钮已移入「更多」下拉，底栏内容变少后不再铺满全宽：
+           外层居中 + 胶囊按内容收缩，左右自然留出安全边距，避开屏幕 R 角。 */
         P0 + '{--nw-menu-h:44px}',
-        P + '[class*="gui_menu-bar-position_"]{margin:0 8px !important;'
-          + 'width:calc(100% - 16px) !important;box-sizing:border-box !important;'
-          + 'padding-bottom:calc(6px + env(safe-area-inset-bottom,0px)) !important;background:var(--nw-bg) !important}',
+        P + '[class*="gui_menu-bar-position_"]{margin:0 !important;'
+          + 'width:100% !important;box-sizing:border-box !important;'
+          + 'padding:0 12px calc(12px + env(safe-area-inset-bottom,0px)) !important;'
+          + 'background:var(--nw-bg) !important;'
+          + 'display:flex !important;justify-content:center !important}',
         /* 页面禁止滚动：工具栏 margin + 100% 宽曾把 scrollWidth 撑到 494>486，
            真机上表现为整页可左右滑动；WebView 对 overflow:hidden 的根节点
            仍会橡皮筋上下拉，overscroll-behavior:none 一并掐掉 */
@@ -1817,7 +1821,17 @@
         P + 'body{overscroll-behavior:none !important;overflow:hidden !important}',
         P + '[class*="menu-bar_menu-bar_"]{background:var(--nw-card) !important;'
           + 'border-radius:20px !important;height:var(--nw-menu-h) !important;'
-          + 'min-height:var(--nw-menu-h) !important;padding:0 46px 0 10px !important}',
+          + 'min-height:var(--nw-menu-h) !important;padding:0 46px 0 12px !important;'
+          + 'width:-webkit-fit-content !important;width:fit-content !important;'
+          + 'max-width:100% !important;flex:0 1 auto !important;margin:0 auto !important;'
+          + 'position:relative !important}',
+        /* 高级设置 / 插件按钮由 JS 打标后隐藏（仅竖屏；横屏保留原生底栏） */
+        P + '.nw-moved-item{display:none !important}',
+        /* 胶囊按内容收缩后移除原生 8px gap，改用子项左右 margin 控制间距
+           （旧版 WebView 不支持 flex gap，统一 margin 才能在两端表现一致） */
+        P + '[class*="menu-bar_main-menu_"]{gap:0 !important;padding:0 !important}',
+        P + '[class*="menu-bar_main-menu_"] > [class*="menu-bar_menu-bar-item_"]{'
+          + 'margin:0 4px !important}',
         /* 菜单栏图标统一转白（dark）：TW 原生 svg 有白有黑（AI 魔法棒是黑色），
            这里按「menu-bar-item 直系图标」命中，下拉菜单里的彩色旗帜等
            非直系图标不受影响；浅色主题已有对应的转黑规则 */
@@ -1831,7 +1845,7 @@
           + P0 + '[data-nw-ui="light"] [class*="menu-bar_main-menu_"] [class*="menu-bar_menu-bar-item_"] > svg, '
           + P0 + '[data-nw-ui="light"] [class*="menu-bar_menu-bar_"] > [class*="menu-bar_menu-bar-item_"] img{'
           + 'filter:brightness(0) !important}',
-        P + '.nw-add-btn{color:var(--nw-text) !important}',
+        P + '.nw-add-btn{color:var(--nw-text) !important;margin:0 4px !important}',
         /* 工具栏问号按钮贴右 */
         P + '[class*="menu-bar_menu-bar_"] > [class*="menu-bar_menu-bar-item_"]{top:4px !important;right:4px !important}',
 
@@ -2069,6 +2083,7 @@
          一旦有菜单 wrapper/ul 出现就重排。 */
       function alignMenus() {
         if (!active()) return;
+        ensureMoreMenuExtras();
         var wrappers = document.querySelectorAll('[class*="menu-bar_menu-bar-menu_"]');
         for (var i = 0; i < wrappers.length; i++) {
           var w = wrappers[i];
@@ -3357,6 +3372,7 @@
         if (!active()) return;
         var mm = document.querySelector('[class*="menu-bar_main-menu_"]');
         if (!mm) return;
+        markMovedMenuItems();
         var imgs = mm.querySelectorAll('img');
         for (var i = 0; i < imgs.length; i++) {
           var im = imgs[i];
@@ -3367,13 +3383,72 @@
         var kids = mm.children;
         for (var j = 0; j < kids.length; j++) {
           var k = kids[j];
-          if (k.classList.contains('nw-add-btn') || k.style.display === 'none') continue;
+          if (k.classList.contains('nw-add-btn') || k.classList.contains('nw-moved-item')
+            || k.style.display === 'none') continue;
           var gs = k.querySelectorAll('img,svg');
           var hasVis = false;
           for (var m = 0; m < gs.length; m++) {
             if (gs[m].getBoundingClientRect().width > 2) { hasVis = true; break; }
           }
           if (!hasVis && k.getBoundingClientRect().width < 6) k.style.display = 'none';
+        }
+      }
+
+      /* ---------------- 底栏精简：高级设置 / 插件移入「更多」下拉 ----------------
+         两个按钮的图标资源哈希由打包产物固定：Advanced（tw-advanced 的 T 图标）
+         与 Addons（拼图图标）。竖屏下隐藏原按钮（React 节点仍保留，display:none
+         也能 click() 触发原回调），并在「更多」菜单展开时追加两个菜单项，
+         复用现有菜单项的 class 保持样式一致；整条工具栏随之缩短并居中，
+         圆角避开屏幕 R 角。 */
+      var MOVED_MENU_ITEMS = [
+        { hash: 'e04d8c93cf14ec09031b47d619c04f74', cls: 'nw-moved-advanced', label: '高级设置' },
+        { hash: '9e180d3ed4f47959725a73a95a6a01e5', cls: 'nw-moved-addons', label: '插件' }
+      ];
+      function markMovedMenuItems() {
+        if (!active()) return;
+        var mm = document.querySelector('[class*="menu-bar_main-menu_"]');
+        if (!mm) return;
+        for (var i = 0; i < MOVED_MENU_ITEMS.length; i++) {
+          var mk = MOVED_MENU_ITEMS[i];
+          var img = mm.querySelector('img[src*="' + mk.hash + '"]');
+          if (!img) continue;
+          var item = img.closest('[class*="menu-bar_menu-bar-item_"]');
+          if (item) item.classList.add('nw-moved-item', mk.cls);
+        }
+      }
+      function ensureMoreMenuExtras() {
+        if (!active()) return;
+        markMovedMenuItems();
+        var mm = document.querySelector('[class*="menu-bar_main-menu_"]');
+        if (!mm) return;
+        var moreItem = null;
+        for (var i = 0; i < mm.children.length; i++) {
+          var it = mm.children[i];
+          if ((it.textContent || '').indexOf('更多') !== -1) { moreItem = it; break; }
+        }
+        if (!moreItem) return;
+        var ul = moreItem.querySelector('[class*="menu-bar_menu-bar-menu_"] > ul[class*="menu_menu_"]');
+        if (!ul) return; // 菜单未展开
+        if (ul.querySelector('.nw-more-extra')) return;
+        var proto = ul.querySelector('li[class*="menu_menu-item_"]');
+        if (!proto) return;
+        for (var j = 0; j < MOVED_MENU_ITEMS.length; j++) {
+          (function (mk) {
+            var origin = mm.querySelector('.' + mk.cls);
+            if (!origin) return;
+            var li = proto.cloneNode(false);
+            li.className = (proto.className || '') + ' nw-more-extra nw-more-extra-' + mk.cls;
+            li.textContent = mk.label;
+            li.setAttribute('role', 'menuitem');
+            li.addEventListener('click', function () {
+              setTimeout(function () {
+                // 先触发原按钮（React onClick 仍在），再点「更多」收起菜单
+                try { origin.click(); } catch (err) {}
+                try { moreItem.click(); } catch (err) {}
+              }, 0);
+            });
+            ul.appendChild(li);
+          })(MOVED_MENU_ITEMS[j]);
         }
       }
 
