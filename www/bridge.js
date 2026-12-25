@@ -1806,14 +1806,16 @@
           + 'transition:transform .45s cubic-bezier(.34,1.56,.64,1) !important}',
 
         /* ---- 底部工具栏：圆角灰条（高度压缩为 44px，用户要求） ----
-           高级设置 / 插件按钮已移入「更多」下拉，底栏内容变少后不再铺满全宽：
-           外层居中 + 胶囊按内容收缩，左右自然留出安全边距，避开屏幕 R 角。 */
+           注意 gui_menu-bar-position_ 与 menu-bar_menu-bar_ 是同一个节点
+           （MenuBar 把它们一起挂在 className 上）：宽度/外边距只在这里写，
+           高度/内边距/背景写在下方 menu-bar 规则里，避免相互覆盖；
+           flex 必须保持 0 0 auto，否则会被竖向 flex 布局拉高成巨型色块。
+           高级设置 / 插件按钮已移入「更多」下拉，底栏左右各留 20px 并居中，
+           底部留 12px，避开屏幕 R 角。 */
         P0 + '{--nw-menu-h:44px}',
-        P + '[class*="gui_menu-bar-position_"]{margin:0 !important;'
-          + 'width:100% !important;box-sizing:border-box !important;'
-          + 'padding:0 20px calc(12px + env(safe-area-inset-bottom,0px)) !important;'
-          + 'background:var(--nw-bg) !important;'
-          + 'display:flex !important;justify-content:center !important}',
+        P + '[class*="gui_menu-bar-position_"]{margin:0 auto calc(12px + env(safe-area-inset-bottom,0px)) !important;'
+          + 'width:calc(100% - 40px) !important;max-width:560px !important;'
+          + 'box-sizing:border-box !important;flex:0 0 auto !important}',
         /* 页面禁止滚动：工具栏 margin + 100% 宽曾把 scrollWidth 撑到 494>486，
            真机上表现为整页可左右滑动；WebView 对 overflow:hidden 的根节点
            仍会橡皮筋上下拉，overscroll-behavior:none 一并掐掉 */
@@ -1822,8 +1824,7 @@
         P + '[class*="menu-bar_menu-bar_"]{background:var(--nw-card) !important;'
           + 'border-radius:20px !important;height:var(--nw-menu-h) !important;'
           + 'min-height:var(--nw-menu-h) !important;padding:0 46px 0 12px !important;'
-          + 'width:100% !important;max-width:560px !important;flex:1 1 auto !important;'
-          + 'margin:0 auto !important;position:relative !important}',
+          + 'position:relative !important;box-sizing:border-box !important}',
         /* 高级设置 / 插件按钮由 JS 打标后隐藏（仅竖屏；横屏保留原生底栏） */
         P + '.nw-moved-item{display:none !important}',
         /* 胶囊按内容收缩后移除原生 8px gap，改用子项左右 margin 控制间距
