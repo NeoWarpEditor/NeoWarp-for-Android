@@ -22,7 +22,7 @@ public class NeoWarpBridge {
     /** 同步调用（对应 Electron ipcRenderer.sendSync） */
     @JavascriptInterface
     public String rpcSync(String winType, String method, String argsJson) {
-        return BridgeHub.get(activity).rpcSync(windowType, method, argsJson);
+        return BridgeHub.get(activity).rpcSync(windowType, method, argsJson, activity);
     }
 
     /** 异步调用（对应 ipcRenderer.invoke；结果经 __nw.cb 回投 JS） */

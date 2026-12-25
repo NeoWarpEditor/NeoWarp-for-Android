@@ -36,6 +36,18 @@ public abstract class NWActivity extends AppCompatActivity {
 
     protected WebView webView;
 
+    /** 全屏库弹窗（如添加扩展页）打开期间的系统栏底色覆盖；null 表示跟随主题 */
+    private Integer modalBarColorOverride = null;
+    private boolean modalBarDarkSurface = true;
+
+    /** 全屏库打开时把状态栏/导航栏染成与弹窗一致的底色，关闭时传 null 恢复主题。
+     *  覆盖记录为字段，旋转/配置变化触发 applySystemBarTheme 时依然保持。 */
+    public void setModalBarColorOverride(@Nullable Integer color, boolean darkSurface) {
+        modalBarColorOverride = color;
+        modalBarDarkSurface = darkSurface;
+        applySystemBarTheme();
+    }
+
     /** 内容是否延伸到系统栏（状态栏/导航栏）后方，主页全屏铺满用 */
     protected boolean extendIntoStatusBar() { return false; }
 
@@ -51,6 +63,17 @@ public abstract class NWActivity extends AppCompatActivity {
             androidx.core.view.WindowCompat.setDecorFitsSystemWindows(w, !edge);
             androidx.core.view.WindowInsetsControllerCompat c =
                     androidx.core.view.WindowCompat.getInsetsController(w, w.getDecorView());
+            if (modalBarColorOverride != null) {
+                w.setStatusBarColor(modalBarColorOverride);
+                w.setNavigationBarColor(modalBarColorOverride);
+                c.setAppearanceLightStatusBars(!modalBarDarkSurface);
+                c.setAppearanceLightNavigationBars(!modalBarDarkSurface);
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    w.setStatusBarContrastEnforced(false);
+                    w.setNavigationBarContrastEnforced(false);
+                }
+                return;
+            }
             c.setAppearanceLightStatusBars(!dark);
             c.setAppearanceLightNavigationBars(!dark);
             if (edge) {
@@ -64,6 +87,10 @@ public abstract class NWActivity extends AppCompatActivity {
             } else {
                 w.setStatusBarColor(color);
                 w.setNavigationBarColor(color);
+                if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    w.setStatusBarContrastEnforced(true);
+                    w.setNavigationBarContrastEnforced(true);
+                }
             }
         });
     }

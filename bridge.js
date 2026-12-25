@@ -4231,6 +4231,257 @@
   }
 
   /* ============================================================
+   * 3.2.2 全屏库弹窗（添加扩展 / 角色·造型·声音素材库）
+   *   - 状态栏/导航栏适配：原生侧读取 WebView 伸入导航栏的实际高度，
+   *     网格底部内边距自动避让；弹窗打开时把系统栏底色染成与弹窗一致，
+   *     关闭后恢复主题染色（无色差断层）。
+   *   - 标题行（返回 / 选择一个扩展）：列表上滑隐藏、下滑露出，带方向
+   *     累积迟滞（12px）防抖；fling 惯性滚动与程序滚动不改变状态。
+   *   - 搜索 + 筛选行：始终吸顶（不随卡片滚动），位于标题行正下方；
+   *     标题行收起时紧贴弹窗顶（即状态栏下方）。
+   * ============================================================ */
+  if (WIN_TYPE === 'editor') {
+    (function () {
+      var MODAL_SEL = '[class*="modal-content_"][class*="full-screen"]';
+      var HEADER_SEL = '[class*="modal_header_"]';
+      var FILTER_SEL = '[class*="library_filter-bar_"]';
+      var GRID_SEL = '[class*="library_library-scroll-grid_"]';
+      var HIDE_CLASS = 'nw-lib-title-off';
+      var THRESH = 12;      // 迟滞阈值（CSS px）
+      var IDLE_RESET = 300; // 手指停顿超过该时长后重新计累积位移
+
+      var P = 'html.nw-portrait ' + MODAL_SEL;
+      var css = [
+        /* 弹窗外层与内部 Box 固定不滚动，仅卡片网格内部滚动 */
+        P + '{position:relative !important;margin:0 !important;overflow:hidden !important;' +
+          'width:100% !important;height:100% !important;}',
+        P + ' > div:first-child{display:flex !important;flex-direction:column !important;' +
+          'flex:1 1 auto !important;width:100% !important;height:100% !important;' +
+          'min-width:0 !important;min-height:0 !important;overflow:hidden !important;}',
+        /* 停用旧的全局 sheet 毛玻璃层与网格负 margin 上移，避免与吸顶布局叠加错位 */
+        P + '::before{content:none !important;display:none !important;}',
+
+        /* 标题行：固定 48px（收起过渡为 0），纵向居中、裁剪溢出 */
+        P + ' ' + HEADER_SEL + '{position:relative !important;top:auto !important;z-index:5 !important;' +
+          'flex:0 0 auto !important;height:48px !important;min-height:0 !important;max-height:none !important;' +
+          'padding:0 10px !important;box-sizing:border-box !important;overflow:hidden !important;' +
+          'align-items:center !important;pointer-events:auto !important;' +
+          'background:var(--ui-modal-background,var(--ui-secondary,#111111)) !important;' +
+          'border-bottom:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;' +
+          'transition:height .2s cubic-bezier(0.2,0.8,0.2,1) !important;}',
+        P + '.' + HIDE_CLASS + ' ' + HEADER_SEL + '{height:0px !important;pointer-events:none !important;}',
+
+        /* 搜索 + 筛选行：始终在标题行下方吸顶，实底背景、宽度铺满弹窗 */
+        P + ' ' + FILTER_SEL + '{position:relative !important;top:auto !important;z-index:4 !important;' +
+          'flex:0 0 auto !important;height:54px !important;min-height:0 !important;max-height:none !important;' +
+          'width:100% !important;max-width:100% !important;box-sizing:border-box !important;' +
+          'margin:0 !important;padding:0 8px !important;' +
+          'background:var(--ui-modal-background,var(--ui-secondary,#111111)) !important;}',
+
+        /* 卡片网格：吃掉剩余全部高度（消除底部死黑条），底部避让导航栏 */
+        P + ' ' + GRID_SEL + '{flex:1 1 auto !important;height:auto !important;min-height:0 !important;' +
+          'max-height:none !important;width:100% !important;max-width:100% !important;' +
+          'box-sizing:border-box !important;margin:0 !important;' +
+          'padding:4px 4px calc(16px + max(var(--nw-lib-native-b,0px),env(safe-area-inset-bottom,0px))) 4px !important;}'
+      ].join('\n');
+      var st = document.createElement('style');
+      st.id = 'nw-library-chrome-css';
+      st.textContent = css;
+      (document.head || document.documentElement).appendChild(st);
+
+      var chromeKey = null;
+
+      function colorInfo(modal) {
+        var bg = '';
+        try { bg = window.getComputedStyle(modal).backgroundColor || ''; } catch (e) {}
+        var m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(bg);
+        if (!m) {
+          var darkFallback = document.documentElement.getAttribute('data-gui-theme') !== 'light';
+          return { hex: darkFallback ? '#111111' : '#ffffff', dark: darkFallback };
+        }
+        var r = +m[1], g = +m[2], b = +m[3];
+        function h2(v) { var s = v.toString(16); return s.length < 2 ? '0' + s : s; }
+        return { hex: '#' + h2(r) + h2(g) + h2(b), dark: (0.299 * r + 0.587 * g + 0.114 * b) < 128 };
+      }
+
+      function syncBottomInset() {
+        var bottomCss = 0;
+        try {
+          var info = sync('getLibraryBarInsets');
+          if (info && typeof info === 'object') {
+            var w = info.wvWidth || 0;
+            var ratio = (w > 0 && window.innerWidth > 0) ? (window.innerWidth / w)
+              : (1 / (window.devicePixelRatio || 1));
+            bottomCss = (info.bottom || 0) * ratio;
+          }
+        } catch (e) {}
+        try {
+          document.documentElement.style.setProperty('--nw-lib-native-b', Math.max(0, Math.round(bottomCss)) + 'px');
+        } catch (e) {}
+      }
+
+      function updateChrome(modals, forceColor, forceInsets) {
+        if (!modals.length) {
+          if (chromeKey !== null) {
+            chromeKey = null;
+            try { sync('setLibraryModalChrome', { open: false }); } catch (e) {}
+          }
+          return;
+        }
+        if (forceInsets) syncBottomInset();
+        var c = colorInfo(modals[0]);
+        var key = c.hex + '|' + c.dark;
+        if (forceColor || key !== chromeKey) {
+          chromeKey = key;
+          try { sync('setLibraryModalChrome', { open: true, color: c.hex, dark: c.dark }); } catch (e) {}
+        }
+      }
+
+      function bindGrid(modal, grid) {
+        var state = {
+          touching: false, lastY: grid.scrollTop, accum: 0, dir: 0, lastT: 0, hidden: false
+        };
+        grid.__nwLibBar = state;
+        grid.__nwLibModal = modal;
+
+        function setHidden(h) {
+          if (state.hidden === h) return;
+          state.hidden = h;
+          if (h) modal.classList.add(HIDE_CLASS);
+          else modal.classList.remove(HIDE_CLASS);
+          state.accum = 0;
+          state.dir = 0;
+        }
+
+        function accumulate(dy, top) {
+          if (!dy) return;
+          // 接近顶部时下拉始终露出标题行
+          if (top <= 2 && dy < 0) { setHidden(false); return; }
+          var now = Date.now();
+          if (now - state.lastT > IDLE_RESET) { state.accum = 0; state.dir = 0; }
+          state.lastT = now;
+          var d = dy > 0 ? 1 : -1;
+          if (state.dir !== d) { state.dir = d; state.accum = dy; }
+          else state.accum += dy;
+          if (state.dir === 1 && !state.hidden && state.accum >= THRESH) {
+            if (top > 2) setHidden(true);
+          } else if (state.dir === -1 && state.hidden && state.accum <= -THRESH) {
+            setHidden(false);
+          }
+        }
+
+        grid.addEventListener('scroll', function () {
+          var top = grid.scrollTop;
+          if (!state.touching) {
+            // fling 惯性滚动 / 程序 scrollToTop：只同步基准位置，不改变标题显隐
+            state.lastY = top;
+            state.accum = 0;
+            state.dir = 0;
+            return;
+          }
+          var dy = top - state.lastY;
+          state.lastY = top;
+          accumulate(dy, top);
+        }, { passive: true });
+
+        grid.addEventListener('touchstart', function () {
+          state.touching = true;
+          state.lastY = grid.scrollTop;
+          state.accum = 0;
+          state.dir = 0;
+          state.lastT = Date.now();
+        }, { capture: true, passive: true });
+
+        window.addEventListener('touchend', function () {
+          if (!state.touching) return;
+          state.touching = false;
+          state.lastY = grid.scrollTop;
+          state.accum = 0;
+          state.dir = 0;
+        }, { capture: true, passive: true });
+        window.addEventListener('touchcancel', function () {
+          if (!state.touching) return;
+          state.touching = false;
+          state.lastY = grid.scrollTop;
+          state.accum = 0;
+          state.dir = 0;
+        }, { capture: true, passive: true });
+
+        // 桌面 / 触控板滚轮兼容（手机触屏走上面的 touch+scroll）
+        grid.addEventListener('wheel', function (e) {
+          if (state.touching) return;
+          accumulate(e.deltaY, grid.scrollTop);
+        }, { passive: true });
+
+        // 切换分类标签后库会回到顶部，顺手把标题行露出
+        var bar = modal.querySelector(FILTER_SEL);
+        if (bar) {
+          bar.addEventListener('click', function (e) {
+            var t = e.target;
+            if (t && t.closest && t.closest('[class*="tag-button_"]')) setHidden(false);
+          }, false);
+        }
+      }
+
+      var lastOpen = false;
+      function scan() {
+        var modals = [];
+        try { modals = Array.prototype.slice.call(document.querySelectorAll(MODAL_SEL)); } catch (e) {}
+        for (var i = 0; i < modals.length; i++) {
+          var m = modals[i];
+          var grid = m.querySelector(GRID_SEL);
+          if (grid && !grid.__nwLibBar) bindGrid(m, grid);
+        }
+        var openNow = modals.length > 0;
+        var justOpened = openNow && !lastOpen;
+        lastOpen = openNow;
+        updateChrome(modals, justOpened, justOpened);
+      }
+
+      // 页面 reload / 重新进入编辑器时清掉可能残留的系统栏覆盖
+      try { sync('setLibraryModalChrome', { open: false }); } catch (e) {}
+      syncBottomInset();
+
+      var pending = false;
+      function scheduledScan() {
+        if (pending) return;
+        pending = true;
+        setTimeout(function () {
+          pending = false;
+          scan();
+        }, 16);
+      }
+      function openModalsNow() {
+        try { return Array.prototype.slice.call(document.querySelectorAll(MODAL_SEL)); } catch (e) { return []; }
+      }
+
+      try {
+        new MutationObserver(scheduledScan).observe(document.documentElement, { childList: true, subtree: true });
+      } catch (e) {}
+      setInterval(function () { scan(); }, 700);
+
+      var rzT = null;
+      window.addEventListener('resize', function () {
+        clearTimeout(rzT);
+        rzT = setTimeout(function () {
+          if (openModalsNow().length) updateChrome(openModalsNow(), false, true);
+        }, 120);
+      });
+      window.addEventListener('orientationchange', function () {
+        setTimeout(function () {
+          var open = openModalsNow();
+          if (open.length) updateChrome(open, false, true);
+        }, 250);
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) return;
+        var open = openModalsNow();
+        if (open.length) updateChrome(open, true, false);
+      });
+    })();
+  }
+
+  /* ============================================================
    * 3.3 旋转自适应：竖屏 -> 横屏后按新视口重新布局
    * ============================================================ */
   (function () {

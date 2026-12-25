@@ -360,10 +360,38 @@ public class BridgeHub {
      * ============================================================ */
 
     public String rpcSync(String winType, String method, String argsJson) {
+        return rpcSync(winType, method, argsJson, null);
+    }
+
+    public String rpcSync(String winType, String method, String argsJson, NWActivity explicitCaller) {
         JSONObject args = parse(argsJson);
         try {
             switch (method) {
                 case "isInitiallyFullscreen": return jstr(false);
+                /* 全屏库（添加扩展等）：返回 WebView 与系统状态栏/导航栏的实际重叠量
+                 * （物理 px），供 bridge.js 换算为 CSS px 做底部内容避让。 */
+                case "getLibraryBarInsets": {
+                    NWActivity t = explicitCaller != null ? explicitCaller : findFirstByType(winType);
+                    if (t != null) return libraryBarInsets(t).toString();
+                    return new JSONObject().put("top", 0).put("bottom", 0).put("wvWidth", 0).toString();
+                }
+                /* 全屏库打开/关闭时同步系统栏底色（open=false 恢复主题染色） */
+                case "setLibraryModalChrome": {
+                    NWActivity t = explicitCaller != null ? explicitCaller : findFirstByType(winType);
+                    if (t == null) return ok();
+                    boolean open = args != null && args.optBoolean("open", false);
+                    if (!open) {
+                        t.setModalBarColorOverride(null, true);
+                        return ok();
+                    }
+                    Integer color = null;
+                    String hex = args.optString("color", "");
+                    try { if (hex.length() > 0) color = Integer.valueOf(android.graphics.Color.parseColor(hex)); }
+                    catch (Exception ignored) { }
+                    if (color == null) color = Integer.valueOf(BridgeHub.isDarkTheme(t) ? 0xFF111111 : 0xFFFFFFFF);
+                    t.setModalBarColorOverride(color, args.optBoolean("dark", true));
+                    return ok();
+                }
                 case "setLocale": {
                     if (args != null) settings().edit().putString("locale", args.optString("locale", "en")).apply();
                     return jstr(null);
@@ -3656,6 +3684,54 @@ public class BridgeHub {
             return JSONObject.quote(String.valueOf(v));
         } catch (Exception e) {
             return "null";
+        }
+    }
+
+    /** 主线程读取 WebView 屏幕位置与 WindowInsets，计算 WebView 伸入状态栏/导航栏的像素量。 */
+    private JSONObject libraryBarInsets(NWActivity t) {
+        final int[] r = new int[6]; // 0:topOverlap 1:bottomOverlap 2:wvWidth 3:statusBarPx 4:navBarPx
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        t.runOnUiThread(() -> {
+            try {
+                android.webkit.WebView wv = t.getWebView();
+                if (wv != null) {
+                    int[] loc = new int[2];
+                    wv.getLocationOnScreen(loc);
+                    int wvTop = loc[1];
+                    int wvBottom = loc[1] + wv.getHeight();
+                    android.graphics.Point sz = new android.graphics.Point();
+                    t.getWindowManager().getDefaultDisplay().getRealSize(sz);
+                    androidx.core.view.WindowInsetsCompat wi =
+                            androidx.core.view.ViewCompat.getRootWindowInsets(wv);
+                    int stTop = 0, navBottom = 0;
+                    if (wi != null) {
+                        androidx.core.graphics.Insets sb =
+                                wi.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+                        stTop = sb.top;
+                        navBottom = sb.bottom;
+                    }
+                    int topOv = Math.max(0, Math.min(stTop, stTop - wvTop));
+                    int botOv = Math.max(0, Math.min(240, wvBottom - (sz.y - navBottom)));
+                    if (botOv < 0) botOv = 0;
+                    r[0] = topOv;
+                    r[1] = botOv;
+                    r[2] = wv.getWidth();
+                    r[3] = stTop;
+                    r[4] = navBottom;
+                }
+            } catch (Throwable ignored) {
+            } finally {
+                latch.countDown();
+            }
+        });
+        try { latch.await(180, java.util.concurrent.TimeUnit.MILLISECONDS); }
+        catch (Exception ignored) { }
+        try {
+            return new JSONObject()
+                    .put("top", r[0]).put("bottom", r[1]).put("wvWidth", r[2])
+                    .put("statusBar", r[3]).put("navBar", r[4]);
+        } catch (Exception e) {
+            return new JSONObject();
         }
     }
 
