@@ -1048,12 +1048,26 @@
       }
     </style>
 
-    <style id="nw-home-v2">
+    <style id="nw-home-v3">
       /* ============================================================
-         NeoWarp 主页 v2：任务优先布局
-         顶栏（小 Logo + 问候 + 设置）→ 继续上次项目 → 主操作并排
-         → 2×2 功能方块 → 更早的项目。深色玻璃质感保留。
+         NeoWarp 主页 v3：任务优先、轻量层级
+         顶栏 → 继续上次项目 + 主操作 → 快捷动作图标行 → 更早的项目
+         深色玻璃质感保留；默认背景使用无 blur 的柔光渐变。
          ============================================================ */
+
+      /* 默认（无自定义背景）的柔光底：不用 filter: blur()，避免旧 WebView 椭圆色块 */
+      body:not(.custom-bg) {
+        background:
+          radial-gradient(115% 55% at 8% -8%, rgba(76, 141, 255, 0.20), transparent 62%),
+          radial-gradient(90% 50% at 100% 102%, rgba(255, 138, 60, 0.12), transparent 65%),
+          var(--bg);
+      }
+      html[data-theme="light"] body:not(.custom-bg) {
+        background:
+          radial-gradient(115% 55% at 8% -8%, rgba(76, 141, 255, 0.10), transparent 62%),
+          radial-gradient(90% 50% at 100% 102%, rgba(255, 138, 60, 0.08), transparent 65%),
+          var(--bg);
+      }
 
       /* 神秘椭圆兜底隐藏：左上环境光球在真机上压住顶栏按钮 */
       .ambient::before {
@@ -1066,114 +1080,107 @@
       .continue-thumb[hidden],
       .continue-icon[hidden],
       .recent-all[hidden],
-      .recent-section[hidden] { display: none !important; }
+      .recent[hidden] { display: none !important; }
 
-      /* ---- 顶栏：窄栏 ---- */
-      .topbar { display: flex; align-items: center; gap: 14px; margin-bottom: 4px; }
-      .topbar-left { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; }
-      .logo-wrap { width: 54px !important; height: 54px !important; flex-shrink: 0; }
+      /* ---- 顶栏 ---- */
+      .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 0; }
+      .topbar-left { flex: 1; min-width: 0; display: flex; align-items: center; gap: 13px; }
+      .logo-wrap { width: 48px !important; height: 48px !important; flex-shrink: 0; }
       .logo-wrap::before { display: none !important; }
-      .logo-wrap img { border-radius: 15px !important; }
+      .logo-wrap img { border-radius: 14px !important; }
       .topbar-text { flex: 1; min-width: 0; }
       .brand-name {
-        font-size: 11.5px !important;
+        font-size: 10.5px !important;
         font-weight: 700;
-        letter-spacing: 1.6px;
-        color: var(--text-faint) !important;
+        letter-spacing: 1.9px;
+        color: var(--brand-text, var(--text)) !important;
+        opacity: 0.55;
       }
+      body.custom-bg .brand-name { opacity: 0.72; }
       .brand-name.swap { animation: brand-in 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
       #greeting {
-        font-size: 22px !important;
+        font-size: 25px !important;
+        line-height: 1.22;
+        letter-spacing: 0.3px;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      #date-line { font-size: 12.5px !important; }
+      #date-line { font-size: 12.5px !important; letter-spacing: 0.2px; margin-top: 1px; }
       #settings-button {
-        /* 必须是定位元素：液态玻璃子层 .lg-glass 是 absolute inset:0，
-           若按钮为 static，玻璃会挂到最近定位祖先（.container）上，
-           50% 圆角在 364x60 的尺寸下渲染成横长椭圆盖住顶栏 */
+        /* 定位元素：.lg-glass 是 absolute inset:0，需挂在按钮自身坐标系内 */
         position: relative !important;
         bottom: auto !important;
         right: auto !important;
+        width: 42px;
+        height: 42px;
         flex-shrink: 0;
       }
-      #settings-button:hover { transform: rotate(40deg); }
+      #settings-button svg { width: 20px; height: 20px; opacity: 0.74; transition: opacity 0.15s ease; }
+      #settings-button:hover svg { opacity: 1; }
+      #settings-button:hover { transform: rotate(36deg); }
 
-      /* ---- 继续上次项目：大卡片 ---- */
-      .continue-card { padding: 12px 14px !important; gap: 13px !important; }
-      .continue-label {
-        font-size: 10.5px;
-        font-weight: 700;
-        letter-spacing: 1.4px;
-        text-transform: uppercase;
-        color: #4c97ff;
-      }
-      .continue-thumb {
-        width: 86px;
-        height: 64px;
-        flex-shrink: 0;
-        border-radius: 11px;
-        overflow: hidden;
-        background: rgba(120, 120, 128, 0.18);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .continue-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-      .continue-icon {
-        width: 86px;
-        height: 64px;
-        flex-shrink: 0;
-        border-radius: 11px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .continue-icon svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-      .continue-card .btn-title { font-size: 15.5px !important; }
-      .continue-card .btn-desc { font-size: 12px !important; }
-
-      /* ---- 主操作并排：SOLO（品牌渐变）+ 新建 Scratch ---- */
-      /* 左：继续上次项目（跨两行的 1:1 正方形）；右：SOLO / 新建 Scratch 上下两个 2:1 */
+      /* ---- hero：继续上次项目（左，跨两行）+ SOLO / 新建 Scratch（右，纵向） ---- */
       .hero-pair {
         display: grid;
         grid-template-columns: 1fr 1fr;
-        /* minmax(0,1fr)：行高严格等分，不被按钮内容撑破 aspect-ratio */
         grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
         gap: 12px;
-        aspect-ratio: 2 / 1;
+        aspect-ratio: auto;
       }
       .hero-pair > * { min-height: 0; min-width: 0; }
       #btn-continue { grid-row: 1 / span 2; }
-      /* 无历史时退化为两个 2:1 并排一行 */
-      .hero-pair.no-continue { grid-template-rows: minmax(0, 1fr); aspect-ratio: 4 / 1; }
-      .hero-pair .menu-button { padding: 12px 14px !important; gap: 9px; overflow: hidden; }
-      .hero-pair .btn-icon { width: 34px; height: 34px; flex-shrink: 0; }
-      .hero-pair .btn-icon svg { width: 18px; height: 18px; }
-      /* 右列按钮窄：隐藏右侧箭头给文字让出空间 */
+      .hero-pair.no-continue { grid-template-rows: minmax(0, 1fr); }
+      .hero-pair.no-continue .menu-button { min-height: 112px; }
+
+      .hero-pair .menu-button {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+        justify-content: flex-start !important;
+        gap: 9px !important;
+        padding: 13px 14px !important;
+        border-radius: 20px !important;
+        overflow: hidden;
+        text-align: left;
+      }
       .hero-pair .btn-arrow { display: none !important; }
-      /* 右列按钮窄（约 176px）：标题允许两行（13.5px），描述单行省略 */
-      .hero-pair .btn-title { font-size: 13.5px !important; line-height: 1.25; word-break: keep-all; }
-      .hero-pair .btn-desc { font-size: 11px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      /* 正方形的继续上次项目：内容纵向排列，缩略图弹性填充 */
+      .hero-pair .btn-icon { width: 34px; height: 34px; border-radius: 11px; flex-shrink: 0; }
+      .hero-pair .btn-icon svg { width: 18px; height: 18px; }
+      .hero-pair .btn-text { flex: 0 0 auto; width: 100%; gap: 2px; }
+      .hero-pair .btn-title {
+        font-size: 13.5px !important;
+        font-weight: 600;
+        line-height: 1.3;
+        letter-spacing: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .hero-pair .btn-desc {
+        font-size: 11px !important;
+        letter-spacing: 0.1px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      /* 继续上次项目：缩略图弹性填充，文案固定在底部 */
       #btn-continue.continue-card {
         flex-direction: column !important;
         align-items: stretch !important;
-        padding: 14px !important;
+        padding: 13px !important;
         gap: 10px !important;
       }
-      #btn-continue .continue-label { margin-bottom: 2px; }
       #btn-continue .continue-thumb,
       #btn-continue .continue-icon {
         width: 100% !important;
         height: auto !important;
-        flex: 1 !important;
+        flex: 1 1 auto !important;
         min-height: 0 !important;
         position: relative !important;
         overflow: hidden !important;
+        border-radius: 14px !important;
       }
-      /* 缩略图绝对定位填充：img 用自然尺寸会把正方形网格撑爆 */
       #btn-continue .continue-thumb img {
         position: absolute !important;
         inset: 0 !important;
@@ -1181,62 +1188,159 @@
         height: 100% !important;
         object-fit: cover !important;
       }
-      #btn-continue .btn-text { flex: 0 0 auto; }
-      /* SOLO：品牌蓝渐变（替换原红紫配色） */
+      #btn-continue .continue-icon svg { width: 30px; height: 30px; }
+      #btn-continue .continue-label { margin-bottom: 1px; }
+      #btn-continue .btn-title { font-size: 15.5px !important; }
+      #btn-continue .btn-desc { color: var(--text-dim); }
+      .continue-label {
+        font-size: 10.5px;
+        font-weight: 700;
+        letter-spacing: 1.1px;
+        color: var(--tint-blue-fg);
+      }
+
+      /* SOLO：品牌蓝渐变 */
       .btn-hero {
-        background-image: linear-gradient(135deg, #4c97ff, #2b6be0) !important;
+        background-image: linear-gradient(150deg, #5b9dff 0%, #3d7ef2 52%, #2c60d6 100%) !important;
         border: none !important;
-        box-shadow: 0 6px 20px rgba(76, 151, 255, 0.38) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(46, 108, 232, 0.34) !important;
       }
       body.custom-bg .btn-hero {
+        background-image: linear-gradient(150deg, #5b9dff 0%, #3d7ef2 52%, #2c60d6 100%) !important;
         border: none !important;
-        box-shadow: 0 6px 20px rgba(30, 80, 180, 0.35) !important;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(30, 80, 180, 0.35) !important;
       }
       .btn-hero .btn-icon { background: rgba(255, 255, 255, 0.22) !important; color: #fff !important; }
       .btn-hero .btn-title, .btn-hero .btn-desc { color: #fff !important; }
-      .btn-hero .btn-desc { opacity: 0.85; }
+      .btn-hero .btn-desc { opacity: 0.86; }
       .btn-hero .btn-arrow { stroke: #fff !important; }
 
-      /* ---- 2×2 功能方块：统一强调色 ---- */
-      .tile-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 9px; }
-      @media (max-width: 380px) { .tile-grid { grid-template-columns: repeat(2, 1fr); } }
+      /* ---- 快捷动作：iOS 图标行，无外框 ---- */
+      .tile-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
       .tile {
+        position: relative;
         flex-direction: column !important;
         align-items: center !important;
+        justify-content: flex-start !important;
+        gap: 7px !important;
+        padding: 2px 0 0 !important;
+        border: none !important;
+        border-radius: 18px !important;
+        background: transparent !important;
+        box-shadow: none !important;
         text-align: center;
-        gap: 9px !important;
-        padding: 14px 6px 12px !important;
       }
-      .tile .btn-icon { width: 44px; height: 44px; margin: 0 auto; flex-shrink: 0; }
-      .tile .btn-icon.icon-blue { background: rgba(76, 151, 255, 0.15); color: #4c97ff; }
-      /* 文字块占满剩余空间并垂直居中：单行/两行标题的方块视觉对齐 */
-      .tile .btn-text { align-items: center; justify-content: center; flex: 1; }
-      .tile .btn-title { font-size: 13px !important; text-align: center; }
+      .tile:hover,
+      .tile:active {
+        background: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+        transform: none !important;
+      }
+      .tile .btn-icon {
+        width: 52px;
+        height: 52px;
+        margin: 0 auto;
+        border-radius: 16px;
+        flex-shrink: 0;
+        position: relative;
+        background: var(--tile-bg, var(--tint-blue-bg));
+        color: var(--tile-fg, var(--tint-blue-fg));
+        border: 1px solid transparent;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+      }
+      .tile .btn-icon svg { width: 24px; height: 24px; position: relative; z-index: 1; }
+      .tile:hover .btn-icon { transform: translateY(-2px) scale(1.03); }
+      .tile:active .btn-icon { transform: scale(0.93); transition-duration: 0.08s; }
+      .tile .btn-text {
+        flex: 0 0 auto;
+        width: 100%;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 0;
+      }
+      .tile .btn-title {
+        font-size: 11px !important;
+        font-weight: 500;
+        line-height: 1.3;
+        letter-spacing: 0.1px;
+        text-align: center;
+        white-space: normal;
+        overflow-wrap: break-word;
+        word-break: keep-all;
+        color: var(--text) !important;
+      }
+      .tile-blue   { --tile-bg: var(--tint-blue-bg);   --tile-fg: var(--tint-blue-fg);   --tile-rgb: 76, 151, 255; }
+      .tile-pink   { --tile-bg: var(--tint-pink-bg);   --tile-fg: var(--tint-pink-fg);   --tile-rgb: 255, 90, 160; }
+      .tile-purple { --tile-bg: var(--tint-purple-bg); --tile-fg: var(--tint-purple-fg); --tile-rgb: 159, 122, 234; }
+      .tile-teal   { --tile-bg: var(--tint-teal-bg);   --tile-fg: var(--tint-teal-fg);   --tile-rgb: 32, 191, 180; }
+      .tile-orange { --tile-bg: var(--tint-orange-bg); --tile-fg: var(--tint-orange-fg); --tile-rgb: 255, 138, 60; }
+
+      /* 自定义背景：液态玻璃只挂在图标方块上（不是整个按钮） */
+      body.custom-bg .tile .btn-icon {
+        background: transparent;
+        border-color: var(--glass-border);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+      }
+      body.custom-bg .tile .lg-tint { background: rgba(var(--tile-rgb), 0.26); }
+
+      /* 浅色主题 + 深色壁纸：直接落在壁纸上的文字改为浅色（卡片仍为浅色玻璃） */
+      html[data-theme="light"] body.custom-bg.on-dark-bg #greeting,
+      html[data-theme="light"] body.custom-bg.on-dark-bg .tile .btn-title {
+        color: #f5f5f7 !important;
+      }
+      html[data-theme="light"] body.custom-bg.on-dark-bg #date-line,
+      html[data-theme="light"] body.custom-bg.on-dark-bg .recent-title {
+        color: rgba(245, 245, 247, 0.62) !important;
+      }
+      body.custom-bg .tile:hover .lg-tint { background: rgba(var(--tile-rgb), 0.36); }
 
       /* ---- 更早的项目 ---- */
-      .recent { margin-top: 2px; }
-      .recent-title {
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 1.4px;
-        text-transform: uppercase;
-        color: var(--text-faint) !important;
+      .recent { margin-top: 0; gap: 9px; }
+      .recent-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 23px;
+        padding: 0 4px;
       }
-      .recent-item.recent-missing { opacity: 0.45; }
+      .recent-title {
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.4px;
+        color: var(--text-dim) !important;
+      }
       .recent-all {
         appearance: none;
         border: none;
         background: transparent;
-        width: 100%;
-        padding: 10px 0 2px;
+        width: auto;
+        flex-shrink: 0;
+        padding: 2px 0;
         font-family: inherit;
-        font-size: 13px;
+        font-size: 12.5px;
         font-weight: 600;
-        color: #4c97ff;
+        color: var(--tint-blue-fg);
         cursor: pointer;
-        text-align: center;
       }
-      .recent-all:active { opacity: 0.7; }
+      .recent-all:active { opacity: 0.65; }
+      .recent-list { gap: 8px; max-height: 182px; }
+      .recent-list.expanded { max-height: none; overflow-y: visible; }
+      .recent-item { padding: 10px 14px; border-radius: 14px; gap: 12px; }
+      .recent-item.recent-missing { opacity: 0.45; }
+      .recent-badge { width: 32px; height: 32px; border-radius: 10px; }
+      .recent-badge svg { width: 16px; height: 16px; }
+      .recent-text {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .recent-name { flex: 0 1 auto; font-size: 14px; font-weight: 500; }
+      .recent-path { flex: 0 0 auto; font-size: 12px; color: var(--text-dim); }
+      .recent-list::-webkit-scrollbar { width: 4px; }
 
       /* ---- 协作弹窗 → 底部抽屉 ---- */
       #collab-modal {
@@ -1272,16 +1376,32 @@
         #collab-modal .collab-card { border-radius: 24px !important; }
       }
 
-      /* ---- 悬浮元素与底部留白 ---- */
+      /* ---- 容器与响应式 ---- */
       .container {
-        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)) !important;
+        padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)) !important;
         align-items: flex-start !important;
         justify-content: center !important;
       }
-      .panel { width: min(560px, 100%) !important; gap: 16px !important; }
+      .panel { width: min(560px, 100%) !important; gap: 18px !important; }
       .panel-header { display: none !important; }
 
-      @media (max-width: 420px) { #greeting { font-size: 20px !important; } }
+      @media (max-width: 380px) {
+        #greeting { font-size: 23px !important; }
+        .logo-wrap { width: 44px !important; height: 44px !important; }
+        .hero-pair .menu-button { padding: 11px 12px !important; }
+        .hero-pair .btn-title { font-size: 12.5px !important; }
+        .tile .btn-icon { width: 48px; height: 48px; border-radius: 15px; }
+        .tile .btn-icon svg { width: 22px; height: 22px; }
+        .tile .btn-title { font-size: 10.5px !important; }
+      }
+      @media (max-width: 340px) {
+        .tile .btn-title { font-size: 10px !important; }
+        .hero-pair .btn-title { font-size: 12px !important; }
+        #btn-continue .btn-title { font-size: 14.5px !important; }
+      }
+      @media (min-width: 640px) {
+        .tile .btn-icon { width: 56px; height: 56px; border-radius: 17px; }
+      }
     </style>
   </head>
   <body>
@@ -1345,40 +1465,40 @@
         </div>
 
         <div class="tile-grid">
-          <button class="menu-button tile" id="btn-open-file">
-            <span class="btn-icon icon-blue">
+          <button class="menu-button tile tile-blue" id="btn-open-file">
+            <span class="btn-icon">
               <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
             </span>
             <span class="btn-text">
               <span class="btn-title"></span>
             </span>
           </button>
-          <button class="menu-button tile" id="btn-image-editor">
-            <span class="btn-icon icon-blue">
+          <button class="menu-button tile tile-pink" id="btn-image-editor">
+            <span class="btn-icon">
               <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15.5l-4.2-4.2a1.5 1.5 0 0 0-2.1 0L6 20"/></svg>
             </span>
             <span class="btn-text">
               <span class="btn-title"></span>
             </span>
           </button>
-          <button class="menu-button tile" id="btn-new-extension">
-            <span class="btn-icon icon-blue">
+          <button class="menu-button tile tile-purple" id="btn-new-extension">
+            <span class="btn-icon">
               <svg viewBox="0 0 24 24"><rect x="14" y="2" width="8" height="8" rx="1.5"/><path d="M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2"/></svg>
             </span>
             <span class="btn-text">
               <span class="btn-title"></span>
             </span>
           </button>
-          <button class="menu-button tile" id="btn-collab">
-            <span class="btn-icon icon-blue">
+          <button class="menu-button tile tile-teal" id="btn-collab">
+            <span class="btn-icon">
               <svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
             </span>
             <span class="btn-text">
               <span class="btn-title"></span>
             </span>
           </button>
-          <button class="menu-button tile" id="btn-handoff">
-            <span class="btn-icon icon-blue">
+          <button class="menu-button tile tile-orange" id="btn-handoff">
+            <span class="btn-icon">
               <svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10"/></svg>
             </span>
             <span class="btn-text">
@@ -1388,9 +1508,11 @@
         </div>
 
         <div class="recent" id="recent-section" hidden>
-          <div class="recent-title" id="recent-title"></div>
+          <div class="recent-head">
+            <div class="recent-title" id="recent-title"></div>
+            <button class="recent-all" id="btn-recent-all" hidden></button>
+          </div>
           <div class="recent-list" id="recent-list"></div>
-          <button class="recent-all" id="btn-recent-all" hidden></button>
         </div>
       </section>
     </main>
@@ -1460,9 +1582,9 @@
           soloDesc: '与 AI 一起创作',
           newScratch: '新建 Scratch 项目',
           newScratchDesc: '从空白项目开始创作',
-          newExtension: '新建扩展项目',
+          newExtension: '新建扩展',
           newExtensionDesc: '开发自定义扩展',
-          openFile: '从文件中打开',
+          openFile: '打开文件',
           openFileDesc: '打开本地已有的项目',
           imageEditor: '图片编辑器',
           imageEditorDesc: '裁剪、滤镜与美化图片',
@@ -1503,15 +1625,15 @@
           soloDesc: 'Create with AI',
           newScratch: 'New Scratch Project',
           newScratchDesc: 'Start from a blank project',
-          newExtension: 'New Extension Project',
+          newExtension: 'New Extension',
           newExtensionDesc: 'Build a custom extension',
-          openFile: 'Open from File',
+          openFile: 'Open File',
           openFileDesc: 'Open an existing local project',
           imageEditor: 'Image Editor',
           imageEditorDesc: 'Crop, filter and beautify images',
           handoff: 'Handoff',
           handoffDesc: 'Exchange with desktop',
-          collab: 'Collaboration',
+          collab: 'Collab',
           collabDesc: 'Host or join a session',
           collabHost: 'Start Collaboration',
           collabHostDesc: 'Invite others to edit together',
@@ -1734,7 +1856,8 @@
         parts.feDisp.setAttribute('scale', amount);
       }
 
-      const LG_SELECTOR = '.menu-button:not(#btn-collab-open-file):not(#btn-collab-new):not(#btn-collab-join), .recent-item, #settings-button';
+      // NeoWarp: 快捷动作的液态玻璃只作用于图标方块，不再给整个按钮套玻璃
+      const LG_SELECTOR = '.menu-button:not(.tile):not(#btn-collab-open-file):not(#btn-collab-new):not(#btn-collab-join), .tile .btn-icon, .recent-item, #settings-button';
       let lgObserver = null;
 
       function lgApply(el) {
@@ -2100,8 +2223,8 @@
       const ICON_SCRATCH = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>';
       const ICON_JS = '<svg viewBox="0 0 24 24"><path d="M8 6 3 12l5 6"/><path d="M16 6l5 6-5 6"/></svg>';
       const recentSection = document.getElementById('recent-section');
+      const recentTitle = document.getElementById('recent-title');
       const recentList = document.getElementById('recent-list');
-      // recent-title 在 renderRecent 中按「更早的项目」填充
 
       // 相对时间："2 小时前"；超过一周显示日期
       function relativeTime(ts) {
@@ -2203,8 +2326,10 @@
           // 更早的项目：其余条目（默认 3 条，可展开全部；失效条目置灰）
           const rest = projects.filter(p => p !== first);
           recentSection.hidden = !(enabled && rest.length);
+          recentTitle.textContent = strings.earlier;
           recentList.textContent = '';
           const shown = recentShowAll ? rest : rest.slice(0, 3);
+          recentList.classList.toggle('expanded', recentShowAll);
           for (const project of shown) {
             recentList.appendChild(buildRecentRow(project));
           }
