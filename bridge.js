@@ -81,6 +81,16 @@
   var cbSeq = 1;
   var listeners = Object.create(null); // module -> event -> [fn]
   var editorRequests = Object.create(null); // editor 服务端请求回调
+  // 协作关键事件在编辑器 GUI 尚未挂载时暂存，订阅时按序补投（避免启动期丢状态/丢首包工程）
+  var collabStateBacklog = null;
+  var collabUpdateBacklog = [];
+  var collabReqBacklog = [];
+  var collabSubNotified = false;
+  function notifyCollabSubscribed() {
+    if (collabSubNotified) return;
+    collabSubNotified = true;
+    try { inv('collabEditorSubscribed', {}); } catch (e) {}
+  }
 
   function nextCbId() { return 'cb' + (cbSeq++); }
 
@@ -110,6 +120,16 @@
   function evt(module, event, json) {
     var data = parseEvtPayload(json);
     var list = listeners[module] && listeners[module][event];
+    if (!list || !list.length) {
+      if (module === 'editor' && event === 'collaboration-state-changed') {
+        collabStateBacklog = data;
+        return;
+      }
+      if (module === 'editor' && event === 'collab-project-update') {
+        if (collabUpdateBacklog.length < 16) collabUpdateBacklog.push(data);
+        return;
+      }
+    }
     if (list) for (var i = 0; i < list.length; i++) {
       try { list[i](data); } catch (e) { console.error(e); }
     }
@@ -4766,6 +4786,13 @@
   }
 
   function fire(name, payload) {
+    if (name === 'collab-request-project-json') {
+      var list = deliverQueue[name];
+      if (!list || !list.length) {
+        if (collabReqBacklog.length < 16) collabReqBacklog.push(payload);
+        return;
+      }
+    }
     deliver(name, payload);
   }
 
@@ -5071,10 +5098,38 @@
       }
       return inv('openWindow', { type: 'collaboration', payload: { mode: 'chat' } });
     },
-    onCollaborationStateChange: function (callback) { on('editor', 'collaboration-state-changed', callback); },
-    onCollabRequestProjectJSON: function (callback) { deliverQueue['collab-request-project-json'] = [callback]; },
+    onCollaborationStateChange: function (callback) {
+      on('editor', 'collaboration-state-changed', callback);
+      if (collabStateBacklog) {
+        var st = collabStateBacklog;
+        collabStateBacklog = null;
+        try { callback(st); } catch (e) { console.error(e); }
+      }
+      notifyCollabSubscribed();
+    },
+    onCollabRequestProjectJSON: function (callback) {
+      deliverQueue['collab-request-project-json'] = [callback];
+      if (collabReqBacklog.length) {
+        var reqs = collabReqBacklog.slice();
+        collabReqBacklog.length = 0;
+        for (var i = 0; i < reqs.length; i++) {
+          try { callback(reqs[i]); } catch (e) { console.error(e); }
+        }
+      }
+      notifyCollabSubscribed();
+    },
     sendCollabProjectJSON: function (project, targetUsername) { return inv('collabSend', { project: project, targetUsername: targetUsername }); },
-    onCollabProjectUpdate: function (callback) { on('editor', 'collab-project-update', callback); },
+    onCollabProjectUpdate: function (callback) {
+      on('editor', 'collab-project-update', callback);
+      if (collabUpdateBacklog.length) {
+        var ups = collabUpdateBacklog.slice();
+        collabUpdateBacklog.length = 0;
+        for (var i = 0; i < ups.length; i++) {
+          try { callback(ups[i]); } catch (e) { console.error(e); }
+        }
+      }
+      notifyCollabSubscribed();
+    },
     sendCollabProjectUpdate: function (project) { return inv('collabSend', { project: project }); }
   };
 

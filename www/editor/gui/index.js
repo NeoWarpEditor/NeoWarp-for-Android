@@ -286657,8 +286657,14 @@ const DesktopHOC = function DesktopHOC(WrappedComponent) {
       if (typeof project === 'string') {
         project = JSON.parse(project);
       }
-      if (project && typeof project === 'object' && project.format === COLLAB_PROJECT_FORMAT && project.data) {
-        return base64ToArrayBuffer(project.data);
+      if (project && typeof project === 'object') {
+        if (project.format === COLLAB_PROJECT_FORMAT && project.data) {
+          return base64ToArrayBuffer(project.data);
+        }
+        // v3 快路径：桌面端普通编辑广播 {format:'json', data:<JSON字符串或对象>}，解为裸工程快照
+        if (project.format === 'json' && project.data) {
+          return typeof project.data === 'string' ? JSON.parse(project.data) : project.data;
+        }
       }
       return project;
     }

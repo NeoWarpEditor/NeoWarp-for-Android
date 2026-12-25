@@ -81,13 +81,25 @@ public class BridgeHub {
      * CollabEngine 本身线程安全，实例引用用 volatile 便于跨线程可见。 */
     private volatile CollabEngine.Host collabHost;
     private volatile CollabEngine.Join collabJoin;
-    private JSONObject collabPermissions = null;
+    private volatile JSONObject collabPermissions = null;
     private String collabHostName = "主机";
     private String collabHostAvatar = "🏠";
     /** join 会话的认证结果快照：协作聊天窗被系统回收后重建时据此恢复聊天视图 */
     private volatile JSONObject collabJoinInfo = null;
     /** host 模式下编辑器最新工程的权威载荷（{format:'sb3',data:...} JSON 字符串） */
     private volatile String collabRoomProject = null;
+    /** 编辑器 GUI 是否已挂载并订阅了协作回调（bridge.js 主动上报） */
+    private volatile boolean collabEditorSubscribed = false;
+    /** 最近一次协作状态：编辑器晚于会话启动完成挂载时重放给它 */
+    private volatile JSONObject collabLastEditorState = null;
+    /** 编辑器未就绪期间收到的最新工程更新（完整快照后者覆盖前者） */
+    private volatile JSONObject pendingCollabProjectUpdate = null;
+    /** 编辑器未就绪期间积累的工程请求目标（"*" 表示广播/全量） */
+    private final java.util.Set<String> pendingProjectTargets =
+            java.util.Collections.synchronizedSet(new java.util.LinkedHashSet<String>());
+    /** 协作会话/扫描期间的 Wi-Fi 低延迟锁与组播锁，防止手机 Wi-Fi 省电丢包导致连不上/搜不到 */
+    private android.net.wifi.WifiManager.WifiLock collabSessionWifiLock, collabDiscoverWifiLock;
+    private android.net.wifi.WifiManager.MulticastLock collabSessionMulticastLock, collabDiscoverMulticastLock;
 
     /* ---------------- 未保存状态（退出确认用） ---------------- */
     /** 各窗口是否有未保存改动，key = 窗口 Activity 实例 */
@@ -235,6 +247,9 @@ public class BridgeHub {
     public synchronized void unregisterWindow(NWActivity a) {
         windows.remove(a);
         dirtyWindows.remove(a);
+        if (a != null && "editor".equals(a.getWindowType()) && findFirstByType("editor") == null) {
+            collabEditorSubscribed = false;
+        }
         for (Iterator<Map.Entry<String, String>> it = windowPayloads.entrySet().iterator(); it.hasNext(); ) {
             NWActivity w = findFirstByType(it.next().getKey());
             if (w == null) it.remove();
@@ -255,6 +270,7 @@ public class BridgeHub {
 
     public void onWindowCreated(NWActivity a, String payload) {
         if (payload != null) windowPayloads.put(a.getWindowType(), payload);
+        if (a != null && "editor".equals(a.getWindowType())) collabEditorSubscribed = false;
     }
 
     /** 返回键直接关窗的“弹窗型”窗口 */
@@ -1223,17 +1239,28 @@ public class BridgeHub {
                 return;
             }
             case "collabGetLocalIP": { reply(cbId, jstr(localIP())); return; }
+            case "collabEditorSubscribed": {
+                handleCollabEditorSubscribed();
+                reply(cbId, ok());
+                return;
+            }
             case "collabDiscover": {
                 final int port = args == null ? 8080 : args.optInt("port", 8080);
                 final String cb = cbId;
                 new Thread(() -> {
+                    acquireCollabLocks(false);
                     try {
-                        JSONArray sessions = CollabEngine.discoverSessions(port);
+                        List<String> extraLocal = new ArrayList<>();
+                        List<String> extraGw = new ArrayList<>();
+                        collectDiscoveryHints(extraLocal, extraGw);
+                        JSONArray sessions = CollabEngine.discoverSessions(port, extraLocal, extraGw);
                         JSONObject r = new JSONObject().put("success", true).put("sessions", sessions);
                         reply(cb, r.toString());
                     } catch (Exception e) {
                         try { reply(cb, new JSONObject().put("success", false).put("sessions", new JSONArray()).put("error", String.valueOf(e)).toString()); }
                         catch (Exception ignored) {}
+                    } finally {
+                        releaseCollabLocks(false);
                     }
                 }, "nw-collab-discover").start();
                 return;
@@ -1249,8 +1276,11 @@ public class BridgeHub {
                 return;
             }
             case "collabJoin": {
-                final String ip = args == null ? "" : args.optString("ip", "");
-                final int port = args == null ? 8080 : args.optInt("port", 8080);
+                final int defaultPort = args == null ? 8080 : args.optInt("port", 8080);
+                // 兼容粘贴 ip:port 或带 http:// / ws:// 前缀的地址
+                JSONObject target = CollabEngine.parseJoinTarget(args == null ? "" : args.optString("ip", ""), defaultPort);
+                final String ip = target.optString("host", "");
+                final int port = target.optInt("port", defaultPort);
                 final String password = args == null ? "" : args.optString("password", "");
                 final String nick = args == null ? "" : args.optString("nickname", "");
                 final String avatar = args == null ? "" : args.optString("avatar", "");
@@ -2311,22 +2341,122 @@ public class BridgeHub {
         return (s == null || s.isEmpty()) ? null : s;
     }
 
-    /** 首个非回环 IPv4，含 WifiManager 兜底；失败回 127.0.0.1 */
+    /** 展示给用户的本机局域网 IP：优先活跃 Wi-Fi/有线连接的真实地址，避免选到移动数据 10.x 或 VPN IP。 */
     private String localIP() {
         try {
-            java.util.Enumeration<java.net.NetworkInterface> nifs = java.net.NetworkInterface.getNetworkInterfaces();
-            while (nifs.hasMoreElements()) {
-                java.net.NetworkInterface nif = nifs.nextElement();
-                if (nif.isLoopback() || !nif.isUp()) continue;
-                java.util.Enumeration<java.net.InetAddress> addrs = nif.getInetAddresses();
-                while (addrs.hasMoreElements()) {
-                    java.net.InetAddress a = addrs.nextElement();
-                    if (a instanceof java.net.Inet4Address && !a.isLoopbackAddress()
-                            && !a.isLinkLocalAddress()) return a.getHostAddress();
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                for (android.net.Network n : cm.getAllNetworks()) {
+                    android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                    if (nc == null) continue;
+                    boolean wifi = nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI);
+                    boolean eth = nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET);
+                    if (!wifi && !eth) continue;
+                    android.net.LinkProperties lp = cm.getLinkProperties(n);
+                    if (lp == null) continue;
+                    for (android.net.LinkAddress la : lp.getLinkAddresses()) {
+                        java.net.InetAddress a = la.getAddress();
+                        if (a instanceof java.net.Inet4Address && !a.isLoopbackAddress()
+                                && !a.isLinkLocalAddress()) return a.getHostAddress();
+                    }
                 }
             }
-        } catch (Exception ignored) {}
-        return "127.0.0.1";
+        } catch (Throwable ignored) {}
+        return CollabEngine.getPreferredLanIP();
+    }
+
+    /** 收集系统 Wi-Fi/有线本机 IP 与网关 IP，供局域网扫描优先覆盖真实网段。 */
+    private void collectDiscoveryHints(List<String> localOut, List<String> gwOut) {
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                for (android.net.Network n : cm.getAllNetworks()) {
+                    android.net.NetworkCapabilities nc = cm.getNetworkCapabilities(n);
+                    if (nc == null) continue;
+                    if (!nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI)
+                            && !nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) continue;
+                    android.net.LinkProperties lp = cm.getLinkProperties(n);
+                    if (lp == null) continue;
+                    for (android.net.LinkAddress la : lp.getLinkAddresses()) {
+                        java.net.InetAddress a = la.getAddress();
+                        if (a instanceof java.net.Inet4Address && !a.isLoopbackAddress()
+                                && !a.isLinkLocalAddress()) localOut.add(a.getHostAddress());
+                    }
+                    for (android.net.RouteInfo r : lp.getRoutes()) {
+                        java.net.InetAddress gw = r.getGateway();
+                        if (gw instanceof java.net.Inet4Address && !gw.isAnyLocalAddress()) gwOut.add(gw.getHostAddress());
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        try {
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager)
+                    app.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wm != null) {
+                android.net.DhcpInfo di = wm.getDhcpInfo();
+                if (di != null && di.gateway != 0) {
+                    int g = di.gateway;
+                    gwOut.add((g & 0xff) + "." + ((g >> 8) & 0xff) + "." + ((g >> 16) & 0xff) + "." + ((g >> 24) & 0xff));
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    /** 获取/释放 Wi-Fi 锁与组播锁：session=true 为会话期持有，false 为房间扫描期临时持有。 */
+    private synchronized void acquireCollabLocks(boolean session) {
+        try {
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager)
+                    app.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            if (wm == null) return;
+            int mode = android.os.Build.VERSION.SDK_INT >= 29
+                    ? android.net.wifi.WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                    : android.net.wifi.WifiManager.WIFI_MODE_FULL;
+            if (session) {
+                if (collabSessionWifiLock == null) {
+                    collabSessionWifiLock = wm.createWifiLock(mode, "nw-collab-session");
+                    collabSessionWifiLock.setReferenceCounted(false);
+                }
+                collabSessionWifiLock.acquire();
+                if (collabSessionMulticastLock == null) {
+                    collabSessionMulticastLock = wm.createMulticastLock("nw-collab-session");
+                    collabSessionMulticastLock.setReferenceCounted(false);
+                }
+                collabSessionMulticastLock.acquire();
+            } else {
+                if (collabDiscoverWifiLock == null) {
+                    collabDiscoverWifiLock = wm.createWifiLock(mode, "nw-collab-discover");
+                    collabDiscoverWifiLock.setReferenceCounted(false);
+                }
+                collabDiscoverWifiLock.acquire();
+                if (collabDiscoverMulticastLock == null) {
+                    collabDiscoverMulticastLock = wm.createMulticastLock("nw-collab-discover");
+                    collabDiscoverMulticastLock.setReferenceCounted(false);
+                }
+                collabDiscoverMulticastLock.acquire();
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private synchronized void releaseCollabLocks(boolean session) {
+        try {
+            if (session) {
+                if (collabSessionWifiLock != null && collabSessionWifiLock.isHeld()) {
+                    try { collabSessionWifiLock.release(); } catch (Throwable ignored) {}
+                }
+                if (collabSessionMulticastLock != null && collabSessionMulticastLock.isHeld()) {
+                    try { collabSessionMulticastLock.release(); } catch (Throwable ignored) {}
+                }
+            } else {
+                if (collabDiscoverWifiLock != null && collabDiscoverWifiLock.isHeld()) {
+                    try { collabDiscoverWifiLock.release(); } catch (Throwable ignored) {}
+                }
+                if (collabDiscoverMulticastLock != null && collabDiscoverMulticastLock.isHeld()) {
+                    try { collabDiscoverMulticastLock.release(); } catch (Throwable ignored) {}
+                }
+            }
+        } catch (Throwable ignored) {}
     }
 
     /** 向协作窗口推事件（module='collab'，UI 的 on* 监听都用此 module） */
@@ -2356,7 +2486,7 @@ public class BridgeHub {
         }
     }
 
-    /** 向编辑器推协作状态（role/onlineCount/permissions） */
+    /** 向编辑器推协作状态（role/onlineCount/permissions），同时缓存供晚挂载的编辑器重放 */
     private void collabEditorState(boolean active, String role, int online, JSONObject perms) {
         try {
             JSONObject o = new JSONObject()
@@ -2364,24 +2494,85 @@ public class BridgeHub {
                     .put("role", active ? role : JSONObject.NULL)
                     .put("onlineCount", active ? online : 0);
             if (active && perms != null) o.put("permissions", perms);
+            collabLastEditorState = o;
             notifyEditorEvent("collaboration-state-changed", o);
         } catch (Exception ignored) {}
     }
 
-    /** host: 让编辑器把当前工程推给指定成员（或全部）。编辑器 GUI 收到后
-     *  走 sendCollabProjectJSON → inv('collabSend') → 本类的 collabSend case。 */
+    /** host: 让编辑器把当前工程推给指定成员（或全部）。GUI 未就绪时先登记目标，就绪后统一补发。 */
     private void collabRequestEditorProject(final String targetUsername) {
         try {
-            JSONObject payload = new JSONObject();
-            if (targetUsername != null) payload.put("targetUsername", targetUsername);
-            // fire-and-forget：GUI 的 onCollabRequestProjectJSON 回调内部会主动
-            // 调 sendCollabProjectJSON，不依赖 hub 返回值
             NWActivity ed = getEditor();
-            if (ed == null) { ensureEditorHost(findFirstByType("collaboration")); return; }
-            final String rid = rid("collabreq" + System.nanoTime());
-            main.post(() -> ed.evaluateJs("__nw.editorRequest('collab-request-project-json',"
-                    + jqRaw(payload) + "," + jq(rid) + ")"));
+            if (collabEditorSubscribed && ed != null) {
+                JSONObject payload = new JSONObject();
+                if (targetUsername != null) payload.put("targetUsername", targetUsername);
+                final String rid = rid("collabreq" + System.nanoTime());
+                main.post(() -> ed.evaluateJs("__nw.editorRequest('collab-request-project-json',"
+                        + jqRaw(payload) + "," + jq(rid) + ")"));
+            } else {
+                pendingProjectTargets.add(targetUsername == null ? "*" : targetUsername);
+                if (ed == null) ensureCollabEditorWindow();
+            }
         } catch (Exception ignored) {}
+    }
+
+    /** 会话进行中但编辑器窗口缺失时补开可见编辑器承载工程同步 */
+    private void ensureCollabEditorWindow() {
+        main.post(() -> {
+            try {
+                if (getEditor() != null || (collabHost == null && collabJoin == null)) return;
+                NWActivity caller = findFirstByType("collaboration");
+                if (caller == null) caller = findFirstByType("home");
+                if (caller != null) WindowActivity.show(caller, "editor", null);
+            } catch (Exception ignored) {}
+        });
+    }
+
+    /** 会话内工程更新：编辑器已订阅则立即推，未就绪则缓存最新快照并在就绪后补发 */
+    private void deliverCollabProjectUpdate(JSONObject data) {
+        if (collabHost == null && collabJoin == null) return; // 会话已结束，丢弃迟到更新
+        NWActivity ed = getEditor();
+        if (collabEditorSubscribed && ed != null) {
+            notifyEditorEvent("collab-project-update", data);
+        } else {
+            pendingCollabProjectUpdate = data;
+            if (ed == null) ensureCollabEditorWindow();
+        }
+    }
+
+    /** bridge.js 在编辑器 GUI 挂载并注册好协作回调后调用：补发缓存的状态/工程/工程请求 */
+    private void handleCollabEditorSubscribed() {
+        collabEditorSubscribed = true;
+        main.post(() -> {
+            try {
+                JSONObject st = collabLastEditorState;
+                if (st != null) notifyEditorEvent("collaboration-state-changed", st);
+            } catch (Exception ignored) {}
+            // 等编辑器 React setState 提交后再投递工程更新与请求，保证先拿到 isCollaborating
+            main.postDelayed(() -> {
+                try {
+                    if (getEditor() == null || (collabHost == null && collabJoin == null)) {
+                        pendingCollabProjectUpdate = null;
+                        pendingProjectTargets.clear();
+                        return;
+                    }
+                    JSONObject u = pendingCollabProjectUpdate;
+                    pendingCollabProjectUpdate = null;
+                    if (u != null) notifyEditorEvent("collab-project-update", u);
+
+                    final List<String> targets = new ArrayList<>();
+                    synchronized (pendingProjectTargets) {
+                        targets.addAll(pendingProjectTargets);
+                        pendingProjectTargets.clear();
+                    }
+                    if (targets.contains("*")) {
+                        collabRequestEditorProject(null); // 广播全量同时覆盖所有刚加入的成员
+                    } else {
+                        for (String t : targets) collabRequestEditorProject(t);
+                    }
+                } catch (Exception ignored) {}
+            }, 150);
+        });
     }
 
     /** host: 把参与者/聊天/成员变更等网络事件接到 UI 与编辑器 */
@@ -2410,8 +2601,8 @@ public class BridgeHub {
                 collabRequestEditorProject(username);
             }
             @Override public void onProjectUpdate(JSONObject data) {
-                // 参与者改了工程 → 推给编辑器 apply（大 payload 走 evt，编辑器侧有 cooldown）
-                notifyEditorEvent("collab-project-update", data);
+                // 参与者改了工程 → 推给编辑器 apply（GUI 未就绪时先缓存）
+                deliverCollabProjectUpdate(data);
             }
             @Override public void onProjectUpdateRejected(String username, JSONObject decision) {
                 try {
@@ -2428,6 +2619,8 @@ public class BridgeHub {
         return new CollabEngine.JoinCallback() {
             @Override public void onConnected(JSONObject authResult) {
                 try {
+                    JSONObject perms = authResult.optJSONObject("permissions");
+                    if (perms != null) collabPermissions = perms;
                     JSONObject o = new JSONObject()
                             .put("success", true)
                             .put("permissions", authResult.opt("permissions"))
@@ -2441,10 +2634,11 @@ public class BridgeHub {
                     collabUIEvent("join-connected", o);
                     collabEditorState(true, "participant", authResult.optInt("onlineCount", 1),
                             authResult.optJSONObject("permissions"));
+                    if (getEditor() == null) ensureCollabEditorWindow();
                 } catch (Exception ignored) {}
             }
             @Override public void onChatMessage(JSONObject message) { try { collabUIEvent("chat-message", message); } catch (Exception ignored) {} }
-            @Override public void onProjectUpdate(JSONObject data) { notifyEditorEvent("collab-project-update", data); }
+            @Override public void onProjectUpdate(JSONObject data) { deliverCollabProjectUpdate(data); }
             @Override public void onPermissionDenied(JSONObject message) {
                 try {
                     JSONObject o = new JSONObject().put("scope", "self")
@@ -2465,10 +2659,14 @@ public class BridgeHub {
                 } catch (Exception ignored) {}
             }
             @Override public void onEnded(String reason) {
+                collabJoin = null;
+                releaseCollabLocks(true);
                 try { collabUIEvent("collaboration-ended", new JSONObject().put("reason", reason)); } catch (Exception ignored) {}
                 collabEditorState(false, null, 0, null);
             }
             @Override public void onError(String error) {
+                // 连接失败时释放本端 Wi-Fi 锁（若已转为其他会话则保留）
+                if (collabHost == null && collabJoin == null) releaseCollabLocks(true);
                 try { collabUIEvent("join-connected", new JSONObject().put("success", false).put("error", error)); } catch (Exception ignored) {}
             }
         };
@@ -2483,9 +2681,11 @@ public class BridgeHub {
         final JSONObject p = collabPermissions;
         final String hn = collabHostName, ha = collabHostAvatar;
         new Thread(() -> {
+            acquireCollabLocks(true);
             CollabEngine.Host h = new CollabEngine.Host(port, password, p, hn, ha, hostCallback());
             boolean started = h.start();
             if (!started) {
+                releaseCollabLocks(true);
                 String err = h.lastError != null ? h.lastError : "无法启动协作服务，请检查密码与端口是否被占用";
                 try { collabUIEvent("host-started", new JSONObject().put("success", false)
                         .put("error", err)); } catch (Exception ignored) {}
@@ -2509,9 +2709,17 @@ public class BridgeHub {
         final String nick = nickname == null ? "" : nickname.trim();
         final String av = (avatar == null || avatar.isEmpty()) ? "👤" : avatar;
         new Thread(() -> {
-            CollabEngine.Join j = new CollabEngine.Join(ip, port, password, nick, av, joinCallback());
+            acquireCollabLocks(true);
+            final CollabEngine.Join j = new CollabEngine.Join(ip, port, password, nick, av, joinCallback());
+            // 先赋给字段：connect() 内部同步触发 onConnected / 可能紧随的工程推送，必须能立即找到实例
+            collabJoin = j;
             boolean ok = j.connect();
-            if (ok) collabJoin = j; // 失败时 connect 内部已通过 onError 推事件
+            if (ok) {
+                if (collabJoin != j) j.close(); // connect 期间用户已主动结束
+            } else {
+                if (collabJoin == j) collabJoin = null;
+                if (collabHost == null && collabJoin == null) releaseCollabLocks(true);
+            }
         }, "nw-collab-join").start();
     }
 
@@ -2522,6 +2730,9 @@ public class BridgeHub {
         collabJoin = null;
         collabJoinInfo = null;
         collabRoomProject = null;
+        pendingCollabProjectUpdate = null;
+        pendingProjectTargets.clear();
+        releaseCollabLocks(true);
         if (h != null) { try { h.end(); } catch (Exception ignored) {} }
         if (j != null) { try { j.close(); } catch (Exception ignored) {} }
         collabEditorState(false, null, 0, null);
