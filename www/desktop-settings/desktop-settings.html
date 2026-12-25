@@ -1770,7 +1770,8 @@
       /* ===== 单页设置（手机「设置」式导航）=====
          去掉左右分栏：首页是一列分组圆角列表，点任一项进入二级页，
          二级页顶部带返回栏。由 body.nw-detail 切换两种状态。 */
-      .layout { display: block; height: 100vh; height: 100dvh; }
+      html, body { overflow-x: hidden; overscroll-behavior-x: none; }
+      .layout { display: block; height: 100vh; height: 100dvh; overflow: hidden; }
 
       /* —— 首页列表 —— */
       .sidebar {
@@ -1779,6 +1780,7 @@
         background: transparent;
         -webkit-backdrop-filter: none; backdrop-filter: none;
         overflow-y: auto; overflow-x: hidden;
+        overscroll-behavior-x: none;
         -webkit-overflow-scrolling: touch;
       }
       .sidebar-header {
@@ -1838,7 +1840,9 @@
 
       /* —— 二级页 —— */
       .content {
-        height: 100%; padding: 0 16px 44px; overflow-y: auto;
+        height: 100%; padding: 0 16px 44px;
+        overflow-y: auto; overflow-x: hidden;
+        overscroll-behavior-x: none;
         -webkit-overflow-scrolling: touch;
       }
       .page { max-width: none; }
@@ -1945,14 +1949,20 @@
       .storage-ring .ring-track { fill: none; stroke: rgba(120,120,128,0.16); stroke-width: 20; }
       .storage-ring .ring-seg {
         fill: none; stroke-width: 20; stroke-linecap: round;
-        transition: stroke-dasharray .7s var(--ease), stroke-dashoffset .7s var(--ease);
+        transition: stroke-dasharray .7s var(--ease), stroke-dashoffset .7s var(--ease), opacity .2s linear;
       }
       .storage-ring .ring-app { stroke: url(#nwRingApp); }
       .storage-ring .ring-phone { stroke: #2E90FF; }
       .ring-center { position: relative; text-align: center; z-index: 1; }
       .ring-value { font-size: 34px; font-weight: 700; letter-spacing: -1px; line-height: 1.1; }
       .ring-unit { font-size: 17px; font-weight: 600; margin-left: 2px; }
-      .ring-label { margin-top: 6px; font-size: 12.5px; color: var(--text-secondary); }
+      .ring-label {
+        margin-top: 6px; max-width: 132px; margin-left: auto; margin-right: auto;
+        display: flex; flex-direction: column; align-items: center; gap: 2px;
+        font-size: 12.5px; color: var(--text-secondary); line-height: 1.35;
+      }
+      .ring-pct { font-size: 12.5px; font-weight: 600; color: var(--text); letter-spacing: 0.2px; }
+      .ring-desc { font-size: 11px; color: var(--text-secondary); }
       /* 图例 */
       .storage-legend {
         display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px;
@@ -2929,10 +2939,22 @@
           const phoneLen = total > 0 ? (phoneUsed / total) * C : 0;
           // 段间留 2px 间隙（首尾圆角），彩色段从 12 点顺时针排布
           const gap = Math.min(2, (appLen + phoneLen) / 4);
-          ringApp.setAttribute('stroke-dasharray', Math.max(0, appLen - gap) + ' ' + (C - appLen + gap));
-          ringApp.setAttribute('stroke-dashoffset', '0');
-          ringPhone.setAttribute('stroke-dasharray', Math.max(0, phoneLen - gap) + ' ' + (C - phoneLen + gap));
-          ringPhone.setAttribute('stroke-dashoffset', -appLen);
+          // 应用占用极小时（弧长不足 2px）不画圆头短段：圆头线帽会让
+          // 0.03% 的占用看起来占了好几个百分点，隐藏后由中心数值/百分比说明
+          const showApp = appLen >= 2;
+          ringApp.style.opacity = showApp ? '' : '0';
+          if (showApp) {
+            ringApp.setAttribute('stroke-dasharray', Math.max(0, appLen - gap) + ' ' + (C - appLen + gap));
+            ringApp.setAttribute('stroke-dashoffset', '0');
+            ringPhone.setAttribute('stroke-dasharray', Math.max(0, phoneLen - gap) + ' ' + (C - phoneLen + gap));
+            ringPhone.setAttribute('stroke-dashoffset', -appLen);
+          } else {
+            // 零长度短段 + 圆头线帽仍会画出圆点，必须整体隐藏
+            ringApp.setAttribute('stroke-dasharray', '0 ' + C);
+            ringApp.setAttribute('stroke-dashoffset', '0');
+            ringPhone.setAttribute('stroke-dasharray', Math.max(0, phoneLen - gap) + ' ' + (C - phoneLen + gap));
+            ringPhone.setAttribute('stroke-dashoffset', '0');
+          }
         }
 
         window.loadStorage = async function () {
@@ -2958,8 +2980,23 @@
           const f = fmt(appUsed);
           document.getElementById('storageTotal').textContent = f.value;
           document.querySelector('#storageTotal + .ring-unit').textContent = f.unit;
-          const pct = total > 0 ? ((appUsed / total) * 100).toFixed(1) : '0';
-          document.getElementById('storageCenterLabel').textContent = pct + '% · ' + S('desktop-settings.storage-center', '占用手机存储空间');
+          let pctText = '0';
+          if (total > 0) {
+            const pct = (appUsed / total) * 100;
+            if (pct > 0 && pct < 0.01) pctText = '<0.01';
+            else if (pct < 0.1) pctText = pct.toFixed(2);
+            else pctText = pct.toFixed(1);
+          }
+          const centerLabel = document.getElementById('storageCenterLabel');
+          centerLabel.textContent = '';
+          const pctEl = document.createElement('span');
+          pctEl.className = 'ring-pct';
+          pctEl.textContent = pctText + '%';
+          const descEl = document.createElement('span');
+          descEl.className = 'ring-desc';
+          descEl.textContent = S('desktop-settings.storage-center', '占用手机存储空间');
+          centerLabel.appendChild(pctEl);
+          centerLabel.appendChild(descEl);
           setSize('storageAppBinary', info.appBinary || 0);
           setSize('storageProjects', info.projects || 0);
           setSize('storageCache', info.cache || 0);

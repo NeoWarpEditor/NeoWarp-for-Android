@@ -548,7 +548,9 @@
       if (WIN_TYPE === 'desktop-settings') {
         // 全屏沉浸：页面内容延伸进状态栏（Java 侧 extendIntoStatusBar 已开启），
         // 背景铺满整屏；由.header / detail-nav / 列表各自用安全区避让系统栏文字。
-        css += '.layout{height:100dvh !important}'
+        css += 'html,body{overflow-x:hidden !important;overscroll-behavior-x:none !important}'
+          + '.sidebar,.content{overflow-x:hidden !important;overscroll-behavior-x:contain !important}'
+          + '.layout{height:100dvh !important;overflow:hidden !important}'
           + '.sidebar{padding-top:var(--nw-sat) !important;padding-bottom:var(--nw-sab) !important}'
           + '.sidebar-header{padding-top:calc(20px + var(--nw-sat)) !important}'
           + 'body.nw-detail .detail-nav{top:0 !important;'

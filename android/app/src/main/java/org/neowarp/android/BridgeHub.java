@@ -3262,16 +3262,21 @@ public class BridgeHub {
 
     /**
      * 储存空间分析：应用本体 / 项目文件 / 缓存 / 其他 + 系统总空间与可用空间（字节）。
-     * 口径：appBinary=APK 本体(+split)+native 库+oat/dex（软件自身占用，之前漏算），
-     * cache=cacheDir，projects=filesDir 内的 ProjectData/项目，其余 data 与外部私有目录归 other；
-     * appUsed = appBinary + cache + projects + other；系统空间取内部存储 StatFs。
+     * 口径优先取系统 StorageStatsManager（与系统「应用信息」一致）：
+     * appBinary=getAppBytes，cache=getCacheBytes，其余数据 = getDataBytes；
+     * 权限/接口不可用时回退到目录扫描：应用本体=APK+split+native 库+oat，
+     * 缓存=cacheDir+codeCacheDir+外部缓存，其他=整个 dataDir（含 databases、
+     * shared_prefs、app_webview 等）与外部私有目录扣除项目目录后的占用。
      */
     private JSONObject storageInfo() {
         JSONObject o = new JSONObject();
         try {
-            long cache = dirSize(app.getCacheDir());
+            java.io.File cacheDir = app.getCacheDir();
+            java.io.File codeCacheDir = app.getCodeCacheDir();
+            java.io.File extCacheDir = app.getExternalCacheDir();
+            long cacheManual = dirSize(cacheDir) + dirSize(codeCacheDir) + dirSize(extCacheDir);
+
             long filesTotal = dirSize(app.getFilesDir());
-            // filesDir 下常见的项目/素材目录归为「项目文件」，其余归「其他数据」
             long projects = 0;
             String[] projectDirs = {"ProjectData", "projects", "Projects", "sb3", "sprites", "backdrops", "sounds"};
             for (String name : projectDirs) {
@@ -3279,38 +3284,82 @@ public class BridgeHub {
                 if (d.exists()) projects += dirSize(d);
             }
             if (projects > filesTotal) projects = filesTotal;
-            long other = Math.max(0, filesTotal - projects);
 
             // 外部私有目录（部分数据/下载落在这里），计入「其他数据」
             java.io.File ext = app.getExternalFilesDir(null);
             long external = dirSize(ext);
-            other += external;
 
             // 应用自身占用（软件本体）：APK 本体 + split APK + native 库 + oat/dex。
-            // 这些在 /data/app 下，普通应用可读自身 APK 路径与文件大小。
-            long appBinary = 0;
+            long appBinaryManual = 0;
             try {
                 android.content.pm.ApplicationInfo ai = app.getApplicationInfo();
                 if (ai.sourceDir != null) {
                     java.io.File base = new java.io.File(ai.sourceDir);
-                    if (base.exists()) appBinary += base.length();
+                    if (base.exists()) appBinaryManual += base.length();
                 }
                 if (ai.splitSourceDirs != null) {
                     for (String sp : ai.splitSourceDirs) {
                         java.io.File sf = new java.io.File(sp);
-                        if (sf.exists()) appBinary += sf.length();
+                        if (sf.exists()) appBinaryManual += sf.length();
                     }
                 }
                 if (ai.nativeLibraryDir != null) {
-                    appBinary += dirSize(new java.io.File(ai.nativeLibraryDir));
+                    appBinaryManual += dirSize(new java.io.File(ai.nativeLibraryDir));
                 }
-                // oat 目录与 APK 同级（/data/app/~~xxx/pkg-xxx/oat），ART 编译产物
                 if (ai.sourceDir != null) {
                     java.io.File oat = new java.io.File(new java.io.File(ai.sourceDir).getParentFile(), "oat");
-                    appBinary += dirSize(oat);
+                    appBinaryManual += dirSize(oat);
                 }
             } catch (Exception ignored) {
             }
+
+            // 手动回退：扫描整个私有 data 目录（包含 databases / shared_prefs /
+            // app_webview / no_backup 等），不再只算 filesDir 导致「其他数据」漏计。
+            long dataManual;
+            try {
+                long rootSize = dirSize(app.getDataDir());
+                long cacheAndCode = dirSize(cacheDir) + dirSize(codeCacheDir);
+                dataManual = Math.max(0, rootSize - cacheAndCode) + external;
+            } catch (Exception ignored) {
+                dataManual = Math.max(0, filesTotal - projects) + external;
+            }
+            if (projects > dataManual) projects = dataManual;
+
+            long appBinary = 0, cache = 0, dataTotal = 0;
+            boolean statsOk = false;
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                try {
+                    android.os.storage.StorageManager sm =
+                            (android.os.storage.StorageManager) app.getSystemService(Context.STORAGE_SERVICE);
+                    android.app.usage.StorageStatsManager ssm =
+                            (android.app.usage.StorageStatsManager) app.getSystemService(Context.STORAGE_STATS_SERVICE);
+                    if (sm != null && ssm != null) {
+                        java.util.UUID uuid = sm.getUuidForPath(app.getFilesDir());
+                        if (uuid != null) {
+                            android.app.usage.StorageStats st =
+                                    ssm.queryStatsForUid(uuid, android.os.Process.myUid());
+                            if (st != null) {
+                                long sb = st.getAppBytes();
+                                long sd = st.getDataBytes();
+                                long sc = st.getCacheBytes();
+                                if (sb > 0 || sd > 0 || sc > 0) {
+                                    appBinary = Math.max(0, sb);
+                                    dataTotal = Math.max(0, sd);
+                                    cache = Math.max(0, sc);
+                                    statsOk = true;
+                                }
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {
+                    // 部分系统需要 PACKAGE_USAGE_STATS 权限：静默回退目录扫描
+                }
+            }
+            if (appBinary <= 0) appBinary = appBinaryManual;
+            if (!statsOk || cache <= 0) cache = cacheManual;
+            if (!statsOk || dataTotal <= 0) dataTotal = dataManual;
+            if (projects > dataTotal) projects = dataTotal;
+            long other = Math.max(0, dataTotal - projects);
 
             long total = 0, available = 0;
             try {
@@ -3344,8 +3393,12 @@ public class BridgeHub {
         long freed = 0;
         try {
             java.io.File cache = app.getCacheDir();
-            freed = dirSize(cache);
+            java.io.File codeCache = app.getCodeCacheDir();
+            java.io.File extCache = app.getExternalCacheDir();
+            freed = dirSize(cache) + dirSize(codeCache) + dirSize(extCache);
             deleteContents(cache);
+            deleteContents(codeCache);
+            deleteContents(extCache);
             o.put("freed", freed);
             o.put("ok", true);
         } catch (Exception e) {
