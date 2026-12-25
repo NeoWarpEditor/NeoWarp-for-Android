@@ -2,6 +2,7 @@ package org.neowarp.android;
 
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 
 import androidx.annotation.Nullable;
@@ -92,6 +93,16 @@ public class WindowActivity extends NWActivity {
         // NEW_TASK + MULTIPLE_TASK：即使已有同类型窗口也必定新建独立任务栈，
         // 等价于桌面上「再开一个软件」，而不是在当前 task 内压入一个新页面。
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+        ctx.startActivity(i);
+    }
+
+    /** 系统「打开方式」：新建编辑器窗口并携带外部文件 URI 的读权限 */
+    public static void showInitialFile(Context ctx, Uri uri) {
+        Intent i = new Intent(ctx, WindowActivity.class);
+        i.putExtra(EXTRA_TYPE, "editor");
+        i.setData(uri);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK
+                | Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         ctx.startActivity(i);
     }
 

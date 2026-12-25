@@ -3902,9 +3902,21 @@
           console.error(error);
         });
       } else {
-        document.getElementById('fileAssociationsCard').hidden = true;
+        // Android：已在 AndroidManifest 中按扩展名注册四种项目格式，
+        // 系统不允许应用静默设为默认打开方式，这里展示已关联格式与设置入口说明。
+        const card = document.getElementById('fileAssociationsCard');
+        card.innerHTML = '';
+        const row = document.createElement('div');
+        row.className = 'setting-row';
+        row.innerHTML = '<div class="row-icon">'
+          + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>'
+          + '</div><div class="setting-info">'
+          + '<div class="setting-label">已关联的项目格式</div>'
+          + '<div class="setting-desc">.sb3 · .viewsb3 · .np1 · .npnp</div>'
+          + '</div>';
+        card.appendChild(row);
         associationsNote.hidden = false;
-        associationsNote.textContent = strings['desktop-settings.associations-unsupported'];
+        associationsNote.textContent = '已在系统中注册以上格式。如需设为默认打开方式，请在系统「设置 → 应用 → NeoWarp → 打开方式」中选择。';
       }
 
       associationCheckboxes.forEach((checkbox) => {

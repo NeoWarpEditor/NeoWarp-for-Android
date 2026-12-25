@@ -808,8 +808,9 @@ public class BridgeHub {
                 o.put("id", args.optString("id"));
                 o.put("name", h.name);
                 o.put("type", "file");
-                boolean isView = h.name.endsWith(".viewsb3") || magicEquals(head, "VSB3\u0001");
-                boolean isEnc = h.name.endsWith(".npnp") || magicEquals(head, "NPNP\u0001");
+                String lowerName = h.name == null ? "" : h.name.toLowerCase(java.util.Locale.ROOT);
+                boolean isView = lowerName.endsWith(".viewsb3") || magicEquals(head, "VSB3\u0001");
+                boolean isEnc = lowerName.endsWith(".npnp") || magicEquals(head, "NPNP\u0001");
                 if (isView) {
                     byte[] plain = decryptViewSb3(readAll(h.uri));
                     String token = cacheToken(plain);

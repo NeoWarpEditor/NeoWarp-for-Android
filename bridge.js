@@ -4806,8 +4806,17 @@
           var m = nm.match(/^(.*)\.(?:sb[23]?|np1|npnp|viewsb3)$/i);
           window.__nwLoadingFileName = (m ? m[1] : nm).substring(0, 100);
         } catch (e) {}
-        return readFileBytes(info.id).then(function (buf) {
-          return { name: info.name, type: info.type, data: new Uint8Array(buf), isViewOnly: !!info.isViewOnly };
+        // .viewsb3 已在 Java 侧解密并缓存为一次性 token，必须读 token 才是明文；
+        // .npnp 由 GUI 收到 isEncrypted 后弹密码并走 decryptNpnpFile。
+        var readId = (info.isViewOnly && info.token) ? info.token : info.id;
+        return readFileBytes(readId).then(function (buf) {
+          return {
+            name: info.name,
+            type: info.type,
+            data: new Uint8Array(buf),
+            isViewOnly: !!info.isViewOnly,
+            isEncrypted: !!info.isEncrypted
+          };
         });
       });
     },
@@ -4897,9 +4906,10 @@
     decryptNpnpFile: function (fileId, password) {
       return inv('decryptFile', { fileId: fileId, password: password == null ? '' : String(password), kind: 'npnp' })
         .then(function (res) {
-          if (!res || res.error) return res;
+          if (!res || !res.token || res.error) throw new Error((res && res.error) || 'decrypt failed');
           return readFileBytes(res.token).then(function (buf) {
-            return { data: new Uint8Array(buf) };
+            // GUI 直接将该字节数组传给 vm.loadProject / new File(...)
+            return new Uint8Array(buf);
           });
         });
     },
