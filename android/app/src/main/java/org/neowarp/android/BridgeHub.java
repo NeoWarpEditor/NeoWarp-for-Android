@@ -2864,16 +2864,28 @@ public class BridgeHub {
     private void addRecent(Uri uri, String name) {
         try {
             JSONArray list = new JSONArray(settings().getString("recentProjects", "[]"));
+            String path = uri.toString();
+            // 重新打开项目只应置顶并刷新打开时间：保留已有 savedAt 与 thumb，
+            // 否则每次从主页打开后缩略图记录都会被清掉，卡片退回占位图标。
+            JSONObject prev = null;
+            for (int i = 0; i < list.length(); i++) {
+                JSONObject it = list.getJSONObject(i);
+                if (path.equals(it.optString("path"))) { prev = it; break; }
+            }
             JSONArray out = new JSONArray();
             JSONObject entry = new JSONObject()
-                    .put("path", uri.toString())
+                    .put("path", path)
                     .put("type", name.endsWith(".js") ? "extension" : "scratch")
                     .put("name", name)
                     .put("openedAt", System.currentTimeMillis());
+            if (prev != null) {
+                if (prev.has("savedAt")) entry.put("savedAt", prev.opt("savedAt"));
+                if (prev.has("thumb")) entry.put("thumb", prev.opt("thumb"));
+            }
             out.put(entry);
             for (int i = 0; i < list.length() && out.length() < MAX_RECENT; i++) {
                 JSONObject it = list.getJSONObject(i);
-                if (!it.optString("path").equals(uri.toString())) out.put(it);
+                if (!path.equals(it.optString("path"))) out.put(it);
             }
             while (out.length() > MAX_RECENT) {
                 JSONArray tmp = new JSONArray();
@@ -2931,6 +2943,16 @@ public class BridgeHub {
     /** 编辑器保存完成时调用：按写流句柄定位最近项目记录，更新保存时间与缩略图 */
     @android.webkit.JavascriptInterface
     public void saveRecentThumb(String handleId, String dataUrl) {
+        saveRecentThumbInternal(handleId, dataUrl, true);
+    }
+
+    /** 打开项目/离开编辑器时抓取的舞台截图：只更新缩略图，不改「编辑于」时间 */
+    @android.webkit.JavascriptInterface
+    public void cacheRecentThumb(String handleId, String dataUrl) {
+        saveRecentThumbInternal(handleId, dataUrl, false);
+    }
+
+    private void saveRecentThumbInternal(String handleId, String dataUrl, boolean edited) {
         try {
             FileHandle h = handle(handleId);
             if (h == null || dataUrl == null || !dataUrl.startsWith("data:image/")) return;
@@ -2941,30 +2963,48 @@ public class BridgeHub {
             if (bytes.length < 64) return;
             File dir = new File(app.getFilesDir(), "recent_thumbs");
             if (!dir.exists()) dir.mkdirs();
-            try (FileOutputStream fos = new FileOutputStream(new File(dir, key))) {
+            // 先写临时文件再原子替换：主页可能在抓帧同时刷新并读取缩略图
+            File out = new File(dir, key);
+            File tmp = new File(dir, key + ".tmp");
+            try (FileOutputStream fos = new FileOutputStream(tmp)) {
                 fos.write(bytes);
             }
-            updateRecentMeta(h.uri.toString(), key);
+            if (!tmp.renameTo(out)) {
+                try (FileOutputStream fos = new FileOutputStream(out)) {
+                    fos.write(bytes);
+                }
+                tmp.delete();
+            }
+            boolean updated = updateRecentMeta(h.uri.toString(), key, edited);
+            if (!updated) {
+                // 抓帧可能早于 openedFile 的 addRecent 落库（或另存为新文件）：
+                // 补一条最近记录再挂上缩略图，避免只写了文件却无记录引用。
+                addRecent(h.uri, h.name != null ? h.name : "project.sb3");
+                updateRecentMeta(h.uri.toString(), key, edited);
+            }
+            notifyWindows("home", "recent-changed", null);
         } catch (Exception e) {
             android.util.Log.e("NeoWarp", "saveRecentThumb", e);
         }
     }
 
-    private void updateRecentMeta(String path, String thumbName) {
+    private boolean updateRecentMeta(String path, String thumbName, boolean edited) {
         try {
             JSONArray list = new JSONArray(settings().getString("recentProjects", "[]"));
             boolean changed = false;
             for (int i = 0; i < list.length(); i++) {
                 JSONObject it = list.getJSONObject(i);
                 if (path.equals(it.optString("path"))) {
-                    it.put("savedAt", System.currentTimeMillis());
+                    if (edited) it.put("savedAt", System.currentTimeMillis());
                     if (thumbName != null) it.put("thumb", thumbName);
                     changed = true;
                     break;
                 }
             }
             if (changed) settings().edit().putString("recentProjects", list.toString()).apply();
+            return changed;
         } catch (Exception ignored) {
+            return false;
         }
     }
 

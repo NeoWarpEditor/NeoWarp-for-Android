@@ -55,6 +55,20 @@ public class NeoWarpBridge {
         BridgeHub.get(activity).writeAbort(handleId);
     }
 
+    /* ---------- 最近项目缩略图（编辑器舞台截图） ---------- */
+
+    /** 保存完成时写入缩略图，并更新保存时间 */
+    @JavascriptInterface
+    public void saveRecentThumb(String handleId, String dataUrl) {
+        BridgeHub.get(activity).saveRecentThumb(handleId, dataUrl);
+    }
+
+    /** 打开项目/离开编辑器时缓存舞台截图：只更新缩略图，不改「编辑于」时间 */
+    @JavascriptInterface
+    public void cacheRecentThumb(String handleId, String dataUrl) {
+        BridgeHub.get(activity).cacheRecentThumb(handleId, dataUrl);
+    }
+
     /* ---------- 打包器导入项目：编辑器分块导出 ---------- */
 
     @JavascriptInterface

@@ -1181,12 +1181,17 @@
         overflow: hidden !important;
         border-radius: 14px !important;
       }
+      #btn-continue .continue-thumb {
+        background: #0e0e10;
+        box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+      }
       #btn-continue .continue-thumb img {
         position: absolute !important;
         inset: 0 !important;
         width: 100% !important;
         height: 100% !important;
-        object-fit: cover !important;
+        /* 完整展示舞台：4:3/自定义比例都在卡片内等比留边，不裁切舞台边缘 */
+        object-fit: contain !important;
       }
       #btn-continue .continue-icon svg { width: 30px; height: 30px; }
       #btn-continue .continue-label { margin-bottom: 1px; }
@@ -2305,14 +2310,28 @@
             document.querySelector('#btn-continue .btn-title').textContent = first.name;
             document.querySelector('#btn-continue .btn-desc').textContent =
               strings.editedAgo.replace('{time}', relativeTime(first.mtime));
-            if (first.thumb) {
-              continueThumbImg.src = '/__thumb/' + first.thumb;
-              continueThumbWrap.hidden = false;
-              continueIcon.hidden = true;
-            } else {
+            const continueFallbackIcon = () => {
               continueIcon.innerHTML = first.type === 'extension' ? ICON_JS : ICON_SCRATCH;
               continueThumbWrap.hidden = true;
               continueIcon.hidden = false;
+            };
+            if (first.thumb) {
+              // 缩略图由编辑器在打开/保存时抓取舞台画面；带时间戳强制刷新同名文件
+              continueThumbImg.onload = () => {
+                continueThumbWrap.hidden = false;
+                continueIcon.hidden = true;
+              };
+              continueThumbImg.onerror = () => {
+                continueThumbImg.removeAttribute('src');
+                continueFallbackIcon();
+              };
+              continueFallbackIcon();
+              continueThumbImg.src = '/__thumb/' + first.thumb + '?v=' + Date.now();
+            } else {
+              continueThumbImg.onload = null;
+              continueThumbImg.onerror = null;
+              continueThumbImg.removeAttribute('src');
+              continueFallbackIcon();
             }
             continueCard.onclick = () => {
               HomePreload.openRecentProject(first.path).then((result) => {
@@ -2340,6 +2359,10 @@
       };
       renderRecent();
       HomePreload.onRecentChanged(renderRecent);
+      // 从编辑器返回主页时兜底刷新（缩略图/编辑时间可能刚更新）
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) renderRecent();
+      });
 
       // ===== 按钮动作 =====
       document.getElementById('btn-solo').addEventListener('click', () => {

@@ -354,31 +354,13 @@
         port.postMessage({ response: { id: data.id, result: null } });
       } else if (data.finish) {
         java.writeFinish(handleId);
-        // NeoWarp: 保存完成 -> 截取舞台画面作为最近项目缩略图（失败静默，
-        // 不影响保存流程）。取舞台 canvas 中尺寸最大的一帧（渲染层），
-        // cover 裁剪到 384x288，JPEG 压缩后交给 Java 存入最近项目记录。
+        // NeoWarp: 保存完成 -> 抓取舞台画面作为最近项目缩略图（失败静默，
+        // 不影响保存流程）。舞台是 WebGL 画布（未保留绘制缓冲），跨任务
+        // drawImage 会得到空帧；改由编辑器侧的 __nwCaptureRecentThumb 走
+        // renderer.requestSnapshot，在同一帧读回真实舞台画面。
         try {
-          var nwCanvasList = document.querySelectorAll('[class*="stage_stage_"] canvas');
-          var nwCv = null;
-          for (var ni = 0; ni < nwCanvasList.length; ni++) {
-            if (!nwCv || nwCanvasList[ni].width * nwCanvasList[ni].height > nwCv.width * nwCv.height) {
-              nwCv = nwCanvasList[ni];
-            }
-          }
-          if (nwCv && nwCv.width > 8 && nwCv.height > 8) {
-            var nwSmall = document.createElement('canvas');
-            nwSmall.width = 384;
-            nwSmall.height = 288;
-            var nwCtx = nwSmall.getContext('2d');
-            nwCtx.fillStyle = '#0e0e10';
-            nwCtx.fillRect(0, 0, nwSmall.width, nwSmall.height);
-            var nwS = Math.max(nwSmall.width / nwCv.width, nwSmall.height / nwCv.height);
-            var nwDw = nwCv.width * nwS, nwDh = nwCv.height * nwS;
-            try {
-              nwCtx.drawImage(nwCv, (nwSmall.width - nwDw) / 2, (nwSmall.height - nwDh) / 2, nwDw, nwDh);
-              var nwUrl = nwSmall.toDataURL('image/jpeg', 0.62);
-              if (java.saveRecentThumb) java.saveRecentThumb(handleId, nwUrl);
-            } catch (nwErr) {}
+          if (typeof window.__nwCaptureRecentThumb === 'function') {
+            window.__nwCaptureRecentThumb(handleId, true);
           }
         } catch (nwErr) {}
         port.postMessage({ response: { id: data.id, result: null } });
@@ -5132,6 +5114,143 @@
     },
     sendCollabProjectUpdate: function (project) { return inv('collabSend', { project: project }); }
   };
+
+  /* ── 最近项目舞台缩略图 ──
+     主页「继续上次项目」与最近列表用 filesDir/recent_thumbs/<md5>.jpg。
+     舞台画布是 WebGL（未开启 preserveDrawingBuffer），只能在渲染任务内
+     用 renderer.requestSnapshot 读回帧：打开项目后多拍几帧覆盖加载过程
+     中的过渡画面；离开编辑器（切后台/关闭文件）时补拍最终画面；保存
+     完成时由写流 finish 回调传 edited=true 更新缩略图与保存时间。
+     打开/离开时的抓帧只调用 cacheRecentThumb，不篡改「编辑于」时间。 */
+  if (WIN_TYPE === 'editor') {
+    (function () {
+      var curHandle = null;
+      var timers = [];
+      var lastCached = '';
+      var lastCachedHandle = '';
+      var captureSeq = 0;
+      var appliedSeq = 0;
+
+      function clearTimers() {
+        while (timers.length) clearTimeout(timers.pop());
+      }
+
+      function saveJpeg(jpeg, handle, edited, seq) {
+        if (!jpeg || seq < appliedSeq) return;
+        appliedSeq = seq;
+        try {
+          if (edited) {
+            lastCached = jpeg;
+            lastCachedHandle = handle;
+            if (java && java.saveRecentThumb) java.saveRecentThumb(handle, jpeg);
+          } else {
+            if (jpeg === lastCached && handle === lastCachedHandle) return;
+            lastCached = jpeg;
+            lastCachedHandle = handle;
+            if (java && java.cacheRecentThumb) {
+              java.cacheRecentThumb(handle, jpeg);
+            } else if (java && java.saveRecentThumb) {
+              java.saveRecentThumb(handle, jpeg);
+            }
+          }
+        } catch (e) {}
+      }
+
+      function encodeThumb(dataURL, handle, edited, seq) {
+        if (!dataURL || dataURL.indexOf('data:image/') !== 0) return;
+        try {
+          var img = new Image();
+          img.onload = function () {
+            try {
+              if (!img.width || !img.height) return;
+              var out = document.createElement('canvas');
+              out.width = 384;
+              out.height = 288;
+              var ctx = out.getContext('2d');
+              ctx.fillStyle = '#0e0e10';
+              ctx.fillRect(0, 0, 384, 288);
+              // 完整保留舞台：按比例缩进 4:3 画布，不裁切自定义比例舞台边缘
+              var s = Math.min(384 / img.width, 288 / img.height);
+              var dw = img.width * s, dh = img.height * s;
+              ctx.drawImage(img, (384 - dw) / 2, (288 - dh) / 2, dw, dh);
+              saveJpeg(out.toDataURL('image/jpeg', 0.72), handle, edited, seq);
+            } catch (e) {}
+          };
+          img.onerror = function () {};
+          img.src = dataURL;
+        } catch (e) {}
+      }
+
+      function captureStage(handle, edited) {
+        if (!handle) return;
+        var vm = window.vm;
+        if (!vm || !vm.runtime || !vm.renderer ||
+            !vm.renderer.requestSnapshot || !vm.renderer.draw) return;
+        var r = vm.renderer;
+        var seq = ++captureSeq;
+        try {
+          r.requestSnapshot(function (dataURL) {
+            encodeThumb(dataURL, handle, edited, seq);
+          });
+          r.draw();
+        } catch (e) {}
+      }
+
+      function noteOpened(id) {
+        curHandle = id ? String(id) : null;
+        lastCached = '';
+        lastCachedHandle = '';
+        appliedSeq = 0;
+        clearTimers();
+        if (!curHandle) return;
+        var handle = curHandle;
+        // 项目加载/舞台首帧时间不定：分档重拍，后拍覆盖前拍
+        var delays = [300, 800, 1600, 3000, 5000, 8000, 12000];
+        for (var i = 0; i < delays.length; i++) {
+          (function (delay) {
+            timers.push(setTimeout(function () {
+              if (curHandle === handle) captureStage(handle, false);
+            }, delay));
+          })(delays[i]);
+        }
+      }
+
+      function flushThumb() {
+        clearTimers();
+        if (curHandle) captureStage(curHandle, false);
+      }
+
+      function noteClosed() {
+        if (curHandle) captureStage(curHandle, false);
+        curHandle = null;
+        clearTimers();
+      }
+
+      var EP = window.EditorPreload;
+      if (EP && typeof EP.openedFile === 'function') {
+        var origOpenedFile = EP.openedFile;
+        EP.openedFile = function (id) {
+          try { noteOpened(id); } catch (e) {}
+          return origOpenedFile.apply(this, arguments);
+        };
+        var origClosedFile = EP.closedFile;
+        EP.closedFile = function () {
+          try { noteClosed(); } catch (e) {}
+          return origClosedFile.apply(this, arguments);
+        };
+      }
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) flushThumb();
+      });
+      window.addEventListener('pagehide', flushThumb);
+
+      // 保存写流 finish 回调（上方写流处理器）调用：edited=true 同时刷新保存时间
+      window.__nwCaptureRecentThumb = function (handleId, edited) {
+        var handle = handleId ? String(handleId) : curHandle;
+        if (handle) captureStage(handle, edited !== false);
+      };
+    })();
+  }
 
   /* ── SOLO 舞台帧泵 ──
      宿主编辑器被 solo 全屏覆盖后 Activity 进入 stopped 态，WebView 的
