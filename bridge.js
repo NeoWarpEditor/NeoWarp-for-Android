@@ -5735,6 +5735,8 @@
       getSession: function () { return inv('collabGetSession'); },
       getTheme: function () { return inv('getTheme'); },
       getLocalIP: function () { return inv('collabGetLocalIP'); },
+      // Android 17+ 本地网络权限：旧系统立即返回 true；需要时弹系统授权框
+      ensureLanPermission: function () { return inv('collabEnsureLanPermission'); },
       discoverSessions: function (port) { return inv('collabDiscover', { port: port }); },
       startHost: function (password, port, permissions, nickname, avatar) { return inv('collabStartHost', { password: password, port: port, permissions: permissions, nickname: nickname, avatar: avatar }); },
       endHost: function () { return inv('collabEnd'); },
@@ -5752,6 +5754,7 @@
       onCollaborationEnded: function (callback) { on('collab', 'collaboration-ended', callback); },
       onPermissionDenied: function (callback) { on('collab', 'permission-denied', callback); },
       onFocusChat: function (callback) { on('collab', 'focus-chat', callback); },
+      onSetupMode: function (callback) { on('collab', 'setup-mode', callback); },
       onEndRequested: function (callback) { on('collab', 'end-requested', callback); },
       onLeaveRequested: function (callback) { on('collab', 'leave-requested', callback); },
       // Java broadcastTheme 用窗口 type 'collaboration' 作 module、推裸主题字符串；

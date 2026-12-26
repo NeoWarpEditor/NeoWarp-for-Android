@@ -331,11 +331,20 @@
     }
     setError(el.hostError, '');
     setBusy(el.btnStartHost, true, '正在启动…');
-    Preload.startHost(password, port, {
+    var hostPerms = {
       allowAddExtension: el.permAddExtension.checked,
       allowDeleteExtension: el.permDeleteExtension.checked,
       allowDeleteSprite: el.permDeleteSprite.checked
-    }, el.hostNickname.value.trim(), state.hostAvatar);
+    };
+    var hostNick = el.hostNickname.value.trim();
+    ensureLanPermission().then(function (allowed) {
+      if (!allowed) {
+        setBusy(el.btnStartHost, false, '发起协作');
+        setError(el.hostError, '请在系统设置中允许 NeoWarp 访问本地网络（附近设备）后重试');
+        return;
+      }
+      Preload.startHost(password, port, hostPerms, hostNick, state.hostAvatar);
+    });
   });
 
   /* ===== 加入协作：局域网发现 ===== */
@@ -461,6 +470,15 @@
     });
   }
 
+  // Android 17+ 本地网络保护：首次访问局域网前请求 ACCESS_LOCAL_NETWORK。
+  // 旧系统没有该权限，Java 直接返回 true，不会弹窗。
+  function ensureLanPermission () {
+    if (!Preload.ensureLanPermission) return Promise.resolve(true);
+    return Preload.ensureLanPermission().then(function (ok) {
+      return ok !== false;
+    }).catch(function () { return true; });
+  }
+
   function runDiscovery () {
     if (state.scanning) return;
     state.scanning = true;
@@ -468,7 +486,15 @@
     el.btnRefresh.classList.add('spinning');
     el.viewJoin.classList.add('scanning');
     discoveryState('loading', '正在搜索附近的协作房间…');
-    Preload.discoverSessions(parseInt(el.joinPort.value, 10) || 8080).then(function (result) {
+    ensureLanPermission().then(function (allowed) {
+      if (!allowed) {
+        discoveryState('error', '无法访问局域网',
+          '请在系统设置中允许 NeoWarp 访问本地网络（附近设备）后重试。', '重新搜索', runDiscovery);
+        return null;
+      }
+      return Preload.discoverSessions(parseInt(el.joinPort.value, 10) || 8080);
+    }).then(function (result) {
+      if (result === null) return;
       if (result && result.success) {
         renderDiscovery(result.sessions);
       } else {
@@ -508,7 +534,14 @@
     }
     setError(el.joinError, '');
     setBusy(el.btnJoin, true, '正在连接…');
-    Preload.joinConnect(ip, port, password, el.joinNickname.value.trim(), state.joinAvatar);
+    ensureLanPermission().then(function (allowed) {
+      if (!allowed) {
+        setBusy(el.btnJoin, false, '加入协作');
+        setError(el.joinError, '请在系统设置中允许 NeoWarp 访问本地网络（附近设备）后重试');
+        return;
+      }
+      Preload.joinConnect(ip, port, password, el.joinNickname.value.trim(), state.joinAvatar);
+    });
   });
 
   /* ===== 聊天：成员列表 ===== */
@@ -919,6 +952,23 @@
     Preload.onLeaveRequested(function () {
       if (state.role !== 'participant') return;
       Preload.leave().then(function () { Preload.closeWindow(); });
+    });
+  }
+
+  // 复用已存在的协作窗口时由 Java 推入本次请求的 mode（host/join 表单）
+  if (Preload.onSetupMode) {
+    Preload.onSetupMode(function (data) {
+      var mode = data && data.mode === 'host' ? 'host' : 'join';
+      state.mode = mode;
+      state.role = null;
+      resetSetupButtons();
+      if (mode === 'host') {
+        showView('host');
+        setTimeout(function () { el.hostPassword.focus(); }, 120);
+      } else {
+        showView('join');
+        runDiscovery();
+      }
     });
   }
 

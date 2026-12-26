@@ -100,6 +100,8 @@ public class BridgeHub {
     /** 协作会话/扫描期间的 Wi-Fi 低延迟锁与组播锁，防止手机 Wi-Fi 省电丢包导致连不上/搜不到 */
     private android.net.wifi.WifiManager.WifiLock collabSessionWifiLock, collabDiscoverWifiLock;
     private android.net.wifi.WifiManager.MulticastLock collabSessionMulticastLock, collabDiscoverMulticastLock;
+    /** 等待系统「本地网络」权限弹窗结果的回调（Android 17+ ACCESS_LOCAL_NETWORK） */
+    private final Map<NWActivity, String> lanPermWaiters = new ConcurrentHashMap<>();
 
     /* ---------------- 未保存状态（退出确认用） ---------------- */
     /** 各窗口是否有未保存改动，key = 窗口 Activity 实例 */
@@ -547,12 +549,23 @@ public class BridgeHub {
                     reply(cbId, "{\"success\":true}");
                     return;
                 }
-                /* 协作是浮动聊天窗，底层需要一个可见编辑器承载工程（权威源 /
-                   接收对端工程后 apply）。host-from-file 路径已单独拉起编辑器，
-                   这里覆盖 host-from-new 与 join：editor 不存在时补一个可见窗口。
-                   协作编辑器必须可见（不同于 SOLO 的透明宿主），用户要边看边改。 */
-                if ("collaboration".equals(type) && caller != null && getEditor() == null) {
-                    WindowActivity.show(caller, "editor", null);
+                /* 协作窗口：
+                   - 已有进行中的会话（host/join）时只前置窗口并切回聊天，不重置会话；
+                   - 无活动会话时按本次请求的 mode 打开协作窗并确保可见编辑器宿主存在
+                     （协作编辑器必须可见，不同于 SOLO 的透明宿主）。
+                     复用旧协作窗时必须补发 setup-mode：windowPayloads 只在新建窗口时写入，
+                     否则从主页点「发起协作」可能看到上一次遗留的加入表单（反之亦然）。 */
+                if ("collaboration".equals(type)) {
+                    if (caller == null) { reply(cbId, "{\"success\":true}"); return; }
+                    if (collabHost != null || collabJoin != null) {
+                        focusCollabChat();
+                        reply(cbId, "{\"success\":true}");
+                        return;
+                    }
+                    if (getEditor() == null) WindowActivity.show(caller, "editor", null);
+                    openCollabSetupWindow(caller, payload);
+                    reply(cbId, "{\"success\":true}");
+                    return;
                 }
                 if ("solo".equals(type) || "solo-stage".equals(type)) {
                     BridgeHub.get(caller).startSoloFramePump();
@@ -1245,6 +1258,28 @@ public class BridgeHub {
                 reply(cbId, ok());
                 return;
             }
+            case "collabEnsureLanPermission": {
+                // Android 17+（API 37）本地网络保护：访问/监听局域网设备需要
+                // ACCESS_LOCAL_NETWORK 运行时权限。旧系统没有该权限（getPermissionInfo
+                // 抛 NameNotFound）直接放行，避免无意义的权限弹窗。
+                final String perm = "android.permission.ACCESS_LOCAL_NETWORK";
+                boolean known = false;
+                try {
+                    app.getPackageManager().getPermissionInfo(perm, 0);
+                    known = true;
+                } catch (Throwable ignored) {}
+                if (!known) { reply(cbId, jstr(true)); return; }
+                boolean granted = false;
+                try {
+                    granted = app.checkSelfPermission(perm)
+                            == android.content.pm.PackageManager.PERMISSION_GRANTED;
+                } catch (Throwable ignored) {}
+                if (granted) { reply(cbId, jstr(true)); return; }
+                if (!(caller instanceof NWActivity)) { reply(cbId, jstr(false)); return; }
+                lanPermWaiters.put((NWActivity) caller, cbId);
+                ((NWActivity) caller).requestAppPermissions(new String[]{perm}, 9102);
+                return;
+            }
             case "collabDiscover": {
                 final int port = args == null ? 8080 : args.optInt("port", 8080);
                 final String cb = cbId;
@@ -1257,9 +1292,10 @@ public class BridgeHub {
                         JSONArray sessions = CollabEngine.discoverSessions(port, extraLocal, extraGw);
                         JSONObject r = new JSONObject().put("success", true).put("sessions", sessions);
                         reply(cb, r.toString());
-                    } catch (Exception e) {
+                    } catch (Throwable e) {
+                        // Error（如 OOM）也必须回复，否则前端 Promise 永不 settle，一直卡在“正在搜索”
                         try { reply(cb, new JSONObject().put("success", false).put("sessions", new JSONArray()).put("error", String.valueOf(e)).toString()); }
-                        catch (Exception ignored) {}
+                        catch (Throwable ignored) {}
                     } finally {
                         releaseCollabLocks(false);
                     }
@@ -2007,11 +2043,18 @@ public class BridgeHub {
                             .put("name", name);
                     // host 需要承载工程的编辑器作为权威源（对齐桌面版：协作底层
                     // 始终是编辑器窗口，协作聊天是浮动小窗）。先把选中的 sb3 设为
-                    // 编辑器初始文件并拉起编辑器，编辑器启动后 getInitialFile 会加载它；
+                    // 编辑器初始文件并拉起/重载编辑器，编辑器 getInitialFile 会加载它；
                     // 再打开浮动的协作聊天窗叠在上面。
+                    // 复用已有编辑器时它不会再次调用 getInitialFile，必须重新加载页面，
+                    // 否则新建的协作房间以旧工程为权威状态。
                     pendingInitialFile = uri;
-                    WindowActivity.show(activity, "editor", null);
-                    WindowActivity.show(activity, "collaboration", payload.toString());
+                    NWActivity existingEditor = getEditor();
+                    if (existingEditor != null) {
+                        existingEditor.evaluateJs("location.reload()");
+                    } else {
+                        WindowActivity.show(activity, "editor", null);
+                    }
+                    openCollabSetupWindow(activity, payload);
                     reply(p.cbId, new JSONObject().put("result", "opened").toString());
                     return;
                 }
@@ -2405,6 +2448,12 @@ public class BridgeHub {
         } catch (Throwable ignored) {}
     }
 
+    /** 系统本地网络权限弹窗结果回调（NWActivity.requestAppPermissions code=9102） */
+    public void onLanPermissionResult(NWActivity who, boolean granted) {
+        String cb = lanPermWaiters.remove(who);
+        if (cb != null) reply(cb, jstr(granted));
+    }
+
     /** 获取/释放 Wi-Fi 锁与组播锁：session=true 为会话期持有，false 为房间扫描期临时持有。 */
     private synchronized void acquireCollabLocks(boolean session) {
         try {
@@ -2484,6 +2533,27 @@ public class BridgeHub {
         if (caller == null) caller = findFirstByType("home");
         if (caller != null) {
             WindowActivity.show(caller, "collaboration", "{\"mode\":\"chat\"}");
+        }
+    }
+
+    /** 打开（或复用并重置）协作窗口到请求的 host/join 表单。
+     *  复用旧窗口时 windowPayloads 不会经 onWindowCreated 更新，且页面不会重新
+     *  getMode，因此这里主动写 payload 并推 setup-mode 事件让页面切换视图。 */
+    private void openCollabSetupWindow(NWActivity caller, JSONObject payload) {
+        if (caller == null) return;
+        String payloadStr = payload == null ? null : payload.toString();
+        if (payloadStr != null) windowPayloads.put("collaboration", payloadStr);
+        boolean existed = findFirstByType("collaboration") != null;
+        WindowActivity.show(caller, "collaboration", payloadStr);
+        if (existed && payload != null) {
+            String mode = payload.optString("mode", "host");
+            NWActivity w = findFirstByType("collaboration");
+            if (w != null) {
+                try {
+                    w.evaluateJs("__nw.evt('collab','setup-mode',"
+                            + jq(new JSONObject().put("mode", mode)) + ")");
+                } catch (Exception ignored) {}
+            }
         }
     }
 

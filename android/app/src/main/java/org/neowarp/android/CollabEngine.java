@@ -10,10 +10,18 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.InterfaceAddress;
+import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
+import java.nio.ByteBuffer;
+import java.nio.channels.SelectionKey;
+import java.nio.channels.Selector;
+import java.nio.channels.SocketChannel;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
@@ -1332,10 +1340,12 @@ public class CollabEngine {
             try {
                 serverSocket = new ServerSocket();
                 serverSocket.setReuseAddress(true);
-                // Android 上必须监听通配地址 0.0.0.0：手机常同时有移动数据(10.x)、
-                // Wi-Fi(192.168.x)、Wi-Fi Direct(p2p0 192.168.49.x) 与热点(ap0)，
-                // 若只绑单一网卡 IP，选错网卡时其他 Wi-Fi/热点设备连接会直接被拒绝。
-                serverSocket.bind(new InetSocketAddress(port));
+                // 显式绑定 IPv4 通配地址 0.0.0.0：手机常同时有移动数据(10.x)、
+                // Wi-Fi(192.168.x)、Wi-Fi Direct(p2p0) 与热点(ap0)，只绑单一网卡 IP
+                // 会让其他网段的设备连接被拒；同时避免某些内核把通配 bind 解析成
+                // 只监听 IPv6(::) 导致 IPv4 客户端全部连不上。
+                serverSocket.bind(new InetSocketAddress(
+                        InetAddress.getByAddress(new byte[]{0, 0, 0, 0}), port));
             } catch (IOException e) {
                 serverSocket = null;
                 lastError = "端口被占用，请更换端口";
@@ -2805,7 +2815,9 @@ public class CollabEngine {
 
     /**
      * 扫描局域网内指定端口的协作房间（协议与桌面版一致：HTTP GET /discover）。
-     * 使用原生 Socket 直连（不经过系统 HTTP 代理/VPN 代理），按网卡优先级扫描并在末尾补扫。
+     * 使用非阻塞 NIO 并行探测候选地址（直连 SocketChannel，不经过系统 HTTP 代理；
+     * 单线程同时发起全部连接，约 2 秒内完成整个网段，不像分波次线程池那样
+     * 依赖上百个线程、也不会因等待超时截断而漏掉网段后半段的主机）。
      * 阻塞调用，必须由调用方放到子线程。
      */
     public static JSONArray discoverSessions(int port) {
@@ -2818,56 +2830,66 @@ public class CollabEngine {
      * @param extraGatewayIPs 系统 Wi-Fi DHCP / 路由网关 IPv4（用于把网关所在 /24 也纳入主扫描）
      */
     public static JSONArray discoverSessions(int port, List<String> extraLocalIPs, List<String> extraGatewayIPs) {
-        final java.util.List<JSONObject> foundList = java.util.Collections.synchronizedList(new java.util.ArrayList<JSONObject>());
-        final java.util.Set<String> seenRooms = java.util.concurrent.ConcurrentHashMap.newKeySet();
-        final java.util.Set<String> respondedIps = java.util.concurrent.ConcurrentHashMap.newKeySet();
-
         final int probePort = (port >= 1 && port <= 65535) ? port : 8080;
+        final java.util.LinkedHashSet<String> ordered = new java.util.LinkedHashSet<>();
 
+        // 1. 回环与本机 IPv4（含系统提示的 Wi-Fi/有线地址）优先
+        ordered.add("127.0.0.1");
         final java.util.LinkedHashSet<String> localIPs = new java.util.LinkedHashSet<>();
-        if (extraLocalIPs != null) for (String ip : extraLocalIPs) {
-            if (ipv4ToLong(ip) >= 0 && !ip.startsWith("127.")) localIPs.add(ip);
+        if (extraLocalIPs != null) {
+            for (String ip : extraLocalIPs) {
+                if (ip != null && ipv4ToLong(ip) >= 0 && !ip.startsWith("127.")) localIPs.add(ip);
+            }
         }
-        final java.util.TreeSet<Long> primaryNums = new java.util.TreeSet<>();
-        final java.util.TreeSet<Long> secondaryNums = new java.util.TreeSet<>();
+        try {
+            java.util.Enumeration<NetworkInterface> nifs = NetworkInterface.getNetworkInterfaces();
+            while (nifs != null && nifs.hasMoreElements()) {
+                NetworkInterface nif = nifs.nextElement();
+                if (nif == null || nif.isLoopback() || !nif.isUp()) continue;
+                java.util.Enumeration<InetAddress> addrs = nif.getInetAddresses();
+                while (addrs.hasMoreElements()) {
+                    InetAddress a = addrs.nextElement();
+                    if (a instanceof Inet4Address && !a.isLoopbackAddress() && !a.isLinkLocalAddress()) {
+                        localIPs.add(a.getHostAddress());
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        ordered.addAll(localIPs);
 
-        // 网关所在 /24 也纳入主扫描（覆盖 /23、/22 大子网中本机不在的那半个 /24）
+        // 2. 各局域网接口所在 /24（Wi-Fi/热点/有线/网关网段优先；移动数据、VPN 等跳过）
+        final java.util.LinkedHashSet<Long> primary = new java.util.LinkedHashSet<>();
+        final java.util.LinkedHashSet<Long> secondary = new java.util.LinkedHashSet<>();
         if (extraGatewayIPs != null) {
             for (String gw : extraGatewayIPs) {
                 long g = ipv4ToLong(gw);
-                if (g >= 0 && (gw.startsWith("192.168.") || isPrivateIpv4(gw))) {
-                    addSlash24(g, primaryNums);
-                }
+                if (g >= 0 && !gw.startsWith("127.") && isPrivateIpv4(gw)) addSlash24(g, primary);
             }
         }
-
         try {
-            java.util.Enumeration<java.net.NetworkInterface> nifs = java.net.NetworkInterface.getNetworkInterfaces();
-            while (nifs.hasMoreElements()) {
-                java.net.NetworkInterface nif = nifs.nextElement();
-                if (nif.isLoopback() || !nif.isUp()) continue;
+            java.util.Enumeration<NetworkInterface> nifs = NetworkInterface.getNetworkInterfaces();
+            while (nifs != null && nifs.hasMoreElements()) {
+                NetworkInterface nif = nifs.nextElement();
+                if (nif == null || nif.isLoopback() || !nif.isUp()) continue;
                 String iname = nif.getName() == null ? "" : nif.getName().toLowerCase(Locale.US);
-                java.util.List<java.net.InterfaceAddress> ias = nif.getInterfaceAddresses();
-                for (java.net.InterfaceAddress ia : ias) {
-                    java.net.InetAddress addr = ia.getAddress();
-                    if (!(addr instanceof java.net.Inet4Address) || addr.isLoopbackAddress()
-                            || addr.isLinkLocalAddress()) continue;
+                if (isNonLanInterface(iname)) continue; // 移动数据/VPN 网段不做整段空扫
+                for (InterfaceAddress ia : nif.getInterfaceAddresses()) {
+                    if (ia == null) continue;
+                    InetAddress addr = ia.getAddress();
+                    if (!(addr instanceof Inet4Address) || addr.isLoopbackAddress() || addr.isLinkLocalAddress()) continue;
                     String ip = addr.getHostAddress();
-                    localIPs.add(ip);
-                    if (isNonLanInterface(iname)) continue; // 移动数据/VPN 网段不做整段空扫
                     long v = ipv4ToLong(ip);
-                    if (v < 0) continue;
-                    java.util.TreeSet<Long> target = isPrimaryLanInterface(iname) ? primaryNums : secondaryNums;
+                    if (v < 0 || !isPrivateIpv4(ip)) continue; // 公网地址不整段扫描
+                    java.util.LinkedHashSet<Long> target = isPrimaryLanInterface(iname) ? primary : secondary;
                     addSlash24(v, target);
-                    // 前缀比 /24 更小时把所在子网内超出本机 /24 的部分也补齐（前缀比 /24 大时限制在 /24 内）
+                    // 前缀比 /24 更小的大子网（/23 等）：补齐本机相邻 ±768 地址（含相邻 /24），
+                    // 其余仍交给主 /24；限制总数避免异常大子网产生海量探测。
                     int prefix = ia.getNetworkPrefixLength();
-                    if (prefix < 24 && prefix > 0) {
+                    if (prefix < 24 && prefix >= 16) {
                         long mask = (0xffffffffL << (32 - prefix)) & 0xffffffffL;
-                        long net = v & mask;
-                        long bcast = net | (~mask & 0xffffffffL);
-                        long start = net + 1, end = bcast - 1;
-                        // 限制超大子网扫描规模：仅补本机相邻 ±512 地址
-                        long lo = Math.max(start, v - 512), hi = Math.min(end, v + 512);
+                        long net = (v & mask) + 1;
+                        long bcast = (v & mask) | (~mask & 0xffffffffL);
+                        long lo = Math.max(net, v - 768), hi = Math.min(bcast - 1, v + 768);
                         for (long x = lo; x <= hi; x++) {
                             long mod = x & 0xffL;
                             if (mod != 0 && mod != 255) target.add(x);
@@ -2876,42 +2898,51 @@ public class CollabEngine {
                 }
             }
         } catch (Throwable ignored) {}
-
-        if (extraLocalIPs != null) {
-            for (String ip : extraLocalIPs) {
-                long v = ipv4ToLong(ip);
-                if (v >= 0 && !ip.startsWith("127.")) addSlash24(v, primaryNums);
-            }
+        // 系统提示的本机 IP 所在 /24 也并入主扫描
+        for (String ip : localIPs) {
+            long v = ipv4ToLong(ip);
+            if (v >= 0 && isPrivateIpv4(ip)) addSlash24(v, primary);
         }
+        for (Long v : primary) ordered.add(longToIpv4(v));
+        for (Long v : secondary) ordered.add(longToIpv4(v));
 
-        // 候选顺序：本机回环与本机 IP 最前 → Wi-Fi/热点/有线网段 → 其他私网网段
-        java.util.LinkedHashSet<String> ordered = new java.util.LinkedHashSet<>();
-        ordered.add("127.0.0.1");
-        ordered.addAll(localIPs);
-        final java.util.Set<String> retrySet = new java.util.HashSet<>();
-        retrySet.add("127.0.0.1");
-        retrySet.addAll(localIPs);
-        for (Long v : primaryNums) {
-            String ip = longToIpv4(v);
-            ordered.add(ip);
-            retrySet.add(ip);
+        final List<String> candidates = new ArrayList<>();
+        for (String ip : ordered) {
+            if (candidates.size() >= 1536) break; // 极端多网卡环境的上限保护
+            candidates.add(ip);
         }
-        for (Long v : secondaryNums) ordered.add(longToIpv4(v));
+        final List<JSONObject> raw = probeDiscoverBulk(candidates, probePort, 1900, 3000);
 
-        final java.util.List<String> wave1 = new java.util.ArrayList<>(ordered);
-        scanDiscoverBatch(wave1, probePort, 1600, 1300, 4200L, foundList, seenRooms, respondedIps);
-
-        // 二次补扫主网段中第一轮未应答的地址：真机 Wi-Fi ARP 解析或对端 Wi-Fi 省电首包常被丢弃
-        final java.util.List<String> retryList = new java.util.ArrayList<>();
-        for (String ip : retrySet) {
-            if (!respondedIps.contains(ip)) retryList.add(ip);
-        }
-        if (!retryList.isEmpty()) {
-            scanDiscoverBatch(retryList, probePort, 1400, 1100, 2400L, foundList, seenRooms, respondedIps);
-        }
-
+        // 去重：同一房间 id 在多个地址（如回环 + 本机网卡）应答时只留一条，
+        // 优先保留真实网卡地址（便于展示/分享），回环地址仅在没有其他地址时保留。
         JSONArray arr = new JSONArray();
-        for (JSONObject o : foundList) arr.put(o);
+        java.util.LinkedHashMap<String, JSONObject> byRoom = new java.util.LinkedHashMap<>();
+        for (JSONObject info : raw) {
+            if (!info.optBoolean("ok", false)) continue;
+            String roomId = info.optString("id", "");
+            String ip = info.optString("__probeIp", "");
+            String key = !roomId.isEmpty() ? "id:" + roomId
+                    : "name:" + info.optString("roomName", "") + "|" + info.optInt("port", probePort);
+            JSONObject found = new JSONObject();
+            try {
+                found.put("id", roomId);
+                found.put("ip", ip);
+                found.put("port", info.optInt("port", probePort));
+                found.put("roomName", info.optString("roomName", ""));
+                found.put("hostName", info.optString("hostName", ""));
+                found.put("hostAvatar", info.optString("hostAvatar", ""));
+                found.put("onlineCount", info.optInt("onlineCount", 1));
+            } catch (JSONException ignored) {}
+            JSONObject existing = byRoom.get(key);
+            if (existing != null) {
+                if ("127.0.0.1".equals(existing.optString("ip", "")) && !ip.isEmpty() && !"127.0.0.1".equals(ip)) {
+                    try { existing.put("ip", ip); } catch (JSONException ignored) {}
+                }
+                continue;
+            }
+            byRoom.put(key, found);
+            arr.put(found);
+        }
         return arr;
     }
 
@@ -2920,144 +2951,197 @@ public class CollabEngine {
         for (int i = 1; i < 255; i++) out.add(base | i);
     }
 
-    private static void scanDiscoverBatch(final List<String> ips, final int port,
-                                           final int connectTimeoutMs, final int readTimeoutMs,
-                                           long maxWaitMs,
-                                           final List<JSONObject> results,
-                                           final Set<String> seenRooms,
-                                           final Set<String> respondedIps) {
-        if (ips.isEmpty()) return;
-        final long deadline = System.currentTimeMillis() + maxWaitMs;
-        final java.util.concurrent.ExecutorService pool =
-                java.util.concurrent.Executors.newFixedThreadPool(Math.min(128, ips.size()),
-                        new java.util.concurrent.ThreadFactory() {
-                            @Override public Thread newThread(Runnable r) {
-                                Thread t = new Thread(r, "nw-discover-probe");
-                                t.setDaemon(true);
-                                return t;
-                            }
-                        });
-        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(ips.size());
-        for (final String ip : ips) {
-            try {
-                pool.execute(new Runnable() {
-                    @Override public void run() {
-                        try {
-                            if (System.currentTimeMillis() >= deadline || Thread.currentThread().isInterrupted()) return;
-                            JSONObject info = probeDiscover(ip, port, connectTimeoutMs, readTimeoutMs);
-                            if (info != null && info.optBoolean("ok", false)) {
-                                respondedIps.add(ip);
-                                String roomId = info.optString("id", "");
-                                String key = !roomId.isEmpty() ? "id:" + roomId
-                                        : "name:" + info.optString("roomName", "") + "|" + info.optInt("port", port);
-                                if (seenRooms.add(key)) {
-                                    JSONObject found = new JSONObject();
-                                    found.put("id", roomId);
-                                    found.put("ip", ip);
-                                    found.put("port", info.optInt("port", port));
-                                    found.put("roomName", info.optString("roomName", ""));
-                                    found.put("hostName", info.optString("hostName", ""));
-                                    found.put("hostAvatar", info.optString("hostAvatar", ""));
-                                    found.put("onlineCount", info.optInt("onlineCount", 1));
-                                    results.add(found);
-                                }
-                            }
-                        } catch (Throwable ignored) {
-                        } finally {
-                            latch.countDown();
-                        }
-                    }
-                });
-            } catch (Throwable e) {
-                latch.countDown();
-            }
-        }
-        try {
-            long remain = Math.max(200L, deadline - System.currentTimeMillis());
-            latch.await(remain, java.util.concurrent.TimeUnit.MILLISECONDS);
-        } catch (InterruptedException ignored) {
-            Thread.currentThread().interrupt();
-        } finally {
-            pool.shutdownNow();
-            try {
-                pool.awaitTermination(500, java.util.concurrent.TimeUnit.MILLISECONDS);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
+    /** 单个非阻塞探测状态。 */
+    private static final class DiscoverProbe {
+        final String ip;
+        final SocketChannel channel;
+        final ByteArrayOutputStream resp = new ByteArrayOutputStream();
+        ByteBuffer reqBuf;
+        int phase; // 0=connecting, 1=writing request, 2=reading response
+        DiscoverProbe(String ip, SocketChannel channel) {
+            this.ip = ip;
+            this.channel = channel;
         }
     }
 
-    /** 原生 Socket 直连 GET /discover（绕过系统 HTTP 代理）；超时或失败返回 null。 */
-    private static JSONObject probeDiscover(String ip, int port, int connectTimeoutMs, int readTimeoutMs) {
-        Socket s = new Socket();
+    /**
+     * 非阻塞并行探测：一次向所有候选 IP 发起 connect，单线程 Selector 回收响应。
+     * 全程只用 1 个线程 + 1 个 Selector，避免手机上创建上百线程与分波次超时截断。
+     */
+    private static List<JSONObject> probeDiscoverBulk(List<String> ips, int port,
+                                                       int connectTimeoutMs, int overallTimeoutMs) {
+        final List<JSONObject> out = new ArrayList<>();
+        if (ips == null || ips.isEmpty()) return out;
+        Selector selector = null;
+        final java.util.LinkedHashSet<DiscoverProbe> probes = new java.util.LinkedHashSet<>();
         try {
-            try { s.setTcpNoDelay(true); } catch (IOException ignored) {}
-            s.connect(new InetSocketAddress(ip, port), connectTimeoutMs);
-            s.setSoTimeout(readTimeoutMs);
-            OutputStream out = s.getOutputStream();
-            String req = "GET /discover HTTP/1.1\r\nHost: " + ip + ":" + port
-                    + "\r\nAccept: application/json\r\nConnection: close\r\n\r\n";
-            out.write(req.getBytes(StandardCharsets.US_ASCII));
-            out.flush();
-
-            java.io.BufferedInputStream in = new java.io.BufferedInputStream(s.getInputStream());
-            ByteArrayOutputStream head = new ByteArrayOutputStream();
-            int last = 0, nread;
-            while (head.size() < 16384) {
-                int c = in.read();
-                if (c < 0) return null;
-                head.write(c);
-                last = ((last << 8) | c) & 0xffffffff;
-                if (last == 0x0d0a0d0a) break;
-            }
-            String headerText = head.toString("ISO-8859-1");
-            String[] lines = headerText.split("\r\n");
-            if (lines.length == 0) return null;
-            String[] status = lines[0].split(" ");
-            if (status.length < 2 || !"200".equals(status[1])) return null;
-
-            int contentLength = -1;
-            for (int i = 1; i < lines.length; i++) {
-                int colon = lines[i].indexOf(':');
-                if (colon <= 0) continue;
-                String name = lines[i].substring(0, colon).trim().toLowerCase(Locale.US);
-                if ("content-length".equals(name)) {
-                    try { contentLength = Integer.parseInt(lines[i].substring(colon + 1).trim()); } catch (Exception ignored) {}
-                }
-            }
-            ByteArrayOutputStream body = new ByteArrayOutputStream();
-            byte[] buf = new byte[2048];
-            if (contentLength >= 0) {
-                int want = Math.min(contentLength, 64 * 1024);
-                while (body.size() < want) {
-                    int r;
-                    try { r = in.read(buf, 0, Math.min(buf.length, want - body.size())); }
-                    catch (SocketTimeoutException e) { break; }
-                    if (r < 0) break;
-                    body.write(buf, 0, r);
-                }
-            } else {
-                int n;
+            selector = Selector.open();
+            final long start = System.currentTimeMillis();
+            final long deadline = start + Math.max(500, overallTimeoutMs);
+            final long connectDeadline = start + Math.max(300, connectTimeoutMs);
+            for (String ip : ips) {
+                SocketChannel ch = null;
                 try {
-                    while ((n = in.read(buf)) > 0) {
-                        body.write(buf, 0, n);
-                        if (body.size() > 64 * 1024) break;
-                    }
-                } catch (SocketTimeoutException ignored) {
+                    InetAddress addr = InetAddress.getByName(ip);
+                    InetSocketAddress target = new InetSocketAddress(addr, port);
+                    ch = SocketChannel.open();
+                    ch.configureBlocking(false);
+                    try { ch.socket().setTcpNoDelay(true); } catch (Throwable ignored) {}
+                    boolean immediate = ch.connect(target);
+                    DiscoverProbe p = new DiscoverProbe(ip, ch);
+                    p.phase = immediate ? 1 : 0;
+                    ch.register(selector, immediate ? SelectionKey.OP_WRITE : SelectionKey.OP_CONNECT, p);
+                    probes.add(p);
+                } catch (Throwable t) {
+                    if (ch != null) try { ch.close(); } catch (Throwable ignored) {}
                 }
             }
-            if (body.size() == 0) return null;
-            String text = new String(body.toByteArray(), StandardCharsets.UTF_8);
-            if (exceedsJsonDepth(text, 16)) return null;
-            try {
-                return new JSONObject(text);
-            } catch (Throwable e) {
-                return null;
+            while (!probes.isEmpty()) {
+                long now = System.currentTimeMillis();
+                if (now >= deadline) break;
+                int ready;
+                try {
+                    ready = selector.select(Math.min(deadline - now, 100));
+                } catch (Throwable t) {
+                    break;
+                }
+                if (ready > 0) {
+                    Iterator<SelectionKey> it = selector.selectedKeys().iterator();
+                    while (it.hasNext()) {
+                        SelectionKey key = it.next();
+                        it.remove();
+                        DiscoverProbe p = (DiscoverProbe) key.attachment();
+                        if (p == null) continue;
+                        try {
+                            if (!key.isValid()) { closeProbe(selector, probes, p); continue; }
+                            if (p.phase == 0 && key.isConnectable()) {
+                                if (System.currentTimeMillis() > connectDeadline) {
+                                    closeProbe(selector, probes, p);
+                                    continue;
+                                }
+                                boolean ok;
+                                try { ok = p.channel.finishConnect(); }
+                                catch (Throwable t) { ok = false; }
+                                if (!ok) { closeProbe(selector, probes, p); continue; }
+                                p.phase = 1;
+                                key.interestOps(SelectionKey.OP_WRITE);
+                            }
+                            if (p.phase == 1) {
+                                if (p.reqBuf == null) {
+                                    String req = "GET /discover HTTP/1.1\r\nHost: " + p.ip + ":" + port
+                                            + "\r\nAccept: application/json\r\nConnection: close\r\n\r\n";
+                                    p.reqBuf = ByteBuffer.wrap(req.getBytes(StandardCharsets.US_ASCII));
+                                }
+                                try { p.channel.write(p.reqBuf); } catch (Throwable ignored) {}
+                                if (!p.reqBuf.hasRemaining()) {
+                                    p.phase = 2;
+                                    if (key.isValid()) key.interestOps(SelectionKey.OP_READ);
+                                }
+                            }
+                            if (p.phase == 2) {
+                                ByteBuffer buf = ByteBuffer.allocate(8192);
+                                boolean done = false;
+                                while (true) {
+                                    buf.clear();
+                                    int n;
+                                    try { n = p.channel.read(buf); }
+                                    catch (Throwable t) { n = -1; }
+                                    if (n > 0) {
+                                        p.resp.write(buf.array(), 0, n);
+                                        if (p.resp.size() > 128 * 1024) { done = true; break; }
+                                        if (discoverResponseComplete(p.resp)) { done = true; break; }
+                                    } else if (n < 0) {
+                                        done = true;
+                                        break;
+                                    } else {
+                                        break;
+                                    }
+                                }
+                                if (done) {
+                                    addDiscoverResult(out, p);
+                                    closeProbe(selector, probes, p);
+                                }
+                            }
+                        } catch (Throwable t) {
+                            closeProbe(selector, probes, p);
+                        }
+                    }
+                }
+                long now2 = System.currentTimeMillis();
+                if (now2 >= connectDeadline) {
+                    for (DiscoverProbe p : new ArrayList<>(probes)) {
+                        if (p.phase == 0) closeProbe(selector, probes, p);
+                    }
+                }
             }
-        } catch (Throwable e) {
-            return null;
+        } catch (Throwable ignored) {
         } finally {
-            try { s.close(); } catch (Exception ignored) {}
+            for (DiscoverProbe p : new ArrayList<>(probes)) {
+                try { p.channel.close(); } catch (Throwable ignored) {}
+            }
+            try { if (selector != null) selector.close(); } catch (Throwable ignored) {}
         }
+        return out;
+    }
+
+    private static void closeProbe(Selector selector, java.util.Set<DiscoverProbe> probes, DiscoverProbe p) {
+        probes.remove(p);
+        try {
+            SelectionKey k = p.channel.keyFor(selector);
+            if (k != null) k.cancel();
+        } catch (Throwable ignored) {}
+        try { p.channel.close(); } catch (Throwable ignored) {}
+    }
+
+    /** HTTP 响应是否已收齐（有 Content-Length 且正文收满）。 */
+    private static boolean discoverResponseComplete(ByteArrayOutputStream resp) {
+        try {
+            byte[] b = resp.toByteArray();
+            int hend = -1;
+            for (int i = 0; i + 3 < b.length; i++) {
+                if (b[i] == '\r' && b[i + 1] == '\n' && b[i + 2] == '\r' && b[i + 3] == '\n') {
+                    hend = i + 4;
+                    break;
+                }
+            }
+            if (hend < 0) return false;
+            String head = new String(b, 0, hend, StandardCharsets.ISO_8859_1);
+            int cl = -1;
+            for (String line : head.split("\r\n")) {
+                int c = line.indexOf(':');
+                if (c > 0 && "content-length".equalsIgnoreCase(line.substring(0, c).trim())) {
+                    try { cl = Integer.parseInt(line.substring(c + 1).trim()); } catch (Exception ignored) {}
+                }
+            }
+            return cl >= 0 && b.length - hend >= cl;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /** 解析已收完的 /discover 响应并加入结果列表（异常一律忽略，单条坏响应不影响其他主机）。 */
+    private static void addDiscoverResult(List<JSONObject> out, DiscoverProbe p) {
+        try {
+            byte[] b = p.resp.toByteArray();
+            int hend = -1;
+            for (int i = 0; i + 3 < b.length; i++) {
+                if (b[i] == '\r' && b[i + 1] == '\n' && b[i + 2] == '\r' && b[i + 3] == '\n') {
+                    hend = i + 4;
+                    break;
+                }
+            }
+            if (hend < 0) return;
+            String head = new String(b, 0, hend, StandardCharsets.ISO_8859_1);
+            String[] lines = head.split("\r\n");
+            if (lines.length == 0) return;
+            String[] status = lines[0].split(" ");
+            if (status.length < 2 || !"200".equals(status[1])) return;
+            String text = new String(b, hend, b.length - hend, StandardCharsets.UTF_8);
+            if (text.trim().isEmpty() || exceedsJsonDepth(text, 16)) return;
+            JSONObject o = new JSONObject(text);
+            if (!o.optBoolean("ok", false)) return;
+            o.put("__probeIp", p.ip);
+            out.add(o);
+        } catch (Throwable ignored) {}
     }
 }

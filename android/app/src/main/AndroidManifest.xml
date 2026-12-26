@@ -4,6 +4,11 @@
     <!-- 网络（素材库/AI 代理/扩展市场） -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- 局域网协作：Android 17+ 本地网络保护（旧系统忽略或隐式授予），
+         以及保持 Wi-Fi 连接/组播的普通权限 -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <!-- 协作局域网 Host / 房间扫描：Wi-Fi 低延迟锁、组播锁与 Wi-Fi 地址读取（均为安装期普通权限） -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />

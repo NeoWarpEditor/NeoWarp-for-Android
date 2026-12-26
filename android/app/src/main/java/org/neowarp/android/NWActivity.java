@@ -352,6 +352,11 @@ public abstract class NWActivity extends AppCompatActivity {
             final boolean ok = all;
             evaluateJs("window.NwHandoffPerm && window.NwHandoffPerm.onResult(" + ok + ")");
         }
+        if (requestCode == 9102) {
+            boolean all = grantResults.length > 0;
+            for (int r : grantResults) if (r != android.content.pm.PackageManager.PERMISSION_GRANTED) all = false;
+            BridgeHub.get(this).onLanPermissionResult(this, all);
+        }
     }
 
     public void evaluateJs(final String script) {
