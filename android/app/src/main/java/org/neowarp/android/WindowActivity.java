@@ -172,6 +172,16 @@ public class WindowActivity extends NWActivity {
      *  编辑器等 app 布局保持状态栏下方。页面内部再用 safe-area 避让状态栏文字。 */
     @Override
     protected boolean extendIntoStatusBar() {
-        return "home".equals(windowType) || "desktop-settings".equals(windowType);
+        if ("home".equals(windowType) || "desktop-settings".equals(windowType)) return true;
+        /* 编辑器横屏：内容延伸进状态栏与摄像头挖孔区。挖孔区 shortEdges 只在
+           窗口 edge-to-edge 时生效，否则系统会在挖孔一侧给整窗加黑边（横屏
+           表现为左侧一条竖直黑条）。edge 窗口内页面用 env(safe-area-inset-*)
+           避让状态栏文字与挖孔；旋转回竖屏由 onConfigurationChanged →
+           applySystemBarTheme 自动恢复状态栏下方布局。 */
+        if ("editor".equals(windowType)) {
+            return getResources().getConfiguration().orientation
+                    == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        }
+        return false;
     }
 }

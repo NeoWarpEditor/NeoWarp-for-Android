@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head><script src="/bridge.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1c1d22">
+    <link rel="icon" href="data:,">
+    <title>图片编辑器</title>
+    <style>
+/*__STYLES__*/
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <!-- 顶部应用栏 -->
+      <header class="topbar" id="topbar">
+        <button id="btn-back" class="icon-btn top-back" title="返回"></button>
+        <div class="doc-info">
+          <div class="doc-title" id="doc-title">未命名</div>
+          <div class="doc-sub" id="doc-sub"></div>
+        </div>
+        <button id="btn-undo" class="icon-btn" title="撤销" disabled></button>
+        <button id="btn-redo" class="icon-btn" title="重做" disabled></button>
+        <button id="btn-save-top" class="top-save" title="导出与保存"></button>
+        <button id="btn-more" class="icon-btn" title="菜单"></button>
+      </header>
+
+      <!-- 画布工作区 -->
+      <div class="workspace" id="workspace">
+        <div class="ruler-wrap" id="ruler-wrap">
+          <div class="ruler-top">
+            <div class="ruler-corner"></div>
+            <canvas id="ruler-h"></canvas>
+          </div>
+          <div class="ruler-body" id="ruler-body-wrap"><canvas id="ruler-v"></canvas></div>
+        </div>
+
+        <div class="canvas-viewport" id="canvas-viewport">
+          <div class="canvas-stage" id="canvas-stage">
+            <div class="checker" id="checker"></div>
+            <canvas id="canvas"></canvas>
+            <canvas id="overlay"></canvas>
+          </div>
+        </div>
+
+        <!-- 空状态引导页 -->
+        <div class="empty-state" id="empty-state">
+          <div class="empty-card">
+            <h2>图片编辑器</h2>
+            <p>专为手机触控打造<br>分层绘图 · 选区抠图 · 裁剪美化 · 一键导入 Scratch</p>
+            <div class="empty-btns">
+              <button class="big-primary" id="btn-open-empty"></button>
+              <button class="big-secondary" id="btn-new-empty"></button>
+            </div>
+            <div class="empty-tips">
+              <span>双指缩放/移动画布</span>
+              <span>双指轻点撤销</span>
+              <span>支持三指轻点重做</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 悬浮视图胶囊 -->
+        <div class="canvas-pill pill-top-left" id="view-pill-left">
+          <button id="btn-fit" title="适应屏幕"></button>
+          <button id="btn-grid" title="网格"></button>
+        </div>
+        <div class="canvas-pill pill-top-right" id="view-pill-right">
+          <button id="btn-compare" title="按住查看原图"></button>
+        </div>
+        <div class="canvas-pill pill-zoom" id="zoom-pill">
+          <button id="btn-zoom-out" title="缩小"></button>
+          <button id="btn-zoom-val" title="缩放选项">100%</button>
+          <button id="btn-zoom-in" title="放大"></button>
+        </div>
+
+        <!-- 选区 / 裁剪 / 变换浮动操作条 -->
+        <div id="selection-bar" class="selection-bar" hidden></div>
+        <div id="mode-action-bar" class="mode-action-bar" hidden></div>
+      </div>
+
+      <!-- 当前工具参数栏 -->
+      <section class="options-dock" id="options-dock">
+        <button class="opt-collapse" id="btn-options-collapse" title="折叠/展开参数"></button>
+        <div class="optionsbar" id="optionsbar"></div>
+      </section>
+
+      <!-- 底部工具坞 -->
+      <nav class="bottom-dock" id="dock">
+        <div class="dock-color-wrap">
+          <button id="dock-color" class="dock-color-btn" title="颜色面板">
+            <span class="sw-fg" id="dock-fg"></span>
+            <span class="sw-bg" id="dock-bg"></span>
+          </button>
+          <button id="dock-swap" class="dock-swap" title="交换前景/背景色"></button>
+        </div>
+        <div class="tool-strip" id="toolbar"></div>
+        <button id="dock-beauty" class="dock-side-btn" title="调整与滤镜"></button>
+        <button id="dock-layers" class="dock-side-btn" title="图层"></button>
+      </nav>
+    </div>
+
+    <!-- 底部浮层面板（非模态，可直接在上方画布作画） -->
+    <div class="sheet-backdrop" id="sheet-backdrop"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="false">
+      <div class="sheet-handle" id="sheet-handle"></div>
+      <div class="sheet-head">
+        <div style="flex:1;min-width:0">
+          <div class="sheet-title" id="sheet-title"></div>
+          <div class="sheet-subtitle" id="sheet-sub" style="display:none"></div>
+        </div>
+        <div id="sheet-head-actions" style="display:flex;gap:6px;align-items:center"></div>
+        <button class="sheet-close" id="sheet-close" title="关闭"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="sheet-body" id="sheet-body"></div>
+    </div>
+
+    <!-- 参数 Popover -->
+    <div class="popover-backdrop" id="popover-backdrop"></div>
+    <div class="popover" id="popover"></div>
+
+    <!-- 指尖放大镜 -->
+    <div class="loupe" id="loupe">
+      <canvas id="loupe-canvas" width="136" height="136"></canvas>
+      <div class="loupe-hex" id="loupe-hex">#000000</div>
+    </div>
+
+    <!-- 忙碌遮罩 / Toast -->
+    <div class="busy-mask" id="busy-mask"><div class="spinner"></div><div class="busy-text">处理中…</div></div>
+    <div class="toast-wrap" id="toast-wrap"></div>
+
+    <script>
+(function () {
+  'use strict';
+/*__CORE__*/
+/*__TOOLS__*/
+/*__UI__*/
+/*__UI_SHEETS__*/
+/*__UI_BOOT__*/
+  init();
+})();
+    </script>
+  </body>
+</html>

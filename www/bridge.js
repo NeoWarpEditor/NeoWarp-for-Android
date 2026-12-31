@@ -444,8 +444,8 @@
 
   /* ============================================================
    * 3.1 全面屏安全区适配（刘海/挖孔状态栏）
-   *     Java 侧仅页面型窗口（home 等）开启 LAYOUT_FULLSCREEN，
-   *     其余窗口 env(safe-area-inset-*) 恒为 0，以下规则天然无副作用。
+   *     Java 侧仅页面型窗口（home/desktop-settings）与横屏编辑器开启
+   *     edge-to-edge，其余窗口 env(safe-area-inset-*) 恒为 0，天然无副作用。
    * ============================================================ */
   (function () {
     if (WIN_TYPE === 'editor' || WIN_TYPE === 'detached-stage' || WIN_TYPE === 'solo-stage') return;
@@ -477,74 +477,8 @@
           + '.container{justify-content:flex-start !important}'
           + '}';
       }
-      if (WIN_TYPE === 'image-editor') {
-        // 竖屏适配：菜单栏单行横排可滚动（此前 8 个菜单项被压成一字一行竖排）、
-        // 工具栏转横排、属性面板转底部面板、颜色面板紧凑化给画布让位
-        css += '@media (max-width:620px){'
-          + '.menubar{flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;'
-          + 'height:34px !important;-webkit-overflow-scrolling:touch}'
-          + '.menu-root{white-space:nowrap !important;flex:0 0 auto !important;height:26px !important;'
-          + 'padding:0 9px !important;font-size:12px !important}'
-          + '.menubar .brand{flex:0 0 auto !important;margin-left:auto !important;'
-          + 'padding-right:6px !important;gap:4px !important}'
-          + '.menubar .brand b{font-size:11.5px !important}'
-          + '.menubar .brand #doc-title{display:none !important}'
-          + '.menubar-btn span{display:none !important}'
-          + '.menubar-btn{padding:4px !important}'
-          + '.topbar{flex-wrap:wrap;row-gap:4px;padding:6px 8px !important}'
-          + '.main{flex-direction:column !important}'
-          + '.toolbar{width:auto !important;height:56px;min-height:56px !important;flex-direction:row !important;'
-          + 'border-right:none !important;border-bottom:1px solid var(--border);'
-          + 'overflow-x:auto;overflow-y:hidden;padding:4px !important;gap:4px !important;'
-          + '-webkit-overflow-scrolling:touch}'
-          + '.tool-sep{width:1px !important;height:40px;flex-shrink:0}'
-          + '.side-panel{width:auto !important;max-height:40%;flex:0 0 auto;'
-          + 'overflow-y:auto !important;-webkit-overflow-scrolling:touch;'
-          + 'border-left:none !important;border-top:1px solid var(--border)}'
-          + '.canvas-wrap{min-height:0 !important}'
-          /* 颜色面板竖屏紧凑化：取色区整体压扁但保持 SV/色相条比例，
-             色板限高内部滚动。取色按 getBoundingClientRect 归一化，CSS 缩放不影响精度 */
-          + '.color-top{height:104px !important}'
-          + '#sv-canvas{height:104px !important;flex:1 1 auto !important;min-width:0 !important}'
-          + '#hue-slider{height:104px !important;width:24px !important;flex:0 0 24px !important}'
-          + '.swatch-grid{grid-template-columns:repeat(auto-fill,minmax(36px,1fr)) !important;'
-          + 'gap:6px !important}'
-          + '.swatch-scroll{max-height:112px !important;overflow-y:auto !important;'
-          + '-webkit-overflow-scrolling:touch}'
-          + '.swatch{min-width:36px !important;min-height:36px !important}'
-          /* 触屏触控目标：Apple HIG 44pt 起，原来 22~26px 的按钮/滑块几乎点不中 */
-          + '.menubar{height:38px !important}'
-          + '.menu-root{height:34px !important;min-width:44px !important;'
-          + 'justify-content:center !important;padding:0 12px !important;font-size:13px !important}'
-          + '.menubar-btn{min-width:38px !important;min-height:38px !important}'
-          + '.tool-btn{width:44px !important;height:44px !important;'
-          + 'min-width:44px !important;min-height:44px !important;border-radius:9px !important}'
-          + '.tool-btn svg{width:22px !important;height:22px !important}'
-          + '.optionsbar{min-height:46px !important;overflow-x:auto !important;'
-          + 'overflow-y:hidden !important;-webkit-overflow-scrolling:touch;gap:8px !important}'
-          + '.opt-hint{display:none !important}'   /* 桌面快捷键提示，触屏无意义 */
-          + '.optionsbar input[type="range"]{height:28px !important;background:transparent !important;'
-          + 'min-width:90px !important}'
-          + '.optionsbar input[type="range"]::-webkit-slider-runnable-track{height:3px !important;'
-          + 'border-radius:2px !important;background:var(--border-strong) !important}'
-          + '.optionsbar input[type="range"]::-webkit-slider-thumb{width:22px !important;'
-          + 'height:22px !important;margin-top:-9px !important}'
-          + '.seg button{height:32px !important;min-width:40px !important;padding:0 12px !important;'
-          + 'font-size:12.5px !important}'
-          + '.mini-btn{min-height:32px !important;min-width:32px !important}'
-          + '.hex-row,.rgb-cell{height:40px !important}'
-          + '.hex-row .field,.rgb-cell .field{font-size:14px !important}'
-          + '.btn-full{height:34px !important;min-height:34px !important;font-size:13px !important}'
-          + '.layer-item{min-height:44px !important;gap:9px !important}'
-          + '.layers-top select,.layers-top .op input[type="number"]{min-height:32px !important}'
-          + '.menu-dropdown{max-height:70vh !important;overflow-y:auto !important;'
-          + '-webkit-overflow-scrolling:touch}'
-          + '.menu-item{min-height:40px !important;padding:8px 12px !important;font-size:13px !important}'
-          + '.modal .mactions button{min-height:36px !important;font-size:13px !important}'
-          + '.anchor-grid button{width:34px !important;height:34px !important}'
-          + '.fmt-row button{height:38px !important}'
-          + '}';
-      }
+      /* 图片编辑器已重写为原生触屏优先界面（内部自适应竖屏/横屏/平板），
+         不再注入旧桌面版布局的 @media 覆盖规则，避免与页面自身的移动布局冲突。 */
       if (WIN_TYPE === 'desktop-settings') {
         // 全屏沉浸：页面内容延伸进状态栏（Java 侧 extendIntoStatusBar 已开启），
         // 背景铺满整屏；由.header / detail-nav / 列表各自用安全区避让系统栏文字。
@@ -708,6 +642,8 @@
      * ============================================================ */
     (function () {
       var CLS = 'nw-portrait';
+      var LSCLS = 'nw-landscape';
+      var LSFIT = 'nw-landscape-fit';
       var P = 'html.' + CLS + ' ';
       var P0 = 'html.' + CLS;
       /* 编辑器排列方式（仅竖屏生效，由桌面设置 editorLayout 驱动）：
@@ -718,9 +654,208 @@
          所有「把扩展按钮/缩放控件搬离原生位置」的规则都必须用 PV 限定，
          horizontal 下不生效即为原生位置。 */
       var PV = 'html.' + CLS + '.nw-layout-vertical ';
+      /* 浮窗/共享组件（协作聊天、AI/待办/项目分析内嵌浮窗、浮窗标题栏）：
+         竖屏与横屏都要生效——横屏恢复原版桌面 UI，但这些 NeoWarp 自有浮层
+         不是原版组件，仍沿用同一套样式。 */
+      var PX = 'html:is(.' + CLS + ',.' + LSCLS + ') ';
 
-      function portrait() { return window.innerHeight > window.innerWidth; }
+      /* ---------------- 横竖屏判定 + 横屏原版 UI 适配 ----------------
+         竖屏：走下方 nw-portrait 重排 UI（原有行为不变）。
+         横屏：不套用任何竖屏改造，完全恢复 Scratch 原版桌面 UI。
+         横屏不再套用「虚拟桌面视口」缩放：旧方案把 1024×640 桌面布局整体
+         缩小约 0.6 倍塞进手机，菜单/积木/分类文字全部小得难以辨认，界面
+         比例也与状态栏等系统 UI 不协调。现在横屏按手机原生比例直接渲染：
+         meta = device-width + viewport-fit=cover，配合下方 CSS 去掉桌面
+         最小尺寸、放大菜单/标签字号，并用 env(safe-area-inset-*) 避让
+         状态栏（顶部）与摄像头挖孔（左右短边）。
+         方向判定用「物理尺寸」而非 innerHeight > innerWidth：套用虚拟视口后
+         innerWidth/innerHeight 是虚拟值；软键盘弹出只改可视高度，也不应
+         触发横竖屏切换或重新缩放。物理尺寸 = visualViewport 的 CSS 尺寸 ×
+         scale（与当前 meta 是否缩放无关）。 */
+      var physW = 0, physH = 0;
+      /* 全屏舞台（mode.isFullScreen）专用：禁用横屏虚拟桌面视口，保持 1:1 视口与实时旋转支持 */
+      var stageFullMode = false, onStageFullUiChange = null;
+      var FS_META = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+      var fitMode = false, fitMetaContent = null, fitScale = 1;
+      var NORMAL_META = 'width=device-width, initial-scale=1';
+      function measurePhys() {
+        try {
+          var vv = window.visualViewport;
+          if (vv && vv.scale > 0 && vv.width > 0 && vv.height > 0) {
+            return {
+              w: Math.max(1, Math.round(vv.width * vv.scale)),
+              h: Math.max(1, Math.round(vv.height * vv.scale))
+            };
+          }
+        } catch (e) {}
+        return { w: Math.max(1, window.innerWidth), h: Math.max(1, window.innerHeight) };
+      }
+      /* 只在「宽度变化」时更新物理尺寸：旋转/窗口宽度变化 → 宽度必变；
+         软键盘 adjustResize 只改高度、宽度不变 → 保持原虚拟视口不重排。 */
+      function readPhys() {
+        var p = measurePhys();
+        if (!physW || p.w !== physW) { physW = p.w; physH = p.h; }
+        return { w: physW, h: physH };
+      }
+      function portrait() {
+        if (!physW || !physH) readPhys();
+        return !(physW > physH);
+      }
+      function landscape() { return !portrait(); }
+      function setMetaContent(content) {
+        try {
+          var metas = document.querySelectorAll('meta[name="viewport"]');
+          if (!metas.length) {
+            var m = document.createElement('meta');
+            m.name = 'viewport';
+            m.setAttribute('content', content);
+            (document.head || document.documentElement).appendChild(m);
+            return;
+          }
+          for (var i = 0; i < metas.length; i++) {
+            if (metas[i].getAttribute('content') !== content) metas[i].setAttribute('content', content);
+          }
+        } catch (e) {}
+      }
+      function applyViewport() {
+        var p = readPhys();
+        var land = p.w > p.h;
+        if (stageFullMode) {
+          /* 全屏舞台（含舞台内临时切到横屏）不套虚拟桌面缩放：舞台与顶栏按真实 CSS 视口
+             尺寸计算和定位，避免 4:3 舞台被缩成虚拟桌面坐标 */
+          fitMode = false; fitScale = 1; fitMetaContent = null;
+          var fsRoot = document.documentElement;
+          if (fsRoot.classList.contains(LSCLS) !== land) fsRoot.classList.toggle(LSCLS, land);
+          if (fsRoot.classList.contains(LSFIT)) fsRoot.classList.remove(LSFIT);
+          setMetaContent(FS_META);
+          applySafeInsets();
+          return land;
+        }
+        /* 横屏沿用「虚拟桌面视口」缩放：布局/事件坐标/Blockly 拖拽落点与
+           桌面完全同一套坐标系（久经验证）。缩小带来的字号问题由三层补偿
+           解决：CSS 放大高频 UI 文字（nw-landscape-fit 规则）、JS 用
+           Blockly zoomCenter 放大积木区、直设 flyout workspace scale 放大
+           调色板（见 fitBlockly）；状态栏/挖孔/手势条由 Java 下发的
+           --nw-saf-* 页面像素避让（applySafeInsets）。 */
+        var scale = 1, wantFit = false, content = null;
+        if (land) {
+          scale = Math.min(1, p.w / 1024, p.h / 640);
+          if (scale < 0.999) {
+            wantFit = true;
+            var sf = Math.round(scale * 1000000) / 1000000;
+            var vw = Math.round(p.w / scale), vh = Math.round(p.h / scale);
+            content = 'width=' + vw + ', height=' + vh
+              + ', initial-scale=' + sf + ', minimum-scale=' + sf + ', maximum-scale=' + sf
+              + ', user-scalable=no, viewport-fit=cover';
+          }
+        }
+        if (!content) content = NORMAL_META;
+        fitMode = wantFit;
+        fitScale = wantFit ? scale : 1;
+        fitMetaContent = wantFit ? content : null;
+        var root = document.documentElement;
+        if (root.classList.contains(LSCLS) !== land) root.classList.toggle(LSCLS, land);
+        if (root.classList.contains(LSFIT) !== wantFit) root.classList.toggle(LSFIT, wantFit);
+        setMetaContent(content);
+        applySafeInsets();
+        fitBlockly();
+        return land;
+      }
+
       function active() { return document.documentElement.classList.contains(CLS); }
+      /* 触屏可用的「移动 UI 辅助」开关：竖屏重排 UI 与横屏原版 UI 共用
+         同一批不改变视觉的触屏补丁（二级菜单点开、书包拖放悬停、角色列表
+         长按拖动等）。 */
+      function touchUiOn() { return active() || document.documentElement.classList.contains(LSCLS); }
+
+      /* ---- 横屏虚拟视口补偿：安全区变量 + 积木/调色板字号 ----
+         Java getSafeInsets 返回状态栏/挖孔/手势条在窗口内的内缩量（物理 px）
+         与屏幕密度；除以密度得可视 CSS px，再除以当前虚拟视口缩放比得页面
+         px，写入 --nw-saf-* 供 #app 四周避让。竖屏（窗口未 edge-to-edge）
+         Java 恒回 0，变量恒 0，规则无副作用。 */
+      function applySafeInsets() {
+        var raw = null;
+        try { raw = sync('getSafeInsets'); } catch (e) { raw = null; }
+        if (raw && typeof raw === 'string') { try { raw = JSON.parse(raw); } catch (e) { raw = null; } }
+        var dv;
+        try { dv = document.documentElement.style; } catch (e) { return; }
+        var keys = ['top', 'right', 'bottom', 'left'];
+        if (!raw || !raw.density) {
+          keys.forEach(function (k) { dv.setProperty('--nw-saf-' + k, '0px'); });
+          return;
+        }
+        var sf = fitScale || 1;
+        keys.forEach(function (k) {
+          var v = Math.round(((raw[k] || 0) / raw.density / sf) * 100) / 100;
+          dv.setProperty('--nw-saf-' + k, v + 'px');
+        });
+      }
+      /* 积木字号补偿：虚拟视口把整页缩小 ~s 倍，默认工作区 scale=0.675 下
+         积木文字落到屏幕只有 ~7.5px。主工作区用 Blockly zoomCenter（每步
+         ×~1.3）放大约 1/s；调色板（flyout 是独立 workspace，zoom 不联动，
+         且其 workspace 没有 scaleSpeed 不能 zoomCenter）直接设 workspace
+         scale 并等比放大 DEFAULT_WIDTH / toolbox.width 后重渲染。文字落到
+         屏幕 ≈12-13px。退出横屏或用户手动缩放过则不改动。 */
+      var fitApplied = null;
+      function fitBlockly() {
+        var SB = window.ScratchBlocks;
+        var ws = null;
+        try { ws = SB && SB.getMainWorkspace ? SB.getMainWorkspace() : null; } catch (e) { ws = null; }
+        if (!ws || !ws.getFlyout) return;
+        var inFit = document.documentElement.classList.contains(LSFIT) && (fitScale || 1) < 0.98;
+        var fly = null, fw = null, tb = null;
+        try { fly = ws.getFlyout(); } catch (e) {}
+        try { fw = fly && fly.getWorkspace ? fly.getWorkspace() : null; } catch (e) {}
+        try { tb = ws.getToolbox ? ws.getToolbox() : ws.toolbox_; } catch (e) {}
+        var baseW = (fly && fly.constructor && fly.constructor.prototype &&
+          typeof fly.constructor.prototype.DEFAULT_WIDTH === 'number') ?
+          fly.constructor.prototype.DEFAULT_WIDTH : 250;
+        if (!inFit) {
+          /* 退出虚拟视口：撤销补偿（工作区被重建或用户手动缩放过则跳过） */
+          if (fitApplied) {
+            if (Math.abs((ws.scale || 0) - fitApplied.mainScale) < 0.12) {
+              try { ws.zoomCenter(-fitApplied.amt); } catch (e) {}
+            }
+            if (fw && Math.abs((fw.scale || 0) - fitApplied.flyScale) < 0.06) {
+              try {
+                if (typeof fly.DEFAULT_WIDTH === 'number') fly.DEFAULT_WIDTH = baseW;
+                if (tb && typeof tb.width === 'number' && fitApplied.origTbW) tb.width = fitApplied.origTbW;
+                fw.scale = 0.675;
+                if (fw.render) fw.render();
+                if (fly.position) fly.position();
+              } catch (e) {}
+            }
+            fitApplied = null;
+          }
+          return;
+        }
+        /* 虚拟视口内：工作区刚被 React/主题重建（scale 回到默认）→ 重新补偿 */
+        if (fitApplied && Math.abs((ws.scale || 0) - 0.675) < 0.03) fitApplied = null;
+        if (fitApplied) return;
+        if (!fw || !(Math.abs((ws.scale || 0) - 0.675) < 0.03)) return;
+        /* zoomCenter(amount) 缩放系数与 amount 近似线性（amount≈(1/缩放比-1)/0.2），
+           正负对称可精确还原；实际结果以 ws.scale 实测为准 */
+        var amt = ((1 / fitScale) - 1) / 0.2;
+        try { ws.zoomCenter(amt); } catch (e) {}
+        var mainScale = ws.scale || 0.675;
+        var k = mainScale / 0.675;
+        var catW = 0;
+        try {
+          var menuEl = document.querySelector('.blocklyToolboxDiv .scratchCategoryMenu');
+          catW = menuEl ? Math.round(menuEl.getBoundingClientRect().width) : Math.max(0, (tb.width || 310) - baseW);
+        } catch (e) { catW = Math.max(0, (tb.width || 310) - baseW); }
+        var origTbW = (tb && typeof tb.width === 'number') ? tb.width : null;
+        try {
+          if (fw) {
+            fw.scale = mainScale;
+            if (typeof fly.DEFAULT_WIDTH === 'number') fly.DEFAULT_WIDTH = Math.round(baseW * k);
+            if (tb && typeof tb.width === 'number') tb.width = catW + Math.round(baseW * k);
+            if (fw.render) fw.render();
+            if (fly.position) fly.position();
+          }
+        } catch (e) {}
+        fitApplied = { amt: amt, mainScale: mainScale, flyScale: fw ? fw.scale : 0, origTbW: origTbW };
+      }
 
       /* ---------------- 竖屏 CSS ---------------- */
       var css = [
@@ -1337,6 +1472,40 @@
         /* 横屏：新增的舞台按钮 / 工具栏添加按钮必须消失（其余规则已由 html.nw-portrait 限定） */
         'html:not(.' + CLS + ') .nw-stage-btn{display:none !important}',
         'html:not(.' + CLS + ') .nw-add-btn, html:not(.' + CLS + ') .nw-add-menu{display:none !important}',
+        /* 竖屏专属浮层（智能舞台预览 / 属性滑动轴）在横屏原版 UI 下不得露出 */
+        'html:not(.' + CLS + ') .nw-smart-stage, html:not(.' + CLS + ') .nw-jog-pop{display:none !important}',
+
+        /* ---- 横屏虚拟视口：触屏/安全区/字号补偿 ----
+           虚拟视口把 1024×640 桌面布局整体缩小 ~0.6 倍塞进手机：
+           - 高频 UI 文字与触控高度按 1/缩放比例放大，落到屏幕 ≈12-14px；
+           - 安全区由 Java 下发的 --nw-saf-*（已换算为页面 px）避让状态栏
+             （顶部）、摄像头挖孔（左右短边）与手势条（底部）；
+           - 积木区/调色板字号由 JS fitBlockly 补偿。
+           平板等 scale=1 的横屏（无 nw-landscape-fit）与竖屏不受影响。 ---- */
+        'html.' + LSCLS + '{overscroll-behavior:none !important;'
+          + '-webkit-text-size-adjust:100% !important;text-size-adjust:100% !important}',
+        'html.' + LSCLS + ' #app{box-sizing:border-box !important;'
+          + 'padding:var(--nw-saf-top,0px) var(--nw-saf-right,0px) var(--nw-saf-bottom,0px) var(--nw-saf-left,0px) !important}',
+        'html.' + LSFIT + ' [class*="menu-bar_menu-bar_"]{height:60px !important}',
+        'html.' + LSFIT + ' [class*="menu-bar_menu-bar-item_"]{font-size:20px !important;height:44px !important}',
+        'html.' + LSFIT + ' [class*="gui_tab_"]{font-size:20px !important;height:56px !important}',
+        'html.' + LSFIT + ' .blocklyToolboxDiv{width:84px !important}',
+        'html.' + LSFIT + ' .scratchCategoryMenu{width:84px !important}',
+        'html.' + LSFIT + ' .scratchCategoryMenuItem{width:100% !important}',
+        'html.' + LSFIT + ' .scratchCategoryMenuItemLabel{font-size:17px !important}',
+        'html.' + LSFIT + ' [class*="sprite-info_sprite-info_"]{font-size:17px !important}',
+        /* Blockly 右键菜单（widget div）同样补偿 */
+        'html.' + LSFIT + ' .blocklyWidgetDiv .blocklyMenu{font-size:20px !important}',
+        'html.' + LSFIT + ' .blocklyWidgetDiv .goog-menuitem{font-size:20px !important}',
+        /* 横屏触屏：设置菜单二级菜单原生只靠 :hover 展开，触屏点不开。
+           首次触摸后 html 带 nw-touch，JS 打上 data-nw-expanded 即按原生
+           位置（触发项右侧）显示；鼠标/触控板设备不命中，保留 hover 原样 */
+        'html.' + LSCLS + '.nw-touch [class*="menu_menu-item_"]:not([data-nw-expanded="1"]) > [class*="menu_submenu_"]{'
+          + 'display:none !important}',
+        'html.' + LSCLS + '.nw-touch [data-nw-expanded="1"] > [class*="menu_submenu_"]{display:block !important}',
+        'html.' + LSCLS + '.nw-touch [data-nw-expanded="1"]{background:rgba(128,128,128,.18) !important}',
+        /* 横屏触屏角色列表：长按进入拖动换位时的高亮（与竖屏同款） */
+        'html.' + LSCLS + ' [class*="sprite-selector_sprite-wrapper_"].nw-lp-armed{filter:brightness(1.3) !important}',
 
         /* ================================================================
            (12) 图一重设计覆盖层（用户手绘设计稿）——只改视觉，不动布局引擎
@@ -1349,11 +1518,13 @@
            ================================================================ */
         /* 主题变量：深色 = 图一配色；浅色 = Apple 灰白对应
            --nw-pill：tab 组底 / 搜索框 / 舞台按钮共享的中灰（图三）
-           --nw-pill-active：选中 tab 的内缩深灰胶囊（图三，高度小于组底） */
-        P0 + '{--nw-bg:#000;--nw-card:#232326;--nw-card2:#2e2e33;--nw-pill:#3a3a40;'
+           --nw-pill-active：选中 tab 的内缩深灰胶囊（图三，高度小于组底）
+           定义在 html 上（不限竖屏）：横屏原版 UI 下 NeoWarp 自有浮窗
+           （AI/待办/项目分析/协作聊天）仍用同一套配色变量 */
+        'html{--nw-bg:#000;--nw-card:#232326;--nw-card2:#2e2e33;--nw-pill:#3a3a40;'
           + '--nw-pill-active:#2b2b31;--nw-text:#fff;--nw-dim:rgba(255,255,255,.62);'
           + '--nw-line:rgba(255,255,255,.09);--nw-zoom:#3a3a40}',
-        P0 + '[data-nw-ui="light"]{--nw-bg:#f2f2f7;--nw-card:#fff;--nw-card2:#fff;'
+        'html[data-nw-ui="light"]{--nw-bg:#f2f2f7;--nw-card:#fff;--nw-card2:#fff;'
           + '--nw-pill:#e7e7ec;--nw-pill-active:#ffffff;--nw-text:#111;'
           + '--nw-dim:rgba(60,60,67,.55);--nw-line:rgba(0,0,0,.09);--nw-zoom:#d5d5dc}',
 
@@ -1565,13 +1736,13 @@
           + 'box-shadow:0 8px 30px rgba(0,0,0,.5) !important;'
           + 'border:1px solid var(--nw-line) !important}',
         P + '.nw-smart-stage.nw-smart-stage-show{display:flex !important}',
-        P + '.nw-smart-stage-bar{flex:0 0 auto !important;display:flex !important;'
+        PX + '.nw-smart-stage-bar{flex:0 0 auto !important;display:flex !important;'
           + 'align-items:center !important;justify-content:space-between !important;'
           + 'height:34px !important;padding:0 10px !important;box-sizing:border-box !important;'
           + 'background:var(--nw-card2) !important}',
-        P + '.nw-smart-stage-bar span{color:var(--nw-dim) !important;'
+        PX + '.nw-smart-stage-bar span{color:var(--nw-dim) !important;'
           + 'font-size:12px !important;font-weight:600 !important}',
-        P + '.nw-smart-stage-close{position:static !important;'
+        PX + '.nw-smart-stage-close{position:static !important;'
           + 'border:0 !important;outline:0 !important;'
           + 'background:var(--nw-pill) !important;color:var(--nw-text) !important;'
           + 'font-size:11px !important;font-weight:600 !important;'
@@ -1588,151 +1759,151 @@
         /* ---- 协作聊天浮层：完整复刻协作窗口的聊天视图 ----
            标题栏复用智能舞台样式（可拖动），房间栏含成员/结束按钮，
            消息区+成员侧栏，输入区含字数统计，右下角缩放手柄。 */
-        P + '.nw-collab-pop{display:none !important;position:fixed !important;'
+        PX + '.nw-collab-pop{display:none !important;position:fixed !important;'
           + 'z-index:110 !important;flex-direction:column !important;'
           + 'border-radius:16px !important;overflow:hidden !important;'
           + 'background:var(--nw-card) !important;'
           + 'box-shadow:0 8px 30px rgba(0,0,0,.55) !important;'
           + 'border:1px solid var(--nw-line) !important}',
-        P + '.nw-collab-pop.nw-collab-pop-show{display:flex !important}',
+        PX + '.nw-collab-pop.nw-collab-pop-show{display:flex !important}',
         /* 标题栏：复用智能舞台 bar 样式 + 可拖动光标 */
-        P + '.nw-collab-pop .nw-smart-stage-bar{cursor:move !important;'
+        PX + '.nw-collab-pop .nw-smart-stage-bar{cursor:move !important;'
           + 'user-select:none !important;touch-action:none !important}',
         /* 房间信息栏 */
-        P + '.nw-collab-room{flex:0 0 auto !important;display:flex !important;'
+        PX + '.nw-collab-room{flex:0 0 auto !important;display:flex !important;'
           + 'align-items:center !important;gap:8px !important;padding:8px 10px !important;'
           + 'box-sizing:border-box !important;background:var(--nw-card) !important;'
           + 'border-bottom:1px solid var(--nw-line) !important}',
-        P + '.nw-collab-avatar{flex:0 0 auto !important;width:34px !important;height:34px !important;'
+        PX + '.nw-collab-avatar{flex:0 0 auto !important;width:34px !important;height:34px !important;'
           + 'border-radius:50% !important;background:var(--nw-pill) !important;'
           + 'display:flex !important;align-items:center !important;justify-content:center !important;'
           + 'font-size:19px !important;line-height:1 !important}',
-        P + '.nw-collab-room-main{flex:1 1 auto !important;min-width:0 !important}',
-        P + '.nw-collab-title{color:var(--nw-text) !important;font-size:13px !important;'
+        PX + '.nw-collab-room-main{flex:1 1 auto !important;min-width:0 !important}',
+        PX + '.nw-collab-title{color:var(--nw-text) !important;font-size:13px !important;'
           + 'font-weight:700 !important;overflow:hidden !important;'
           + 'text-overflow:ellipsis !important;white-space:nowrap !important}',
-        P + '.nw-collab-status{display:flex !important;align-items:center !important;gap:5px !important;'
+        PX + '.nw-collab-status{display:flex !important;align-items:center !important;gap:5px !important;'
           + 'margin-top:2px !important;font-size:10px !important;color:var(--nw-dim) !important}',
-        P + '.nw-collab-dot{flex:0 0 auto !important;width:6px !important;height:6px !important;'
+        PX + '.nw-collab-dot{flex:0 0 auto !important;width:6px !important;height:6px !important;'
           + 'border-radius:50% !important;background:#34C759 !important}',
-        P + '.nw-collab-dot.nw-collab-offline{background:var(--nw-dim) !important}',
-        P + '.nw-collab-role{flex:0 0 auto !important;padding:1px 6px !important;'
+        PX + '.nw-collab-dot.nw-collab-offline{background:var(--nw-dim) !important}',
+        PX + '.nw-collab-role{flex:0 0 auto !important;padding:1px 6px !important;'
           + 'border-radius:8px !important;background:rgba(0,122,255,.18) !important;'
           + 'color:#0A84FF !important;font-size:9px !important;font-weight:700 !important}',
         /* 房间栏图标按钮 */
-        P + '.nw-collab-iconbtn{flex:0 0 auto !important;width:30px !important;height:30px !important;'
+        PX + '.nw-collab-iconbtn{flex:0 0 auto !important;width:30px !important;height:30px !important;'
           + 'display:flex !important;align-items:center !important;justify-content:center !important;'
           + 'border:0 !important;border-radius:9px !important;background:var(--nw-pill) !important;'
           + 'color:var(--nw-text) !important;cursor:pointer !important;position:relative !important}',
-        P + '.nw-collab-iconbtn svg{width:17px !important;height:17px !important;'
+        PX + '.nw-collab-iconbtn svg{width:17px !important;height:17px !important;'
           + 'fill:none !important;stroke:currentColor !important;stroke-width:2 !important;'
           + 'stroke-linecap:round !important;stroke-linejoin:round !important}',
-        P + '.nw-collab-iconbtn.nw-collab-leave{color:#FF453A !important}',
-        P + '.nw-collab-iconbtn:disabled{opacity:.4 !important}',
+        PX + '.nw-collab-iconbtn.nw-collab-leave{color:#FF453A !important}',
+        PX + '.nw-collab-iconbtn:disabled{opacity:.4 !important}',
         /* 成员未读红点 */
-        P + '.nw-collab-badge{position:absolute !important;top:-3px !important;right:-3px !important;'
+        PX + '.nw-collab-badge{position:absolute !important;top:-3px !important;right:-3px !important;'
           + 'min-width:14px !important;height:14px !important;padding:0 3px !important;'
           + 'box-sizing:border-box !important;border-radius:7px !important;background:#FF3B30 !important;'
           + 'color:#fff !important;font-size:9px !important;font-weight:700 !important;'
           + 'line-height:14px !important;text-align:center !important}',
         /* 主体：消息 + 成员侧栏 */
-        P + '.nw-collab-main{flex:1 1 auto !important;min-height:0 !important;'
+        PX + '.nw-collab-main{flex:1 1 auto !important;min-height:0 !important;'
           + 'display:flex !important;position:relative !important;overflow:hidden !important}',
-        P + '.nw-collab-msgs{flex:1 1 auto !important;min-width:0 !important;min-height:0 !important;'
+        PX + '.nw-collab-msgs{flex:1 1 auto !important;min-width:0 !important;min-height:0 !important;'
           + 'overflow-y:auto !important;padding:8px 10px !important;'
           + 'background:var(--nw-bg) !important;box-sizing:border-box !important}',
-        P + '.nw-collab-row{display:flex !important;flex-direction:column !important;'
+        PX + '.nw-collab-row{display:flex !important;flex-direction:column !important;'
           + 'max-width:86% !important;margin:0 0 9px !important}',
-        P + '.nw-collab-row.nw-collab-self{align-items:flex-end !important;margin-left:auto !important}',
-        P + '.nw-collab-from{color:var(--nw-dim) !important;font-size:10px !important;'
+        PX + '.nw-collab-row.nw-collab-self{align-items:flex-end !important;margin-left:auto !important}',
+        PX + '.nw-collab-from{color:var(--nw-dim) !important;font-size:10px !important;'
           + 'margin:0 4px 3px !important;max-width:100% !important;'
           + 'overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}',
-        P + '.nw-collab-from b{font-weight:600 !important;margin-right:4px !important}',
-        P + '.nw-collab-bubble{max-width:100% !important;padding:7px 10px !important;'
+        PX + '.nw-collab-from b{font-weight:600 !important;margin-right:4px !important}',
+        PX + '.nw-collab-bubble{max-width:100% !important;padding:7px 10px !important;'
           + 'border-radius:12px !important;background:var(--nw-card2) !important;'
           + 'color:var(--nw-text) !important;font-size:12px !important;line-height:1.45 !important;'
           + 'word-break:break-word !important;white-space:pre-wrap !important}',
-        P + '.nw-collab-row.nw-collab-self .nw-collab-bubble{'
+        PX + '.nw-collab-row.nw-collab-self .nw-collab-bubble{'
           + 'background:#0A84FF !important;color:#fff !important}',
-        P + '.nw-collab-time{color:var(--nw-dim) !important;font-size:9px !important;'
+        PX + '.nw-collab-time{color:var(--nw-dim) !important;font-size:9px !important;'
           + 'margin:3px 4px 0 !important}',
-        P + '.nw-collab-row.nw-collab-self .nw-collab-time{text-align:right !important}',
-        P + '.nw-collab-sys{color:var(--nw-dim) !important;font-size:11px !important;'
+        PX + '.nw-collab-row.nw-collab-self .nw-collab-time{text-align:right !important}',
+        PX + '.nw-collab-sys{color:var(--nw-dim) !important;font-size:11px !important;'
           + 'text-align:center !important;margin:2px 0 10px !important}',
         /* 成员侧栏（右侧滑入） */
-        P + '.nw-collab-members{position:absolute !important;top:0 !important;right:0 !important;'
+        PX + '.nw-collab-members{position:absolute !important;top:0 !important;right:0 !important;'
           + 'bottom:0 !important;width:172px !important;max-width:78% !important;'
           + 'display:flex !important;flex-direction:column !important;'
           + 'background:var(--nw-card) !important;border-left:1px solid var(--nw-line) !important;'
           + 'box-shadow:-6px 0 18px rgba(0,0,0,.25) !important;'
           + 'transform:translateX(100%) !important;transition:transform .2s ease !important;'
           + 'z-index:2 !important}',
-        P + '.nw-collab-members.nw-collab-members-open{transform:translateX(0) !important}',
-        P + '.nw-collab-members-head{flex:0 0 auto !important;display:flex !important;'
+        PX + '.nw-collab-members.nw-collab-members-open{transform:translateX(0) !important}',
+        PX + '.nw-collab-members-head{flex:0 0 auto !important;display:flex !important;'
           + 'align-items:center !important;justify-content:space-between !important;'
           + 'padding:8px 10px !important;border-bottom:1px solid var(--nw-line) !important;'
           + 'color:var(--nw-text) !important;font-size:12px !important;font-weight:700 !important}',
-        P + '.nw-collab-members-head button{border:0 !important;background:transparent !important;'
+        PX + '.nw-collab-members-head button{border:0 !important;background:transparent !important;'
           + 'color:var(--nw-dim) !important;font-size:16px !important;cursor:pointer !important;'
           + 'line-height:1 !important;padding:0 2px !important}',
-        P + '.nw-collab-members-list{flex:1 1 auto !important;min-height:0 !important;'
+        PX + '.nw-collab-members-list{flex:1 1 auto !important;min-height:0 !important;'
           + 'overflow-y:auto !important;padding:6px !important}',
-        P + '.nw-collab-member{display:flex !important;align-items:center !important;gap:7px !important;'
+        PX + '.nw-collab-member{display:flex !important;align-items:center !important;gap:7px !important;'
           + 'padding:6px 4px !important;border-radius:8px !important}',
-        P + '.nw-collab-member-avatar{flex:0 0 auto !important;width:26px !important;height:26px !important;'
+        PX + '.nw-collab-member-avatar{flex:0 0 auto !important;width:26px !important;height:26px !important;'
           + 'border-radius:50% !important;background:var(--nw-pill) !important;'
           + 'display:flex !important;align-items:center !important;justify-content:center !important;'
           + 'font-size:15px !important;line-height:1 !important}',
-        P + '.nw-collab-member-name{flex:1 1 auto !important;min-width:0 !important;'
+        PX + '.nw-collab-member-name{flex:1 1 auto !important;min-width:0 !important;'
           + 'color:var(--nw-text) !important;font-size:11px !important;'
           + 'overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}',
-        P + '.nw-collab-member-role{flex:0 0 auto !important;color:var(--nw-dim) !important;font-size:9px !important}',
+        PX + '.nw-collab-member-role{flex:0 0 auto !important;color:var(--nw-dim) !important;font-size:9px !important}',
         /* 输入区 */
-        P + '.nw-collab-input-row{flex:0 0 auto !important;display:flex !important;'
+        PX + '.nw-collab-input-row{flex:0 0 auto !important;display:flex !important;'
           + 'align-items:center !important;gap:6px !important;padding:8px !important;'
           + 'box-sizing:border-box !important;background:var(--nw-card2) !important;'
           + 'border-top:1px solid var(--nw-line) !important;position:relative !important}',
-        P + '.nw-collab-input{flex:1 1 auto !important;min-width:0 !important;'
+        PX + '.nw-collab-input{flex:1 1 auto !important;min-width:0 !important;'
           + 'height:32px !important;padding:0 12px !important;box-sizing:border-box !important;'
           + 'border:1px solid var(--nw-line) !important;border-radius:16px !important;'
           + 'background:var(--nw-bg) !important;color:var(--nw-text) !important;'
           + 'font-size:12px !important;outline:0 !important}',
-        P + '.nw-collab-count{position:absolute !important;right:60px !important;top:-2px !important;'
+        PX + '.nw-collab-count{position:absolute !important;right:60px !important;top:-2px !important;'
           + 'font-size:9px !important;color:#FF9F0A !important;display:none !important}',
-        P + '.nw-collab-count.nw-collab-count-show{display:block !important}',
-        P + '.nw-collab-send{flex:0 0 auto !important;height:32px !important;'
+        PX + '.nw-collab-count.nw-collab-count-show{display:block !important}',
+        PX + '.nw-collab-send{flex:0 0 auto !important;height:32px !important;'
           + 'padding:0 14px !important;border:0 !important;border-radius:16px !important;'
           + 'background:#007AFF !important;color:#fff !important;font-size:12px !important;'
           + 'font-weight:600 !important;cursor:pointer !important;white-space:nowrap !important}',
-        P + '.nw-collab-send:disabled{background:var(--nw-pill) !important;'
+        PX + '.nw-collab-send:disabled{background:var(--nw-pill) !important;'
           + 'color:var(--nw-dim) !important;cursor:default !important}',
         /* 右下角缩放手柄 */
-        P + '.nw-collab-resize{position:absolute !important;right:0 !important;bottom:0 !important;'
+        PX + '.nw-collab-resize{position:absolute !important;right:0 !important;bottom:0 !important;'
           + 'width:18px !important;height:18px !important;cursor:nwse-resize !important;'
           + 'touch-action:none !important;z-index:5 !important;'
           + 'background:linear-gradient(135deg,transparent 50%,var(--nw-dim) 50%) !important;'
           + 'opacity:.55 !important;border-radius:0 0 16px 0 !important}',
         /* 结束协作确认弹窗 */
-        P + '.nw-collab-modal{display:none !important;position:absolute !important;inset:0 !important;'
+        PX + '.nw-collab-modal{display:none !important;position:absolute !important;inset:0 !important;'
           + 'z-index:10 !important;align-items:center !important;justify-content:center !important;'
           + 'padding:16px !important;box-sizing:border-box !important;'
           + 'background:rgba(0,0,0,.45) !important}',
-        P + '.nw-collab-modal.nw-collab-modal-show{display:flex !important}',
-        P + '.nw-collab-modal-card{width:100% !important;max-width:260px !important;'
+        PX + '.nw-collab-modal.nw-collab-modal-show{display:flex !important}',
+        PX + '.nw-collab-modal-card{width:100% !important;max-width:260px !important;'
           + 'background:var(--nw-card) !important;border:1px solid var(--nw-line) !important;'
           + 'border-radius:16px !important;overflow:hidden !important;'
           + 'box-shadow:0 12px 40px rgba(0,0,0,.5) !important}',
-        P + '.nw-collab-modal-body{padding:16px !important}',
-        P + '.nw-collab-modal-body h3{margin:0 0 6px !important;color:var(--nw-text) !important;'
+        PX + '.nw-collab-modal-body{padding:16px !important}',
+        PX + '.nw-collab-modal-body h3{margin:0 0 6px !important;color:var(--nw-text) !important;'
           + 'font-size:14px !important;font-weight:700 !important}',
-        P + '.nw-collab-modal-body p{margin:0 !important;color:var(--nw-dim) !important;'
+        PX + '.nw-collab-modal-body p{margin:0 !important;color:var(--nw-dim) !important;'
           + 'font-size:11px !important;line-height:1.5 !important}',
-        P + '.nw-collab-modal-actions{display:flex !important;border-top:1px solid var(--nw-line) !important}',
-        P + '.nw-collab-modal-actions button{flex:1 1 0 !important;height:40px !important;'
+        PX + '.nw-collab-modal-actions{display:flex !important;border-top:1px solid var(--nw-line) !important}',
+        PX + '.nw-collab-modal-actions button{flex:1 1 0 !important;height:40px !important;'
           + 'border:0 !important;background:transparent !important;color:#0A84FF !important;'
           + 'font-size:13px !important;font-weight:600 !important;cursor:pointer !important}',
-        P + '.nw-collab-modal-actions button+button{border-left:1px solid var(--nw-line) !important}',
-        P + '.nw-collab-modal-actions .nw-collab-confirm{color:#FF3B30 !important}',
+        PX + '.nw-collab-modal-actions button+button{border-left:1px solid var(--nw-line) !important}',
+        PX + '.nw-collab-modal-actions .nw-collab-confirm{color:#FF3B30 !important}',
 
         /* ---- 属性栏：按图一重排（角色名→X→Y→大小→方向→显示/隐藏）----
            两个 row 已 display:contents 进同一 flex 序列，用 order 重排：
@@ -1767,9 +1938,16 @@
         /* 浅色主题：白底上图标改黑色（深色分支才是白图标） */
         P0 + '[data-nw-ui="light"] [class*="sprite-info_sprite-info_"] [class*="toggle-buttons_"] button img{'
           + 'filter:brightness(0) !important}',
-        /* 显示/隐藏分段控件里的选中态描边（原生红色）统一为中性 */
+        /* 显示/隐藏分段控件：清掉原生描边，改由选中态底色区分 */
         P + '[class*="sprite-info_sprite-info_"] [class*="toggle-buttons_"] button{'
           + 'border:0 !important;box-shadow:none !important}',
+        /* 当前选中的「显示」或「隐藏」按钮高亮为 iOS 蓝（与角色卡片等
+           其他选中态同色），未选中按钮保持透明底，状态一眼可辨 */
+        P + '[class*="sprite-info_sprite-info_"] [class*="toggle-buttons_"] button[aria-pressed="true"]{'
+          + 'background:#0A84FF !important;color:#fff !important}',
+        /* 浅色主题下选中态蓝底仍用白色图标，避免被上面的黑色图标规则压暗 */
+        P0 + '[data-nw-ui="light"] [class*="sprite-info_sprite-info_"] [class*="toggle-buttons_"] button[aria-pressed="true"] img{'
+          + 'filter:brightness(0) invert(1) !important}',
         /* label 与输入间距 */
         P + '[class*="sprite-info_sprite-info_"] [class*="label_input-group_"]{gap:4px !important}',
 
@@ -1889,18 +2067,18 @@
 
         /* ---- 编辑器内嵌页浮窗（AI / 项目分析 / 待办 / 协作）----
            标题栏复用智能舞台样式（可拖动），内容为 iframe，右下角缩放手柄。 */
-        P + '.nw-embed-pop{display:none !important;position:fixed !important;'
+        PX + '.nw-embed-pop{display:none !important;position:fixed !important;'
           + 'z-index:120 !important;flex-direction:column !important;'
           + 'border-radius:16px !important;overflow:hidden !important;'
           + 'background:var(--nw-card) !important;'
           + 'box-shadow:0 10px 36px rgba(0,0,0,.6) !important;'
           + 'border:1px solid var(--nw-line) !important}',
-        P + '.nw-embed-pop.nw-embed-pop-show{display:flex !important}',
-        P + '.nw-embed-pop .nw-smart-stage-bar{cursor:move !important;'
+        PX + '.nw-embed-pop.nw-embed-pop-show{display:flex !important}',
+        PX + '.nw-embed-pop .nw-smart-stage-bar{cursor:move !important;'
           + 'user-select:none !important;touch-action:none !important}',
-        P + '.nw-embed-pop .nw-embed-frame{flex:1 1 auto !important;min-height:0 !important;'
+        PX + '.nw-embed-pop .nw-embed-frame{flex:1 1 auto !important;min-height:0 !important;'
           + 'width:100% !important;border:0 !important;background:var(--nw-bg) !important}',
-        P + '.nw-embed-pop .nw-collab-resize{border-radius:0 0 16px 0 !important}'
+        PX + '.nw-embed-pop .nw-collab-resize{border-radius:0 0 16px 0 !important}'
       ].join('\n');
 
       function injectCss() {
@@ -2016,7 +2194,7 @@
           return inMenu ? target.closest('[class*="menu_menu-item_"]') : null;
         }
         function toggleFrom(target) {
-          if (!active() || !target || !target.closest) return;
+          if (!touchUiOn() || !target || !target.closest) return;
           var item = itemOf(target);
           // 具体选项 / 点菜单外：捕获阶段一律不动浮层，交给冒泡阶段收起
           if (!item || !hasSubmenu(item)) return;
@@ -2033,11 +2211,16 @@
             }
           }
           if (item.getAttribute('data-nw-expanded') === '1') item.removeAttribute('data-nw-expanded');
-          else { item.setAttribute('data-nw-expanded', '1'); placeSubmenu(item); }
+          else {
+            item.setAttribute('data-nw-expanded', '1');
+            // 竖屏二级菜单是脱离裁剪的 fixed 浮层，需要 JS 定位；
+            // 横屏原版 UI 保留原生 absolute 位置（触发项右侧），无需重排
+            if (active()) placeSubmenu(item);
+          }
         }
         // 冒泡阶段：React 的 onClick 已经跑完，此时收起浮层才安全
         document.addEventListener('click', function (e) {
-          if (!active()) return;
+          if (!touchUiOn()) return;
           var item = e.target && e.target.closest ? e.target.closest('[class*="menu_menu-item_"]') : null;
           if (item && hasSubmenu(item)) {
             // 刚展开的浮层不能收；同时取消 touchend 的兜底定时器
@@ -2074,6 +2257,21 @@
           for (var i = 0; i < all.length; i++) { try { placeSubmenu(all[i]); } catch (e) {} }
         });
       }
+
+      /* 触屏设备标记：首次触摸后给 <html> 加 nw-touch。横屏原版 UI 下
+         二级菜单的「点开」规则只对 nw-touch 生效，避免破坏鼠标 hover。 */
+      (function () {
+        function mark() {
+          if (mark.done) return;
+          mark.done = true;
+          try { document.documentElement.classList.add('nw-touch'); } catch (e) {}
+        }
+        try {
+          document.addEventListener('touchstart', mark, { capture: true, passive: true, once: true });
+        } catch (e) {
+          document.addEventListener('touchstart', mark, true);
+        }
+      })();
 
       /* ---------------- 图一：一级菜单按触发按钮水平对齐 ----------------
          底部工具栏 7 个图标从左到右排列，但所有下拉菜单在桌面 DOM 里都
@@ -2143,6 +2341,267 @@
         }
         alignMenus();
       }
+
+            /* ================ 全屏舞台：居中 + 横屏切换 + 退出回竖屏 ================
+         - Redux mode.isFullScreen 为唯一状态源（顶部「舞台」按钮与 GUI 原生全屏
+           按钮都走 SET_FULL_SCREEN）。
+         - 竖屏全屏时舞台在顶栏下方剩余区域内垂直居中（原生 wrapper 只有
+           align-items:center，没有 justify-content:center，导致舞台顶在 44px
+           顶栏下方，下半屏全黑）。
+         - 顶栏右侧提供「横屏 / 竖屏」胶囊按钮：切换 Activity requestedOrientation
+           （覆盖 Manifest portrait；configChanges 保证 WebView 不重建）。
+         - 只要退出全屏时处于横屏，立即切回竖屏（编辑器非全屏只支持竖屏）。
+         - 系统返回键/手势在全屏舞台内优先退出全屏而非关闭编辑器。 */
+      (function () {
+        var FS_CLS = 'nw-stage-full';
+        var fsActive = false;
+        var fsBtn = null;
+        var fsCssInjected = false;
+        var subStore = null;
+        var prevUiBack = null;
+        var timers = [];
+
+        function clearTimers() {
+          for (var i = 0; i < timers.length; i++) clearTimeout(timers[i]);
+          timers = [];
+        }
+        function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+
+        function store() {
+          return window.ReduxStore && typeof window.ReduxStore.dispatch === 'function'
+            ? window.ReduxStore : null;
+        }
+        function readIsFullStage() {
+          var st = store();
+          if (!st || !st.getState) return fsActive;
+          try {
+            var s = st.getState();
+            return !!(s && s.scratchGui && s.scratchGui.mode && s.scratchGui.mode.isFullScreen);
+          } catch (e) { return fsActive; }
+        }
+        function isLandNow() {
+          if (window.innerWidth !== window.innerHeight) return window.innerWidth > window.innerHeight;
+          try { return sync('getScreenOrientation') === 'landscape'; } catch (e) { return false; }
+        }
+        function setOri(mode) {
+          try { sync('setScreenOrientation', { orientation: mode }); } catch (e) {}
+        }
+        function nudgeStageResize() {
+          var st = store();
+          if (!st) return;
+          try {
+            st.dispatch({ type: 'tw/SET_DIMENSIONS',
+              dimensions: [window.innerWidth, window.innerHeight] });
+          } catch (e) {}
+        }
+
+        function injectFsCss() {
+          if (fsCssInjected || document.getElementById('nw-stage-full-css')) { fsCssInjected = true; return; }
+          var st = document.createElement('style');
+          st.id = 'nw-stage-full-css';
+          st.textContent = [
+            /* 去掉桌面 page-wrapper 内联 min-width:1024 在全屏横屏下的撑宽影响 */
+            'html.' + FS_CLS + ' [class*="gui_page-wrapper_"]{min-width:0 !important;min-height:0 !important;}',
+            /* 顶栏浮在状态栏安全区之下，透明底与全屏底色融为一体 */
+            'html.' + FS_CLS + ' [class*="stage-header_stage-header-wrapper-overlay_"]{',
+            'position:fixed !important;top:0 !important;left:0 !important;right:0 !important;',
+            'z-index:501 !important;background:var(--fullscreen-background) !important;',
+            'padding-top:var(--nw-fssat,0px) !important;box-sizing:border-box !important}',
+            'html.' + FS_CLS + ' [class*="stage-header_stage-menu-wrapper_"]{',
+            'width:100% !important;max-width:100% !important;margin:0 !important;',
+            'height:48px !important;min-height:48px !important;box-sizing:border-box !important;',
+            'padding-left:calc(12px + var(--nw-fssal,0px)) !important;',
+            'padding-right:calc(12px + var(--nw-fssar,0px)) !important;',
+            'display:flex !important;align-items:center !important;justify-content:space-between !important}',
+            /* 全屏容器：从顶栏下缘（48px + 状态栏重叠）延伸到屏幕底部上方 10px，
+               flex 垂直+水平双居中；容器高度与 getStageDimensions 预留高度严格一致 */
+            'html.' + FS_CLS + ' [class*="stage-wrapper_stage-wrapper_"][class*="stage-wrapper_full-screen_"]{',
+            'position:fixed !important;top:0 !important;',
+            'left:0 !important;right:0 !important;bottom:0 !important;',
+            'width:auto !important;height:auto !important;',
+            'display:flex !important;flex-direction:column !important;',
+            'justify-content:center !important;align-items:center !important;',
+            'padding:calc(var(--nw-fssat,0px) + 48px) 0 12px 0 !important;',
+            'margin:0 !important;box-sizing:border-box !important;',
+            'background-color:var(--fullscreen-background) !important;',
+            'overflow:hidden !important}',
+            'html.' + FS_CLS + ' [class*="stage-wrapper_stage-canvas-wrapper_"]{',
+            'flex:0 0 auto !important;line-height:0 !important}',
+            /* 退出全屏按钮保持原有外观尺寸，避免被顶栏 48px 行高拉伸 */
+            'html.' + FS_CLS + ' [class*="stage-header_fullscreen-buttons-row_"]{',
+            'display:flex !important;align-items:center !important;gap:8px !important}',
+            /* 横屏切换胶囊：fixed 挂在 body 上（不插入 React 管理的按钮行 DOM，零 reconcile 冲突），
+               通过 CSS 变量精确落在退出全屏按钮左侧 10px 处，与其 34px 高度对齐 */
+            '.nw-fs-rotate-btn{display:none;align-items:center;justify-content:center;gap:6px;',
+            'height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.20);',
+            'background:rgba(32,32,36,0.78);color:#fff !important;font-size:13px;font-weight:600;',
+            'line-height:1;letter-spacing:0;white-space:nowrap;cursor:pointer;',
+            '-webkit-tap-highlight-color:transparent;user-select:none;',
+            'backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);',
+            'box-shadow:0 2px 10px rgba(0,0,0,0.28)}',
+            '.nw-fs-rotate-btn svg{width:16px;height:16px;display:block;fill:none;stroke:#fff;',
+            'stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}',
+            '.nw-fs-rotate-btn:active{transform:scale(0.96);background:rgba(60,60,68,0.9)}',
+            'html.' + FS_CLS + ' .nw-fs-rotate-btn{display:inline-flex !important;',
+            'position:fixed !important;',
+            'top:calc(var(--nw-fssat,0px) + 7px) !important;',
+            'right:calc(12px + var(--nw-fssar,0px) + 44px) !important;',
+            'z-index:502 !important;margin:0 !important}',
+            /* 全屏时隐藏竖屏属性预览浮层等编辑器辅助浮层 */
+            'html.' + FS_CLS + ' .nw-smart-stage,html.' + FS_CLS + ' .nw-jog-pop{display:none !important}'
+          ].join('');
+          (document.head || document.documentElement).appendChild(st);
+          fsCssInjected = true;
+        }
+
+        /* 计算顶栏安全区与左右挖孔避让（均为 CSS px，全屏下 fitScale 恒为 1） */
+        function updateInsets() {
+          var topCss = 0, lCss = 0, rCss = 0;
+          try {
+            var ov = sync('getLibraryBarInsets');
+            if (ov && typeof ov.top === 'number' && ov.top > 0) {
+              var ratio = (ov.wvWidth && window.innerWidth)
+                ? (window.innerWidth / ov.wvWidth)
+                : (1 / (window.devicePixelRatio || 1));
+              topCss = Math.max(0, Math.round(ov.top * ratio * 100) / 100);
+            }
+          } catch (e) {}
+          try {
+            var saf = sync('getSafeInsets');
+            if (saf && saf.density) {
+              /* 左右挖孔只在横屏 edge-to-edge 下需要避让；top 已用上面的实际重叠量 */
+              lCss = Math.max(0, Math.round((saf.left || 0) / saf.density * 100) / 100);
+              rCss = Math.max(0, Math.round((saf.right || 0) / saf.density * 100) / 100);
+            }
+          } catch (e) {}
+          var dv = document.documentElement.style;
+          dv.setProperty('--nw-fssat', topCss + 'px');
+          dv.setProperty('--nw-fssal', lCss + 'px');
+          dv.setProperty('--nw-fssar', rCss + 'px');
+          /* 顶栏行高 48px，舞台可用高度 = innerHeight - (topCss + 48) - 10（底部留白） */
+          window.__nwFsChrome = fsActive
+            ? { menuH: Math.round(topCss + 48), spacing: 12 } : null;
+        }
+
+        function ensureFsBtn() {
+          if (!fsBtn) {
+            fsBtn = document.createElement('button');
+            fsBtn.type = 'button';
+            fsBtn.className = 'nw-fs-rotate-btn';
+            fsBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 15-6.7"/><polyline points="18 2 18 6 14 6"/>'
+              + '<path d="M21 12a9 9 0 0 1-15 6.7"/><polyline points="6 22 6 18 10 18"/></svg><span></span>';
+            fsBtn.addEventListener('click', function (e) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (isLandNow()) {
+                setOri('portrait');
+              } else {
+                setOri('landscape');
+              }
+              later(syncFsUi, 120);
+              later(syncFsUi, 360);
+              later(syncFsUi, 700);
+            }, true);
+          }
+          if (fsBtn.parentNode !== document.body && document.body) {
+            document.body.appendChild(fsBtn);
+          }
+          var sp = fsBtn.querySelector('span');
+          if (sp) sp.textContent = isLandNow() ? '竖屏' : '横屏';
+          fsBtn.setAttribute('aria-label', isLandNow() ? '切换为竖屏' : '切换为横屏');
+          fsBtn.title = isLandNow() ? '切换为竖屏' : '切换为横屏';
+        }
+
+        function syncFsUi() {
+          if (!fsActive) return;
+          injectFsCss();
+          ensureFsBtn();
+          updateInsets();
+          nudgeStageResize();
+        }
+        onStageFullUiChange = syncFsUi;
+
+        function setStageFull(on) {
+          if (fsActive === on) return;
+          fsActive = on;
+          stageFullMode = on;
+          clearTimers();
+          var root = document.documentElement;
+          if (on) {
+            injectFsCss();
+            root.classList.add(FS_CLS);
+            /* 通知 Java 拦截系统返回键/手势：全屏内按返回优先退出全屏 */
+            prevUiBack = (typeof window.__nwUiBack === 'function') ? window.__nwUiBack : null;
+            window.__nwUiBack = function () {
+              exitStageFullToPortrait();
+            };
+            try { sync('setUiBackIntercept', { enabled: true }); } catch (e) {}
+            applyViewport();
+            syncFsUi();
+            later(syncFsUi, 100);
+            later(syncFsUi, 300);
+            later(syncFsUi, 600);
+          } else {
+            root.classList.remove(FS_CLS);
+            window.__nwFsChrome = null;
+            if (fsBtn && fsBtn.parentNode) fsBtn.parentNode.removeChild(fsBtn);
+            window.__nwUiBack = prevUiBack || function () {};
+            prevUiBack = null;
+            try { sync('setUiBackIntercept', { enabled: false }); } catch (e) {}
+            applyViewport();
+            /* 需求核心：在横屏下退出全屏时切回竖屏（非横屏时保持竖屏无操作） */
+            if (isLandNow()) setOri('portrait');
+            later(function () {
+              applyViewport();
+              try { refresh(); } catch (e) {}
+              nudgeStageResize();
+            }, 150);
+            later(function () {
+              applyViewport();
+              try { refresh(); } catch (e) {}
+            }, 450);
+            later(function () {
+              /* 兜底：若因 WebView 时序仍停留在横屏且已退出全屏，再校正一次 */
+              if (!fsActive && isLandNow()) setOri('portrait');
+              applyViewport();
+            }, 900);
+          }
+        }
+
+        function exitStageFullToPortrait() {
+          var st = store();
+          if (st) {
+            try {
+              st.dispatch({ type: 'scratch-gui/mode/SET_FULL_SCREEN', isFullScreen: false });
+            } catch (e) {}
+          }
+          /* 若 Redux 未同步（极端时序）也直接执行退出清理 */
+          later(function () { if (fsActive) setStageFull(false); }, 0);
+        }
+
+        /* Redux 订阅为主、轻量轮询兜底（覆盖 GUI 内任何全屏入口与 store 重建） */
+        setInterval(function () {
+          var st = store();
+          if (st && st.subscribe && subStore !== st) {
+            try { st.subscribe(function () { setStageFull(readIsFullStage()); }); subStore = st; } catch (e) {}
+          }
+          setStageFull(readIsFullStage());
+          if (fsActive) {
+            /* 按钮文案跟随当前方向（如用户手动横竖切换或按钮触发后视口刚变） */
+            ensureFsBtn();
+          }
+        }, 400);
+        window.addEventListener('resize', function () {
+          if (!fsActive) return;
+          later(syncFsUi, 60);
+          later(syncFsUi, 240);
+        });
+        window.addEventListener('orientationchange', function () {
+          if (!fsActive) return;
+          later(syncFsUi, 120);
+          later(syncFsUi, 400);
+        });
+      })();
 
       /* ---------------- 舞台按钮（切换全屏舞台，复用 GUI 原生 action） ---------------- */
       var stageBtn = null;
@@ -2469,7 +2928,9 @@
         });
 
         // 点 X / Y / 大小 输入框弹出；点方向等其它输入框不弹
+        // 横屏原版 UI 下不使用该竖屏浮层（走原生输入框 + 软键盘）
         document.addEventListener('focusin', function (e) {
+          if (!active() || !portrait()) return;
           var ax = axisOfInput(e.target);
           if (!ax) return;
           show(e.target, ax);
@@ -3372,6 +3833,19 @@
             naturalWidth=8 && naturalHeight=5（data-uri svg 加载完成后生效）
          2) 空壳项：监视器/标题字段隐藏后剩 ~2px 宽的壳，参与 space-between
             均分会凭空多出两个间隙，一并隐藏 */
+      /* 图标是否带有真实内容：旋转/软键盘等瞬间页面尚未重排，
+         所有 getBoundingClientRect() 都返回 0，旧逻辑据此把含设置
+         齿轮的整组按钮（file-group）误判成空壳隐藏，且竖屏内没有
+         任何恢复路径（只有进横屏才还原）——表现为“设置按钮莫名
+         其妙消失”。naturalWidth 是加载结果、与布局无关，已加载的
+         图标恒视为可见；svg 节点同理保守视为可见。 */
+      function iconLoaded(el) {
+        try {
+          if (el.tagName === 'SVG') return true;
+          if (el.tagName === 'IMG' && el.naturalWidth > 0) return true;
+        } catch (e) {}
+        return false;
+      }
       function tidyMenuBar() {
         if (!active()) return;
         var mm = document.querySelector('[class*="menu-bar_main-menu_"]');
@@ -3387,15 +3861,86 @@
         var kids = mm.children;
         for (var j = 0; j < kids.length; j++) {
           var k = kids[j];
-          if (k.classList.contains('nw-add-btn') || k.classList.contains('nw-moved-item')
-            || k.style.display === 'none') continue;
+          if (k.classList.contains('nw-add-btn') || k.classList.contains('nw-moved-item')) continue;
           var gs = k.querySelectorAll('img,svg');
+          /* 有图标的组一律视为内容组：img 挂在 display:none 子树里时浏览器
+             根本不加载/解码，naturalWidth 恒为 0——曾经用「已解码才可见」
+             判定，React 重建主菜单的瞬间（切语言/主题/保存项目等）图标尚未
+             解码，恰好被保活轮询把含设置齿轮的整组（file-group）误判成空壳
+             隐藏；隐藏后图标永远不再解码，自愈也永远命不中，表现为底栏最左
+             侧的「设置」按钮莫名其妙消失。现在只要组内存在图标节点就不隐藏，
+             已被误隐藏的组也一律恢复。真正的空壳（divider、CPU 监视器隐藏
+             后的残壳等，组内无任何 img/svg）才按宽度清理。 */
+          var hasAnyIcon = gs.length > 0;
           var hasVis = false;
           for (var m = 0; m < gs.length; m++) {
-            if (gs[m].getBoundingClientRect().width > 2) { hasVis = true; break; }
+            if (gs[m].getBoundingClientRect().width > 2 || iconLoaded(gs[m])) { hasVis = true; break; }
           }
-          if (!hasVis && k.getBoundingClientRect().width < 6) k.style.display = 'none';
+          if (k.style.display === 'none') {
+            /* 自愈：历史版本可能在图标未解码的瞬间把含设置齿轮的整组按钮
+               误标成空壳隐藏；组内只要还挂着图标节点就立即恢复 */
+            if (hasVis || hasAnyIcon) k.style.removeProperty('display');
+            continue;
+          }
+          if (!hasVis && !hasAnyIcon && k.getBoundingClientRect().width < 6) k.style.display = 'none';
         }
+      }
+
+      /* ---------------- 进入横屏：还原被竖屏改造动过的原生 DOM ----------------
+         竖屏 JS 会用内联样式 / DOM 改动改造原版元素（查找框定位、二级菜单
+         坐标、下拉箭头隐藏等）。旋转到横屏后 CSS 规则（全部带 html.nw-portrait
+         前缀）已失效，但内联样式仍压在原版 UI 上——表现为查找框悬空错位、
+         设置二级菜单跑到屏幕外、下拉菜单缺展开箭头。这里统一还原。
+         只清「我们写入过的」内联样式（!important 或与写入条件完全一致的
+         display:none），不碰 React / 原生插件自己设置的内联值。 */
+      function restoreNativeUi() {
+        try {
+          // (1) 查找框：layoutFindBar 写入的 fixed 定位内联样式全部撤掉
+          var fb = document.querySelector('.sa-find-bar');
+          if (fb && fb.style) {
+            var fbProps = ['position', 'top', 'height', 'left', 'width', 'right', 'bottom'];
+            for (var i = 0; i < fbProps.length; i++) {
+              if (fb.style.getPropertyPriority(fbProps[i]) === 'important') {
+                fb.style.removeProperty(fbProps[i]);
+              }
+            }
+          }
+          // (2) 设置二级菜单：收起并清掉 placeSubmenu 写入的内联坐标
+          //    （竖屏展开后旋转的存量残留；横屏回到原生 absolute 定位，
+          //    触屏下由 html.nw-landscape.nw-touch 规则按需重新展开）
+          var opened = document.querySelectorAll('[data-nw-expanded="1"]');
+          for (var j = 0; j < opened.length; j++) {
+            opened[j].removeAttribute('data-nw-expanded');
+            for (var m = 0; m < opened[j].children.length; m++) {
+              var sub = opened[j].children[m];
+              if (String(sub.className || '').indexOf('menu_submenu_') < 0) continue;
+              var subProps = ['left', 'top', 'width', 'max-height'];
+              for (var n = 0; n < subProps.length; n++) {
+                if (sub.style.getPropertyPriority(subProps[n]) === 'important') {
+                  sub.style.removeProperty(subProps[n]);
+                }
+              }
+            }
+          }
+          // (3) 工具栏：恢复被 tidyMenuBar 隐藏的下拉箭头与空壳项
+          //    （横屏原版 UI 需要原生箭头；高级设置/插件按钮恢复原生位置）
+          var mm = document.querySelector('[class*="menu-bar_main-menu_"]');
+          if (mm) {
+            var imgs = mm.querySelectorAll('img');
+            for (var p = 0; p < imgs.length; p++) {
+              var im = imgs[p];
+              if (im.naturalWidth === 8 && im.naturalHeight === 5 && im.style.display === 'none') {
+                im.style.removeProperty('display');
+              }
+            }
+            var kids = mm.children;
+            for (var q = 0; q < kids.length; q++) {
+              var k = kids[q];
+              if (k.classList.contains('nw-add-btn') || k.classList.contains('nw-moved-item')) continue;
+              if (k.style.display === 'none') k.style.removeProperty('display');
+            }
+          }
+        } catch (e) { /* 还原失败不影响横屏原版 UI 主体 */ }
       }
 
       /* ---------------- 底栏精简：高级设置 / 插件移入「更多」下拉 ----------------
@@ -3412,12 +3957,38 @@
         if (!active()) return;
         var mm = document.querySelector('[class*="menu-bar_main-menu_"]');
         if (!mm) return;
+        var fg = mm.querySelector('[class*="menu-bar_file-group_"]');
+        if (!fg) return;
+        /* 找被搬移按钮时只认 file-group 直属按钮内的图标，且排除任何菜单
+           容器：点击「设置」后 React 会把设置下拉渲染进设置按钮内部，
+           下拉里的「高级设置」选项与被搬移的高级设置按钮共用同一图标
+           hash（e04d8c93…）。旧实现 mm.querySelector 全局找 + closest()
+           会先命中下拉里的那份 img、沿父链爬到设置按钮本身，把它标成
+           nw-moved-item（CSS display:none !important）——底栏最左侧的
+           「设置」按钮一点就消失，关掉下拉后标记仍残留。 */
+        var keep = [];
         for (var i = 0; i < MOVED_MENU_ITEMS.length; i++) {
           var mk = MOVED_MENU_ITEMS[i];
-          var img = mm.querySelector('img[src*="' + mk.hash + '"]');
-          if (!img) continue;
-          var item = img.closest('[class*="menu-bar_menu-bar-item_"]');
-          if (item) item.classList.add('nw-moved-item', mk.cls);
+          var item = null;
+          /* 遍历全部同名图标取第一个不在菜单容器里的：设置下拉展开时
+             querySelector 会先返回下拉里的那份（下拉渲染在设置按钮内部、
+             DOM 顺序靠前），直接排除会漏掉真正的按钮图标 */
+          var imgs = fg.querySelectorAll(':scope > [class*="menu-bar_menu-bar-item_"] img[src*="' + mk.hash + '"]');
+          for (var q = 0; q < imgs.length; q++) {
+            if (imgs[q].closest('[class*="menu-bar_menu-bar-menu_"], [class*="menu_menu_"], [class*="settings-menu_"]')) continue;
+            var cand = imgs[q].closest('[class*="menu-bar_menu-bar-item_"]');
+            if (cand && cand.parentElement === fg) { item = cand; break; }
+          }
+          if (item) { item.classList.add('nw-moved-item', mk.cls); keep.push(item); }
+        }
+        /* 自愈：清掉 file-group 直属按钮上不属于命中集合的搬移标记
+           （修复历史误标残留，含设置下拉展开瞬间被标上的情况） */
+        var direct = fg.querySelectorAll(':scope > [class*="menu-bar_menu-bar-item_"]');
+        for (var d = 0; d < direct.length; d++) {
+          if (keep.indexOf(direct[d]) >= 0) continue;
+          for (var j = 0; j < MOVED_MENU_ITEMS.length; j++) {
+            direct[d].classList.remove('nw-moved-item', MOVED_MENU_ITEMS[j].cls);
+          }
         }
       }
       function ensureMoreMenuExtras() {
@@ -3425,10 +3996,20 @@
         markMovedMenuItems();
         var mm = document.querySelector('[class*="menu-bar_main-menu_"]');
         if (!mm) return;
+        /* 更多按钮 = file-group 内最后一个 textContent 含「更多」的直属
+           按钮。菜单展开时 React 把菜单 wrapper 渲染进按钮内部，按钮
+           textContent 变成「更多+全部菜单项文案」，精确匹配会失配；从后
+           往前扫可在展开/收起两种状态下都命中。不能按主菜单顶层组匹配
+           ——更多按钮在 file-group 内部，历史实现在顶层组里找（file-group
+           整组被跳过）永远找不到，「高级设置/插件移入更多菜单」因此从未
+           生效过。 */
+        var fgx = mm.querySelector('[class*="menu-bar_file-group_"]');
         var moreItem = null;
-        for (var i = 0; i < mm.children.length; i++) {
-          var it = mm.children[i];
-          if ((it.textContent || '').indexOf('更多') !== -1) { moreItem = it; break; }
+        if (fgx) {
+          var directs = fgx.querySelectorAll(':scope > [class*="menu-bar_menu-bar-item_"]');
+          for (var i = directs.length - 1; i >= 0; i--) {
+            if ((directs[i].textContent || '').indexOf('更多') >= 0) { moreItem = directs[i]; break; }
+          }
         }
         if (!moreItem) return;
         var ul = moreItem.querySelector('[class*="menu-bar_menu-bar-menu_"] > ul[class*="menu_menu_"]');
@@ -3438,7 +4019,8 @@
         if (!proto) return;
         for (var j = 0; j < MOVED_MENU_ITEMS.length; j++) {
           (function (mk) {
-            var origin = mm.querySelector('.' + mk.cls);
+            var fge = mm.querySelector('[class*="menu-bar_file-group_"]');
+            var origin = fge ? fge.querySelector('.' + mk.cls) : null;
             if (!origin) return;
             var li = proto.cloneNode(false);
             li.className = (proto.className || '') + ' nw-more-extra nw-more-extra-' + mk.cls;
@@ -3741,12 +4323,28 @@
 
       /* ---------------- 状态机 ---------------- */
       function refresh() {
+        // 先按物理尺寸切换视口 meta / 方向 class，再按最新方向套用或撤掉竖屏 UI
+        var prevFit = fitMode;
+        applyViewport();
+        var fitChanged = prevFit !== fitMode;
         var on = portrait();
         var root = document.documentElement;
         syncUiTheme();
+        if (stageFullMode) {
+          /* 全屏舞台中切换到横屏：保留全屏（不调用下方横屏分支的 exitFullStage），
+             仅同步方向 class 与全屏居中布局 */
+          if (root.classList.contains(CLS) !== on) {
+            if (on) root.classList.add(CLS); else root.classList.remove(CLS);
+          }
+          if (onStageFullUiChange) onStageFullUiChange();
+          return;
+        }
         var changed = root.classList.contains(CLS) !== on;
         if (on) root.classList.add(CLS); else root.classList.remove(CLS);
         if (on) {
+          // 横屏冷启动 / 长时间横屏后首次转竖屏：boot 轮询可能已过期，
+          // 这里兜底装挂（对已装挂场景是 no-op），保证抽屉收窄等竖屏改造生效
+          if (!patchedWs) installBlockly();
           ensureStageButton();
           ensureAddButtons();
           syncTabClass();
@@ -3762,10 +4360,11 @@
           applyEditorLayout();   // 竖屏：按排列方式应用/还原坐标分区（内含 reflow）
           layoutToolbox();       // 分区重算 --nw-top-h 后必须再量一次，
                                  // 否则键盘等视口变化后 toolbox 超出积木面板
-        } else if (changed) {
+        } else if (changed || fitChanged) {
           root.classList.remove('nw-no-ext');
           root.classList.remove('nw-add-fixed');
           closeAddMenu();
+          restoreNativeUi();       // 清掉竖屏 JS 写在内联上的定位/隐藏，原版 UI 不残留
           syncLayoutClass();       // 横屏：移除两个排列 class，让所有布局规则失效
           applyEditorLayout();     // 还原原生 Blockly 方法与原生抽屉宽度
           reflowBlockly();
@@ -3986,7 +4585,7 @@
         }
         document.addEventListener('touchstart', function (e) {
           cleanup();
-          if (!active() || (e.touches && e.touches.length > 1)) return;
+          if (!touchUiOn() || (e.touches && e.touches.length > 1)) return;
           var t = nodeOf(e);
           if (!t || !t.closest(LIST_SEL)) return;
           tracking = true;
@@ -3997,7 +4596,7 @@
           }, LONG_PRESS_MS);
         }, {capture: true, passive: true});
         document.addEventListener('touchmove', function (e) {
-          if (!tracking || armed || !active()) return;
+          if (!tracking || armed || !touchUiOn()) return;
           // 只掐断 JS 传播链，不 preventDefault：浏览器仍按 pan-x 正常横滑
           e.stopPropagation();
         }, {capture: true, passive: true});
@@ -4029,7 +4628,7 @@
         var lastBp = null; // 上一次手指所在的书包 list（用于离开时发 mouseout）
 
         function dragging() {
-          if (!active() || !portrait()) return false;
+          if (!touchUiOn()) return false;
           // 素材拖拽：drag-layer 幽灵层存在即代表 dragging=true
           if (document.querySelector(DRAG_LAYER)) return true;
           // 积木拖拽：Blockly 会给正在拖的 SVG 加 blocklyDragging 标记
@@ -4109,10 +4708,10 @@
           return !!(t && t.closest && t.closest(BP_ITEM));
         }
         document.addEventListener('touchstart', function (e) {
-          fromBp = active() && portrait() && inBp(e);
+          fromBp = touchUiOn() && inBp(e);
         }, {capture: true, passive: true});
         document.addEventListener('touchmove', function (e) {
-          if (!fromBp || !active() || !portrait()) return;
+          if (!fromBp || !touchUiOn()) return;
           var t = e.touches && e.touches[0];
           if (!t) return;
           e.stopPropagation(); // 掐断给 DragRecognizer 的 touchmove（避免判 SCROLL）
@@ -4146,6 +4745,11 @@
           if (wantOn) root.classList.add(CLS); else root.classList.remove(CLS);
           needFix = true;
         }
+        /* 横竖屏视口状态自愈：旋转瞬间 viewport meta / nw-landscape 可能
+           滞留在旧方向（表现：竖屏页面仍按横屏虚拟桌面缩小渲染，积木
+           分类按钮小得像横屏）。与 applyViewport 的判定不符时整体重算。 */
+        var oriStale = root.classList.contains(LSCLS) === wantOn;
+        if (oriStale) needFix = true;
         if (wantOn) {
           var wantV = curLayout === 'vertical';
           var hasV = root.classList.contains('nw-layout-vertical');
@@ -4154,6 +4758,13 @@
         }
         if (!document.getElementById('nw-portrait-css')) { injectCss(); needFix = true; }
         if (!needFix) return;
+        if (oriStale) {
+          /* 方向残留：重算 viewport meta + 横屏 class，再走一次 refresh
+             完整套用当前方向的 UI（竖屏重排或横屏原版还原） */
+          applyViewport();
+          refresh();
+          return;
+        }
         syncLayoutClass();
         if (active()) {
           installBlockly();   // 重新取当前 workspace 并重挂坐标分区补丁
@@ -4182,14 +4793,15 @@
       var booted = false;
       var bootTries = 0;
       var bootTimer = setInterval(function () {
-        if (active()) {
-          tidyMenuBar();
-          ensureStageButton();
-          ensureAddButtons();
-          syncTabClass();
-          // workspace 被重建 / 补丁被重置时重新挂上纵向排列分区
-          if (!booted || (curLayout === 'vertical' && !patchAlive())) booted = installBlockly();
-        }
+        // 横屏启动时不累计次数：轮询窗口从「首次进入竖屏」起算，
+        // 否则横屏冷启动 30 秒后轮询过期，之后再转竖屏就没有装挂时机
+        if (!active()) return;
+        tidyMenuBar();
+        ensureStageButton();
+        ensureAddButtons();
+        syncTabClass();
+        // workspace 被重建 / 补丁被重置时重新挂上纵向排列分区
+        if (!booted || (curLayout === 'vertical' && !patchAlive())) booted = installBlockly();
         if (++bootTries > 100) clearInterval(bootTimer);
       }, 300);
       // 长期保活：React 重建 tab-list / main-menu 后补回自定义按钮（轻量）；
@@ -4201,36 +4813,114 @@
           if (v !== curLayout) { curLayout = v; guardLayout(); }
         }
         guardLayout();
+        /* 横屏虚拟视口：安全区变量与积木/调色板字号补偿（含重建后重挂） */
+        applySafeInsets();
+        fitBlockly();
         // 切语言/主题后 Blockly 可能重置 getMetrics，导致纵向分区失效；
         // 只读标记检测，失效时才重挂（不会每轮 reflow）
         if (active() && curLayout === 'vertical' && !patchAlive()) installBlockly();
       }, 1500);
 
+      /* 横屏虚拟桌面 + 软键盘：layout 视口固定（如 1421×640）不重排，但可视
+         高度被键盘压到约一半，正在编辑的输入框可能落在键盘后面。此时把窗口
+         滚动到能看见焦点控件的位置（Blockly 输入弹层 / 角色属性输入框）；
+         键盘收起后滚回顶部。仅横屏虚拟桌面模式生效，竖屏仍走原有逻辑。 */
+      function landscapeKeyboardFix() {
+        if (!fitMode || portrait()) return;
+        var root = document.documentElement;
+        var layoutH = root.clientHeight || window.innerHeight;
+        var vv = window.visualViewport;
+        var visH = vv ? vv.height : window.innerHeight;
+        if (visH < layoutH - 40) {
+          var el = document.activeElement;
+          if (!el || el === document.body || el === root) return;
+          try {
+            if (el.tagName === 'IFRAME') {
+              // 焦点在编辑器内嵌浮窗（AI/协作聊天）里：滚到底露出浮窗下半部输入区
+              window.scrollTo(0, Math.max(0, layoutH - visH));
+            } else {
+              el.scrollIntoView({ block: 'center', inline: 'nearest' });
+            }
+          } catch (e) {
+            try { el.scrollIntoView(); } catch (e2) {}
+          }
+        } else if (window.scrollY || root.scrollTop || (document.body && document.body.scrollTop)) {
+          try { window.scrollTo(0, 0); } catch (e3) {}
+        }
+      }
+      document.addEventListener('focusin', function () {
+        if (!fitMode) return;
+        setTimeout(landscapeKeyboardFix, 280);
+      }, true);
+
       var rzTimer;
       function onResize() {
+        // 立即按新物理尺寸切换虚拟桌面视口/方向 class（旋转时不让原版 UI
+        // 先以未缩放状态被裁一刀）；布局重排与 Blockly 重算放到下一拍统一做
+        applyViewport();
         clearTimeout(rzTimer);
         rzTimer = setTimeout(function () {
+          applyViewport();
           refresh();
           if (active()) { tidyMenuBar(); ensureStageButton(); ensureAddButtons(); syncTabClass(); layoutFindBar(); reflowBlockly(); }
-        }, 120);
+          landscapeKeyboardFix();
+        }, 80);
       }
       window.addEventListener('resize', onResize);
       window.addEventListener('orientationchange', onResize);
       /* 键盘弹出/收起兜底：部分 WebView（adjustPan）不触发 window resize，
          只变 visualViewport——监听它补一次 refresh，否则点击带输入框的
-         积木弹出键盘后，积木面板/分类卡片仍按全屏高度布局而错位 */
+         积木弹出键盘后，积木面板/分类卡片仍按全屏高度布局而错位。
+         横屏虚拟桌面下 layout 不重排，只把焦点控件滚进可视区。 */
       if (window.visualViewport) {
         var vvTimer2;
         window.visualViewport.addEventListener('resize', function () {
           clearTimeout(vvTimer2);
           vvTimer2 = setTimeout(function () {
             if (portrait()) { refresh(); layoutFindBar(); }
+            else { landscapeKeyboardFix(); }
           }, 160);
         });
       }
       if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', onResize);
+        document.addEventListener('DOMContentLoaded', function () { applyViewport(); onResize(); });
       }
+      window.addEventListener('load', function () { applyViewport(); });
+      window.addEventListener('pageshow', function () { applyViewport(); applySafeInsets(); fitBlockly(); });
+
+      /* 页面自身（gui.html）的 viewport meta 在本脚本之后才解析，后续也可能
+         被页面改写；任何 viewport meta 的增删改都立即校正回当前模式
+         （竖屏 = 普通视口；小屏横屏 = 虚拟桌面视口）。 */
+      (function () {
+        if (!window.MutationObserver) return;
+        function metaTouched(muts) {
+          for (var i = 0; i < muts.length; i++) {
+            var m = muts[i];
+            if (m.type === 'attributes' && m.target && m.target.tagName === 'META'
+                && (m.target.getAttribute('name') || '').toLowerCase() === 'viewport') return true;
+            if (m.type === 'childList') {
+              var nodes = m.addedNodes || [];
+              for (var j = 0; j < nodes.length; j++) {
+                var n = nodes[j];
+                if (n.nodeType === 1 && n.tagName === 'META'
+                    && (n.getAttribute('name') || '').toLowerCase() === 'viewport') return true;
+              }
+            }
+          }
+          return false;
+        }
+        function enforce() {
+          if (stageFullMode) { setMetaContent(FS_META); return; }
+          setMetaContent(fitMode && fitMetaContent ? fitMetaContent : NORMAL_META);
+        }
+        try {
+          new MutationObserver(function (muts) {
+            if (metaTouched(muts)) enforce();
+          }).observe(document.head || document.documentElement, {
+            childList: true, subtree: true, attributes: true, attributeFilter: ['content', 'name']
+          });
+        } catch (e) {}
+      })();
     })();
   }
 
@@ -4837,7 +5527,7 @@
     // ---- 2.3.0 编辑器新增契约 ----
     getToolbarHeight: function () { return sync('getToolbarHeight') || 'normal'; },
     onToolbarHeightChanged: function (cb) { on('editor', 'toolbar-height-changed', cb); },
-    getEditorLayout: function () { return sync('getEditorLayout') || 'horizontal'; },
+    getEditorLayout: function () { return sync('getEditorLayout') || 'vertical'; },
     onEditorLayoutChanged: function (cb) { on('editor', 'editor-layout-changed', cb); },
     getShowSourceCodeButton: function () { var v = sync('getShowSourceCodeButton'); return v === null ? true : !!v; },
     onShowSourceCodeButtonChanged: function (cb) { on('editor', 'show-source-code-button-changed', cb); },
@@ -5462,19 +6152,67 @@
   }
 
   if (WIN_TYPE === 'image-editor') {
+    // 图片另存为：分块把完整 data:image/...;base64,... 字符串上传到 Java 缓冲，再触发 Finish 弹 SAF。
+    // 此前传的是裸 base64（无 data: 前缀）且小图直接 inv('imageEditorSave')（Java 无此 handler）：
+    // 大图落盘成 base64 文本伪装成 .png、小图永远保存失败。这里统一传完整 dataURL。
+    function uploadImageDataUrl(name, mime, dataUrl) {
+      var bytes = encBytes(dataUrl); // dataURL 为纯 ASCII，UTF-8 编码与原串逐字节一致
+      var CHUNK = 256 * 1024;
+      var total = Math.max(1, Math.ceil(bytes.length / CHUNK));
+      return inv('imageEditorSaveBegin', { isDataURL: 'true', name: name, mime: mime, total: total, size: bytes.length })
+        .then(function () {
+          var p = Promise.resolve();
+          for (var i = 0; i < total; i++) {
+            (function (i) {
+              p = p.then(function () {
+                var slice = bytes.subarray(i * CHUNK, Math.min(bytes.length, (i + 1) * CHUNK));
+                var bin = '';
+                for (var j = 0; j < slice.length; j += 8192) {
+                  bin += String.fromCharCode.apply(null, slice.subarray(j, Math.min(slice.length, j + 8192)));
+                }
+                return inv('imageEditorSaveChunk', { b64: btoa(bin) });
+              });
+            })(i);
+          }
+          return p;
+        });
+    }
+
     window.ImageEditorPreload = {
       getTheme: function () { return inv('getTheme'); },
       themeApplied: function (theme) { return inv('themeApplied', { theme: theme }); },
+      onThemeChanged: function (callback) { on('image-editor', 'theme-changed', callback); },
+      getLocale: function () { return inv('getLocale'); },
+      onLocaleChanged: function (callback) { on('image-editor', 'locale-changed', callback); },
+      // 同步通知 Java「当前是否有内层浮层/编辑态可消费返回键」，供侧滑返回/返回键优先关浮层
+      setUiBackIntercept: function (enabled) { return sync('setUiBackIntercept', { enabled: !!enabled }); },
       openFile: function () { return inv('imageEditorOpenFile'); },
       saveFile: function (payload) {
-        var data = payload && (payload.dataURL || payload.data || payload);
-        if (typeof data === 'string' && data.length > 4096) {
-          return uploadBytes('imageEditorSave', { isDataURL: true }, encBytes(data)).then(function () { return inv('imageEditorSaveFinish'); });
+        var dataUrl = null;
+        if (payload && typeof payload === 'object') dataUrl = payload.dataUrl || payload.dataURL || null;
+        else if (typeof payload === 'string') dataUrl = payload;
+        var mime = (payload && typeof payload === 'object' && payload.mime) || 'image/png';
+        if (typeof dataUrl === 'string' && dataUrl.indexOf('data:') !== 0) {
+          var bare = dataUrl.replace(/^[^,]*,/, '');
+          dataUrl = 'data:' + mime + ';base64,' + bare;
         }
-        return inv('imageEditorSave', { payload: payload });
+        if (typeof dataUrl !== 'string' || dataUrl.length < 32) return Promise.resolve(null);
+        var mMatch = dataUrl.match(/^data:([^;,]+)[^,]*,/);
+        if (mMatch) mime = mMatch[1];
+        var name = (payload && typeof payload === 'object' && (payload.name || payload.defaultName)) || ('image.' + (mime === 'image/jpeg' ? 'jpg' : (mime === 'image/webp' ? 'webp' : 'png')));
+        return uploadImageDataUrl(name, mime, dataUrl).then(function () {
+          return inv('imageEditorSaveFinish');
+        });
       },
-      // 2.3.0「导出到 Scratch 项目」：列出已打开编辑器、把图片导入为造型
-      listProjects: function () { return inv('imageEditorListProjects'); },
+      // 「导出到 Scratch 项目」：查询真实用户编辑器（非 SOLO 隐藏宿主）的角色列表
+      listProjects: function () {
+        return inv('imageEditorQuerySprites').then(function (res) {
+          if (res && Array.isArray(res.sprites)) {
+            return [{ id: 1, title: res.title || '当前项目', sprites: res.sprites }];
+          }
+          return [];
+        });
+      },
       importToProject: function (payload) { return inv('imageEditorImportToProject', payload || {}); },
       onProjectsChanged: function (callback) { on('image-editor', 'projects-changed', callback); }
     };

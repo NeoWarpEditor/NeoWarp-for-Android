@@ -224,6 +224,7 @@ public abstract class NWActivity extends AppCompatActivity {
      */
     @Override
     public void onBackPressed() {
+        if (BridgeHub.get(this).tryConsumeUiBack(this)) return;
         if (webView != null && webView.canGoBack() && !BridgeHub.isModalWindow(windowType)) {
             webView.goBack();
             return;
@@ -288,6 +289,7 @@ public abstract class NWActivity extends AppCompatActivity {
     private void handleBackGesture() {
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) return;
+            if (BridgeHub.get(this).tryConsumeUiBack(this)) return;
             if (webView != null && webView.canGoBack() && !BridgeHub.isModalWindow(windowType)) {
                 webView.goBack();
                 return;

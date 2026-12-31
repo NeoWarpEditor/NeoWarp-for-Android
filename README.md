@@ -4,9 +4,10 @@ NeoWarp 桌面版（Electron / TurboWarp fork）的 Android 移植。APK 内置�
 用 Capacitor 6 工程结构 + 自研 Java 桥替代 Electron 主进程，页面代码零改动。
 
 - 应用名：**NeoWarp**（`org.neowarp.android`）
-- 版本：**0.0.11**（versionCode 11）
+- 版本：**1.0.0**（versionCode 100）
 - 系统要求：Android 8.0（API 26）及以上
 - 启动行为：打开 APK 直接进入主页（home.html），与桌面版无参启动一致
+- 横竖屏：竖屏为重排后的移动布局；横屏恢复 Scratch 原版桌面 UI（见「横屏编辑器 UI」）
 - 图标：`art/icon.png` 生成全密度 mipmap + 自适应图标（foreground/background）
 - 全面屏：`resizeableActivity` + `maxAspectRatio=3.0` + 刘海区 `shortEdges` 绘制
 
@@ -57,7 +58,8 @@ Electron 的进程模型在 Android 上的对应实现：
   `theme-changed` / `locale-changed` / `collab-*` 事件按浮窗的 uiModule 映射转发。
   SOLO 与 AI 共用同一份 HTML，SOLO 走独立窗口不带该参数，完全不受影响。
 - 竖屏样式：三段 CSS 前缀（P/P0/PV）统一注入 `#nw-portrait-css`，主题变量
-  `--nw-*` 随 `data-nw-ui="light/dark"` 切换
+  `--nw-*` 随 `data-nw-ui="light/dark"` 切换；横屏不套用竖屏规则，仅保留
+  原版 UI 的触屏补丁（nw-landscape 前缀）与 NeoWarp 自有浮窗样式（PX 前缀）
 - i18n：`www/l10n/<locale>.json` 由 `src-main/l10n` 扁平化生成，Java 侧按应用语言
   （未设置时跟随系统）加载后随 `settingsInit` 下发
 
@@ -66,7 +68,7 @@ Electron 的进程模型在 Android 上的对应实现：
 | 窗口 | 呈现方式 |
 | --- | --- |
 | 主页 home | 全屏铺满（含状态栏/导航栏区域），内容按安全区避让 |
-| 编辑器 editor | 独立 Activity 全屏，竖屏优先布局 |
+| 编辑器 editor | 独立 Activity 全屏；竖屏重排布局，横屏恢复原版桌面 UI |
 | AI 助手 / 待办清单 / 项目分析 / 任务管理器 / 发起·加入协作 | **编辑器内嵌浮窗**（iframe，标题栏可拖动、右下角缩放、点击置顶，主题/语言跟随全局） |
 | SOLO | 全屏独立窗口（主页入口），AI 工具对工程的改动自动回写原 sb3 |
 | 手机预览 | 窗口可打开，投屏功能暂不可用（见下表） |
@@ -81,6 +83,26 @@ Electron 的进程模型在 Android 上的对应实现：
 - 协作工具栏：仅显示"协作中"状态按钮，点击打开编辑器内协作浮窗（完整复刻独立协作窗：
   房间信息、成员管理、结束协作、消息合并、字数统计，支持拖动/缩放）
 - 设置页：系统手势返回优先回设置目录而非关闭；搜索覆盖到具体配置项
+
+## 横屏编辑器 UI
+
+- 方向判定用物理视口尺寸（visualViewport × scale），不随软键盘弹出误判横竖屏
+- 横屏不套用任何竖屏改造，完全恢复 Scratch 原版桌面 UI；竖屏 JS 写入的内联
+  定位/隐藏（查找框、二级菜单、下拉箭头等）在进入横屏时由 `restoreNativeUi()`
+  统一还原，原版 UI 零残留
+- 手机横屏可视区域通常小于原版 UI 的最小设计尺寸（1024×640）：此时把 viewport
+  切成「虚拟桌面视口」（scale = min(1, 宽/1024, 高/640)），原版桌面 UI 等比
+  缩放铺满横屏，布局/事件坐标/Blockly 落点仍在同一虚拟坐标系内工作；平板、
+  折叠屏展开等大横屏直接用普通视口
+- 原版 UI 的触屏适配照常生效：二级菜单点开（nw-touch）、角色列表长按拖动、
+  横竖短边刘海避让（safe-area）；NeoWarp 自有浮窗（AI/待办/项目分析/协作）
+  两方向共用同一套样式
+- 竖屏专属能力在横屏自动禁用：智能舞台预览、属性滑动轴、底栏添加按钮、
+  舞台胶囊按钮、排列方式（horizontal/vertical）等；转回竖屏自动恢复
+- 旋转链路：Manifest `configChanges` 不重建 Activity，`onConfigurationChanged`
+  触发 WebView 重排并派发 resize/orientationchange，bridge.js 状态机按新
+  视口切换 UI；软键盘在横屏虚拟桌面下只滚动焦点控件入视野（landscapeKeyboardFix），
+  不重排布局
 
 ## 构建
 

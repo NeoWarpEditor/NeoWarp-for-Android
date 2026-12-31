@@ -46,6 +46,9 @@
       blocksNoTab: '编辑器无可用标签',
       blocksErrorPrefix: '无法解析扩展代码：',
       statusNotSaved: '尚未保存',
+      appTitle: '扩展编辑器',
+      aiShort: 'AI 助手',
+      emptyHintMobile: '点击右上角 + 新建标签页，或从菜单打开 .js 文件',
       spaces: '空格：',
       newFileTemplate: [
         '// NeoWarp 扩展模板',
@@ -117,6 +120,9 @@
       blocksNoTab: 'No active tab in the editor',
       blocksErrorPrefix: 'Failed to parse extension code: ',
       statusNotSaved: 'Not saved yet',
+      appTitle: 'Extension Editor',
+      aiShort: 'AI Assistant',
+      emptyHintMobile: 'Tap + to create a new tab, or open a .js file from the menu',
       spaces: 'Spaces: ',
       newFileTemplate: [
         '// NeoWarp extension template',
@@ -163,6 +169,55 @@
   var untitledCounter = 0;
   // 正在就地重命名的标签 id；null 表示没有进行中的重命名
   var renamingTabId = null;
+
+  // ── Android 手机端布局辅助 ──
+  var mobileTitleEl = null;
+  var lastLayoutWidth = window.innerWidth;
+  var maxViewportHeight = window.innerHeight || 800;
+
+  function isMobileLayout () {
+    return window.innerWidth <= 760 || window.innerHeight <= 540;
+  }
+
+  function syncMobileClass () {
+    document.body.classList.toggle('nw-mobile-ui', isMobileLayout());
+  }
+  syncMobileClass();
+
+  function buildMobileChrome () {
+    if (!mobileTitleEl) {
+      mobileTitleEl = document.createElement('div');
+      mobileTitleEl.className = 'nw-ext-title';
+      mobileTitleEl.innerHTML = '<span class="nw-ext-title-text"></span>';
+      var tb = $('titlebar');
+      tb.insertBefore(mobileTitleEl, tb.firstChild);
+    }
+    if (!$('activity-ai-label')) {
+      [['activity-ai', 'activity-ai-label'], ['activity-blocks', 'activity-blocks-label']].forEach(function (pair) {
+        var sp = document.createElement('span');
+        sp.id = pair[1];
+        sp.className = 'activity-label';
+        $(pair[0]).appendChild(sp);
+      });
+    }
+  }
+  buildMobileChrome();
+
+  // 软键盘弹出检测：视口高度明显缩小（或 visualViewport 缩小）时收起底部栏
+  function onViewportResize () {
+    if (Math.abs(window.innerWidth - lastLayoutWidth) > 40) {
+      lastLayoutWidth = window.innerWidth;
+      maxViewportHeight = window.innerHeight || 800;
+    } else if (window.innerHeight > maxViewportHeight) {
+      maxViewportHeight = window.innerHeight;
+    }
+    var curH = (window.visualViewport && window.visualViewport.height) || window.innerHeight || maxViewportHeight;
+    var kbOpen = curH < maxViewportHeight - 150 || (window.visualViewport && window.visualViewport.height < maxViewportHeight - 150);
+    document.body.classList.toggle('nw-kb-open', isMobileLayout() && !!kbOpen);
+    syncMobileClass();
+  }
+  window.addEventListener('resize', onViewportResize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportResize);
 
   function $ (id) {
     return document.getElementById(id);
@@ -380,11 +435,40 @@
       el.appendChild(name);
       el.appendChild(dirtyDot);
       el.appendChild(closeBtn);
+      var lpTimer = null, lpStart = null, suppressClick = false;
+      el.addEventListener('touchstart', function (ev) {
+        if (ev.touches.length !== 1 || !isMobileLayout()) return;
+        lpStart = { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+        suppressClick = false;
+        lpTimer = setTimeout(function () {
+          lpTimer = null;
+          suppressClick = true;
+          startRename(tab);
+        }, 560);
+      }, { passive: true });
+      el.addEventListener('touchmove', function (ev) {
+        if (!lpTimer || !lpStart) return;
+        var t = ev.touches[0];
+        if (Math.abs(t.clientX - lpStart.x) > 10 || Math.abs(t.clientY - lpStart.y) > 10) {
+          clearTimeout(lpTimer); lpTimer = null;
+        }
+      }, { passive: true });
+      function cancelLp () { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } lpStart = null; }
+      el.addEventListener('touchend', cancelLp);
+      el.addEventListener('touchcancel', cancelLp);
       el.addEventListener('click', function () {
+        if (suppressClick) { suppressClick = false; return; }
         if (activeTabId !== tab.id) activateTab(tab.id);
       });
       bar.appendChild(el);
     });
+    // 让当前标签保持在标签条可视区域内（不触发整页滚动）
+    var activeEl = bar.querySelector('.file-tab.active');
+    if (activeEl) {
+      var br = bar.getBoundingClientRect(), ar = activeEl.getBoundingClientRect();
+      if (ar.left < br.left + 8) bar.scrollLeft -= (br.left + 8 - ar.left);
+      else if (ar.right > br.right - 8) bar.scrollLeft += (ar.right - (br.right - 8));
+    }
   }
 
   /** Android：上报未保存状态（宿主据此在返回/手势退出时弹确认框） */
@@ -513,6 +597,17 @@
     $('status-lang').textContent = 'JavaScript';
     $('status-indent').textContent = strings.spaces + '2';
     $('status-cursor').textContent = 'Ln 1, Col 1';
+    if (mobileTitleEl) mobileTitleEl.querySelector('.nw-ext-title-text').textContent = strings.appTitle || '扩展编辑器';
+    if ($('activity-ai-label')) {
+      $('activity-ai-label').textContent = strings.aiShort || 'AI 助手';
+      $('activity-blocks-label').textContent = strings.blocksPreview;
+    }
+    if (isMobileLayout()) {
+      strings.emptyHint = strings.emptyHintMobile;
+      if (!$('editor-empty').classList.contains('hidden')) {
+        $('editor-empty-text').textContent = strings.emptyHintMobile;
+      }
+    }
   }
 
   // ── 标题 / 状态栏 ───────────────────────────────────────────
@@ -554,17 +649,20 @@
         theme: 'vs-dark',
         automaticLayout: true,
         fontSize: 14,
-        fontFamily: 'Consolas, "Courier New", monospace',
+        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
         lineNumbersMinChars: 2,
         lineDecorationsWidth: 4,
         glyphMargin: false,
         folding: false,
         tabSize: 2,
         insertSpaces: true,
-        minimap: {enabled: true},
+        minimap: {enabled: !isMobileLayout()},
         renderIndentGuides: true,
         scrollBeyondLastLine: false,
-        padding: {top: 8}
+        wordWrap: isMobileLayout() ? 'on' : 'off',
+        padding: {top: 10, bottom: 16},
+        smoothScrolling: true,
+        scrollbar: { verticalScrollbarSize: isMobileLayout() ? 8 : 12, horizontalScrollbarSize: 8 }
       });
 
       editor.addCommand(window.monaco.KeyMod.CtrlCmd | window.monaco.KeyCode.KeyS, saveFile);
@@ -1024,6 +1122,7 @@
 
   // 面板开合走宽度过渡（.closed），同时同步活动栏高亮
   function setAiPanelOpen (open) {
+    if (open && isMobileLayout()) setBlocksPanelOpen(false);
     $('ai-panel').classList.toggle('closed', !open);
     $('activity-ai').classList.toggle('active', open);
   }
@@ -1087,6 +1186,7 @@
   }
 
   function setBlocksPanelOpen (open) {
+    if (open && isMobileLayout()) setAiPanelOpen(false);
     $('blocks-panel').classList.toggle('closed', !open);
     $('activity-blocks').classList.toggle('active', open);
     if (open) {

@@ -36,7 +36,7 @@
       reasoningTitle: '思考过程',
       noAnswer: '模型没有给出最终回答，可在上方「思考过程」中查看它的推理。',
       welcomeTitle: '扩展开发助手',
-      welcome: '我会自动读取编辑器里的当前代码，并可直接把修改写入编辑器（Ctrl+Z 可撤销）。试试下面的快捷操作：',
+      welcome: ('ontouchstart' in window ? '我会自动读取编辑器里的当前代码，并可直接把修改写入编辑器（修改后可随时撤销）。试试下面的快捷操作：' : '我会自动读取编辑器里的当前代码，并可直接把修改写入编辑器（Ctrl+Z 可撤销）。试试下面的快捷操作：'),
       quickExplain: '解释当前代码',
       quickOptimize: '优化这段代码',
       quickAddBlock: '添加一个积木',
@@ -48,7 +48,7 @@
       promptFix: '请检查当前代码是否存在问题（语法、逻辑、API 用法），并给出修复方案。',
       promptEdit: '请帮我完善当前扩展：补充一个实用的积木并修复潜在问题，直接修改代码。',
       autoApplyLabel: '允许 AI 直接改代码',
-      autoApplyHint: '开启后，AI 的修改会自动写入编辑器，随时可以 Ctrl+Z 撤销',
+      autoApplyHint: ('ontouchstart' in window ? '开启后，AI 的修改会自动写入编辑器，随时可以撤销' : '开启后，AI 的修改会自动写入编辑器，随时可以 Ctrl+Z 撤销'),
       editCard: '直接修改',
       editReplace: '替换全文',
       editInsert: '插入光标处',
@@ -199,7 +199,7 @@
       reasoningTitle: 'Thinking',
       noAnswer: 'The model returned no final answer; its reasoning is shown above.',
       welcomeTitle: 'Extension Developer Assistant',
-      welcome: 'I automatically read the code in the editor and can apply changes directly (undo with Ctrl+Z). Try a quick action:',
+      welcome: ('ontouchstart' in window ? 'I automatically read the code in the editor and can apply changes directly (you can undo anytime). Try a quick action:' : 'I automatically read the code in the editor and can apply changes directly (undo with Ctrl+Z). Try a quick action:'),
       quickExplain: 'Explain this code',
       quickOptimize: 'Optimize this code',
       quickAddBlock: 'Add a block',
@@ -1435,6 +1435,11 @@
 
     function scrollMessagesToBottom (smooth) {
       var box = $('ai-messages');
+      // 尚无对话消息（仅欢迎卡片）时保持顶部，避免窄屏/手机上欢迎标题被自动滚出视野
+      if (!box.querySelector('.ai-msg')) {
+        box.scrollTop = 0;
+        return;
+      }
       // 流式输出期间用即时滚动避免抖动；新消息用平滑滚动
       if (smooth) {
         box.scrollTo({top: box.scrollHeight, behavior: 'smooth'});

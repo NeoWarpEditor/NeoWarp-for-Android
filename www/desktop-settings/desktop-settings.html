@@ -8,8 +8,12 @@
         /* MIUI 风格：浅灰背景 + 白色分组卡片
            注意 --window-bg 必须是一个 image（渐变），因为 body 用
            `background: var(--window-bg) var(--bg)`，写成纯色会让声明失效 */
-        --bg: #F4F4F6;
-        --window-bg: linear-gradient(#F4F4F6, #F4F4F6);
+        --bg: #F3F4F9;
+        --window-bg:
+          radial-gradient(120% 72% at 100% -4%, rgba(124, 92, 255, 0.20) 0%, rgba(124, 92, 255, 0) 58%),
+          radial-gradient(95% 58% at -8% 6%, rgba(56, 189, 248, 0.17) 0%, rgba(56, 189, 248, 0) 56%),
+          radial-gradient(90% 52% at 50% 108%, rgba(244, 114, 182, 0.10) 0%, rgba(244, 114, 182, 0) 62%),
+          linear-gradient(180deg, #F8F8FD 0%, #F1F2F8 100%);
         --sidebar-bg: rgba(255, 255, 255, 0.94);
         --card-bg: #FFFFFF;
         --card-border: rgba(17, 22, 45, 0.055);
@@ -37,6 +41,9 @@
         --shadow:
           0 1px 2px rgba(18, 22, 45, 0.05),
           0 8px 24px -12px rgba(18, 22, 45, 0.14);
+        --home-shadow:
+          0 1px 2px rgba(18, 22, 45, 0.04),
+          0 14px 30px -20px rgba(30, 34, 70, 0.28);
         --radius: 14px;
         --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
       }
@@ -44,7 +51,11 @@
         /* MIUI 风格：纯黑 AMOLED 背景 + 深灰分组卡片，去掉蓝紫渐变
            --window-bg 用纯色渐变占位，保证 `background: image color` 合法 */
         --bg: #000000;
-        --window-bg: linear-gradient(#000000, #000000);
+        --window-bg:
+          radial-gradient(120% 72% at 100% -4%, rgba(99, 102, 241, 0.30) 0%, rgba(99, 102, 241, 0) 58%),
+          radial-gradient(95% 58% at -8% 6%, rgba(14, 165, 233, 0.17) 0%, rgba(14, 165, 233, 0) 56%),
+          radial-gradient(90% 52% at 50% 108%, rgba(236, 72, 153, 0.10) 0%, rgba(236, 72, 153, 0) 62%),
+          linear-gradient(180deg, #08080D 0%, #000000 72%);
         --sidebar-bg: rgba(24, 24, 26, 0.92);
         --card-bg: #1C1C1E;
         --card-border: rgba(255, 255, 255, 0.055);
@@ -72,6 +83,9 @@
         --shadow:
           0 1px 2px rgba(0, 0, 0, 0.35),
           0 12px 30px -14px rgba(0, 0, 0, 0.55);
+        --home-shadow:
+          0 1px 2px rgba(0, 0, 0, 0.45),
+          0 18px 34px -22px rgba(0, 0, 0, 0.9);
       }
 
       * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -346,28 +360,28 @@
         text-overflow: ellipsis;
       }
 
-      /* Section tints (light) */
-      .nav-item[data-page="ui"]           { --tint: #5856D6; --tint-soft: rgba(88, 86, 214, 0.13);  --tint-text: #5856D6; }
-      .nav-item[data-page="language"]     { --tint: #5AC8FA; --tint-soft: rgba(90, 200, 250, 0.14); --tint-text: #0A84FF; }
-      .nav-item[data-page="media"]        { --tint: #007AFF; --tint-soft: rgba(0, 122, 255, 0.13);  --tint-text: #007AFF; }
-      .nav-item[data-page="performance"]  { --tint: #FF9500; --tint-soft: rgba(255, 149, 0, 0.16);  --tint-text: #C77800; }
-      .nav-item[data-page="storage"]      { --tint: #C86FFF; --tint-soft: rgba(200, 111, 255, 0.14); --tint-text: #A855D6; }
-      .nav-item[data-page="privacy"]      { --tint: #FF3B30; --tint-soft: rgba(255, 59, 48, 0.13);  --tint-text: #E0362B; }
-      .nav-item[data-page="integrations"] { --tint: #AF52DE; --tint-soft: rgba(175, 82, 222, 0.14); --tint-text: #A028C9; }
-      .nav-item[data-page="associations"] { --tint: #00C7BE; --tint-soft: rgba(0, 199, 190, 0.15); --tint-text: #008E8A; }
-      .nav-item[data-page="advanced"]     { --tint: #8E8E93; --tint-soft: rgba(142, 142, 147, 0.18); --tint-text: #636366; }
-      .nav-item[data-page="ai"]           { --tint: #FF2D55; --tint-soft: rgba(255, 45, 85, 0.12);  --tint-text: #D81E4A; }
+      /* Section tints — 图标渐变 + 搜索结果图标复用（克隆节点带 data-page） */
+      [data-page="ui"]           { --tint: #5B5BF6; --tint-2: #8B5CF6; --tint-glow: rgba(91, 91, 246, 0.55);  --tint-soft: rgba(91, 91, 246, 0.13);  --tint-text: #5B5BF6; }
+      [data-page="language"]     { --tint: #0EA5E9; --tint-2: #22D3EE; --tint-glow: rgba(14, 165, 233, 0.50); --tint-soft: rgba(14, 165, 233, 0.14); --tint-text: #0284C7; }
+      [data-page="media"]        { --tint: #2563EB; --tint-2: #3B82F6; --tint-glow: rgba(37, 99, 235, 0.50);  --tint-soft: rgba(37, 99, 235, 0.13);  --tint-text: #2563EB; }
+      [data-page="performance"]  { --tint: #F97316; --tint-2: #FBBF24; --tint-glow: rgba(249, 115, 22, 0.50); --tint-soft: rgba(249, 115, 22, 0.15); --tint-text: #EA580C; }
+      [data-page="storage"]      { --tint: #10B981; --tint-2: #2DD4BF; --tint-glow: rgba(16, 185, 129, 0.48); --tint-soft: rgba(16, 185, 129, 0.14); --tint-text: #059669; }
+      [data-page="privacy"]      { --tint: #E11D48; --tint-2: #FB7185; --tint-glow: rgba(225, 29, 72, 0.48);  --tint-soft: rgba(225, 29, 72, 0.13);  --tint-text: #E11D48; }
+      [data-page="integrations"] { --tint: #7C3AED; --tint-2: #A78BFA; --tint-glow: rgba(124, 58, 237, 0.48); --tint-soft: rgba(124, 58, 237, 0.14); --tint-text: #7C3AED; }
+      [data-page="associations"] { --tint: #0D9488; --tint-2: #2DD4BF; --tint-glow: rgba(13, 148, 136, 0.48); --tint-soft: rgba(13, 148, 136, 0.15); --tint-text: #0F766E; }
+      [data-page="advanced"]     { --tint: #64748B; --tint-2: #94A3B8; --tint-glow: rgba(100, 116, 139, 0.45); --tint-soft: rgba(100, 116, 139, 0.16); --tint-text: #475569; }
+      [data-page="ai"]           { --tint: #F43F5E; --tint-2: #FB923C; --tint-glow: rgba(244, 63, 94, 0.48);  --tint-soft: rgba(244, 63, 94, 0.12);  --tint-text: #E11D48; }
       /* Section tints (dark) */
-      [data-theme="dark"] .nav-item[data-page="ui"]           { --tint: #7D7AFF; --tint-text: #7D7AFF; }
-      [data-theme="dark"] .nav-item[data-page="language"]     { --tint: #64D2FF; --tint-text: #64D2FF; }
-      [data-theme="dark"] .nav-item[data-page="media"]        { --tint: #0A84FF; --tint-text: #0A84FF; }
-      [data-theme="dark"] .nav-item[data-page="performance"]  { --tint: #FF9F0A; --tint-text: #FF9F0A; }
-      [data-theme="dark"] .nav-item[data-page="storage"]      { --tint: #C86FFF; --tint-text: #C86FFF; }
-      [data-theme="dark"] .nav-item[data-page="privacy"]      { --tint: #FF453A; --tint-text: #FF453A; }
-      [data-theme="dark"] .nav-item[data-page="integrations"] { --tint: #BF5AF2; --tint-text: #BF5AF2; }
-      [data-theme="dark"] .nav-item[data-page="associations"] { --tint: #66D4CF; --tint-text: #66D4CF; }
-      [data-theme="dark"] .nav-item[data-page="advanced"]     { --tint: #98989D; --tint-text: #98989D; }
-      [data-theme="dark"] .nav-item[data-page="ai"]           { --tint: #FF375F; --tint-text: #FF375F; }
+      [data-theme="dark"] [data-page="ui"]           { --tint: #6D6BFF; --tint-2: #A78BFA; --tint-text: #8B8AFF; }
+      [data-theme="dark"] [data-page="language"]     { --tint: #0EA5E9; --tint-2: #38BDF8; --tint-text: #38BDF8; }
+      [data-theme="dark"] [data-page="media"]        { --tint: #2563EB; --tint-2: #60A5FA; --tint-text: #60A5FA; }
+      [data-theme="dark"] [data-page="performance"]  { --tint: #F97316; --tint-2: #FBBF24; --tint-text: #FB923C; }
+      [data-theme="dark"] [data-page="storage"]      { --tint: #10B981; --tint-2: #34D399; --tint-text: #34D399; }
+      [data-theme="dark"] [data-page="privacy"]      { --tint: #E11D48; --tint-2: #FB7185; --tint-text: #FB7185; }
+      [data-theme="dark"] [data-page="integrations"] { --tint: #7C3AED; --tint-2: #C084FC; --tint-text: #A78BFA; }
+      [data-theme="dark"] [data-page="associations"] { --tint: #0D9488; --tint-2: #5EEAD4; --tint-text: #2DD4BF; }
+      [data-theme="dark"] [data-page="advanced"]     { --tint: #475569; --tint-2: #94A3B8; --tint-text: #94A3B8; }
+      [data-theme="dark"] [data-page="ai"]           { --tint: #F43F5E; --tint-2: #FB923C; --tint-text: #FB7185; }
 
       .sidebar-footer {
         margin-top: auto;
@@ -1768,14 +1782,15 @@
       }
 
       /* ===== 单页设置（手机「设置」式导航）=====
-         去掉左右分栏：首页是一列分组圆角列表，点任一项进入二级页，
-         二级页顶部带返回栏。由 body.nw-detail 切换两种状态。 */
+         去掉左右分栏：首页是「品牌头图 + 搜索 + 常用快捷卡 + 分组列表」，
+         点任一项进入二级页，二级页顶部带返回栏。由 body.nw-detail 切换两种状态。 */
       html, body { overflow-x: hidden; overscroll-behavior-x: none; }
       .layout { display: block; height: 100vh; height: 100dvh; overflow: hidden; }
 
-      /* —— 首页列表 —— */
+      /* —— 首页容器：居中单列，桌面 / 平板不拉伸 —— */
       .sidebar {
-        width: auto; height: 100%; margin: 0; padding: 0;
+        display: block;
+        width: 100%; height: 100%; margin: 0; padding: 0;
         border: none; border-radius: 0; box-shadow: none;
         background: transparent;
         -webkit-backdrop-filter: none; backdrop-filter: none;
@@ -1783,60 +1798,367 @@
         overscroll-behavior-x: none;
         -webkit-overflow-scrolling: touch;
       }
-      .sidebar-header {
-        flex-direction: column; align-items: flex-start; gap: 2px;
-        padding: 20px 20px 18px;
+      .home-inner {
+        width: 100%; max-width: 620px; min-height: 100%;
+        margin: 0 auto; padding: 0 18px 28px;
+        display: flex; flex-direction: column;
       }
-      .app-icon { display: none; }
+
+      /* —— 头图：品牌行 + 大标题 + 渐变滑块图形 —— */
+      .sidebar .sidebar-header {
+        display: flex; flex-direction: column; align-items: stretch; gap: 0;
+        padding: 18px 2px 16px !important;
+      }
+      .hero-main {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      }
+      .sidebar-header-text { flex: 1; min-width: 0; }
       .sidebar-title {
-        font-size: 34px; font-weight: 700; letter-spacing: -1px;
-        line-height: 1.15; white-space: normal;
+        font-size: clamp(32px, 9vw, 40px); font-weight: 800;
+        letter-spacing: -1.6px; line-height: 1.08;
+        color: var(--text); white-space: normal;
       }
-      .sidebar-subtitle { font-size: 13px; letter-spacing: 0; color: var(--text-secondary); }
-      /* 竖屏搜索框：贴标题下方，胶囊深灰 */
+      .sidebar-subtitle {
+        margin-top: 9px; max-width: 236px;
+        font-size: 13.5px; font-weight: 400; line-height: 1.55;
+        letter-spacing: 0; color: var(--text-secondary);
+        text-wrap: balance;
+      }
+      /* 中文引导语按逗号分成不可拆的语义块：窄屏时在逗号处换行，不把词拆开 */
+      .sidebar-subtitle span { display: inline-block; }
+      .hero-art {
+        position: relative; flex: 0 0 108px;
+        width: 108px; height: 108px;
+      }
+      .hero-orb {
+        position: absolute; inset: 9px 7px 7px 9px;
+        display: grid; place-items: center;
+        border-radius: 33px; overflow: hidden;
+        background: linear-gradient(145deg, #5B5BF6 0%, #8B5CF6 46%, #38BDF8 100%);
+        box-shadow:
+          0 22px 36px -16px rgba(91, 91, 246, 0.72),
+          inset 0 1px 0 rgba(255, 255, 255, 0.48),
+          inset 0 -12px 22px rgba(30, 27, 75, 0.24);
+        transform: rotate(-6deg);
+      }
+      .hero-orb::before {
+        content: ''; position: absolute;
+        left: -12%; top: -34%; width: 124%; height: 72%;
+        background: radial-gradient(closest-side, rgba(255, 255, 255, 0.56), rgba(255, 255, 255, 0));
+        transform: rotate(-8deg);
+      }
+      .hero-orb::after {
+        content: ''; position: absolute;
+        right: -24%; bottom: -34%; width: 92%; height: 84%;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, rgba(56, 189, 248, 0.8), rgba(56, 189, 248, 0));
+      }
+      .hero-orb svg {
+        position: relative; z-index: 1;
+        width: 58%; height: 58%;
+        filter: drop-shadow(0 3px 6px rgba(30, 27, 75, 0.24));
+      }
+      .hero-float {
+        position: absolute; z-index: 2;
+        display: grid; place-items: center;
+        border-radius: 50%;
+        background: var(--card-bg);
+        border: 0.5px solid var(--card-border-strong);
+        box-shadow: 0 8px 18px -8px rgba(18, 22, 45, 0.36);
+      }
+      .hero-float-sun { top: 0; right: -1px; width: 30px; height: 30px; color: #F59E0B; }
+      .hero-float-sun svg { width: 15px; height: 15px; }
+      .hero-float-spark { bottom: 1px; left: -1px; width: 26px; height: 26px; color: #6366F1; }
+      .hero-float-spark svg { width: 13px; height: 13px; }
+      [data-theme="dark"] .hero-float-sun { color: #FBBF24; }
+      [data-theme="dark"] .hero-float-spark { color: #A5B4FC; }
+
+      /* —— 搜索框：卡片式，聚焦有柔和光环 —— */
       .settings-search {
-        margin: 0 16px 18px;
-        height: 40px;
-        padding: 0 14px;
-        gap: 9px;
-        border-radius: 20px;
-      }
-      .settings-search > svg { width: 18px; height: 18px; }
-      .settings-search input { font-size: 14px; }
-      .nav {
-        display: block; padding: 0; margin: 0 16px; gap: 0;
+        display: flex; align-items: center;
+        gap: 10px; margin: 0;
+        height: 52px; padding: 0 10px 0 15px;
+        border-radius: 18px;
         background: var(--card-bg);
         border: 0.5px solid var(--card-border);
-        border-radius: 16px; box-shadow: var(--shadow);
+        box-shadow: var(--home-shadow);
+        color: var(--text-tertiary);
+        transition: border-color 0.18s var(--ease), box-shadow 0.18s var(--ease), background 0.18s var(--ease);
+      }
+      .settings-search:focus-within {
+        background: var(--card-bg);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 4px var(--accent-soft), var(--home-shadow);
+      }
+      .settings-search > svg {
+        width: 19px; height: 19px; flex-shrink: 0;
+        color: var(--text-secondary);
+        transition: color 0.18s var(--ease);
+      }
+      .settings-search:focus-within > svg { color: var(--accent); }
+      .settings-search input {
+        flex: 1; min-width: 0; height: 100%;
+        border: none; outline: none; background: transparent;
+        color: var(--text); font: inherit; font-size: 15px; font-weight: 450;
+        -webkit-appearance: none; appearance: none;
+      }
+      .settings-search input::placeholder { color: var(--text-tertiary); font-weight: 400; }
+      .settings-search input::-webkit-search-cancel-button { display: none; }
+      .settings-search-clear {
+        flex-shrink: 0; width: 22px; height: 22px;
+        border: none; border-radius: 50%;
+        background: var(--active-bg); color: var(--text-secondary);
+        font-size: 15px; line-height: 21px; text-align: center;
+        cursor: pointer; opacity: 1;
+        transition: transform 0.14s var(--ease), background 0.14s var(--ease);
+      }
+      .settings-search-clear:active { transform: scale(0.9); }
+      .settings-search-clear[hidden] { display: none; }
+
+      .settings-search-empty {
+        display: flex; flex-direction: column; align-items: center; gap: 10px;
+        margin-top: 14px; padding: 34px 20px;
+        border-radius: 22px;
+        background: var(--card-bg);
+        border: 0.5px solid var(--card-border);
+        box-shadow: var(--home-shadow);
+        color: var(--text-secondary);
+        font-size: 13.5px; line-height: 1.5; text-align: center;
+      }
+      .settings-search-empty svg { width: 30px; height: 30px; color: var(--text-tertiary); opacity: 0.75; }
+      .settings-search-empty[hidden] { display: none; }
+
+      /* 搜索命中的详细配置项结果 */
+      .search-results {
+        display: flex; flex-direction: column; gap: 1px;
+        flex: 0 1 auto; min-height: 0;
+        margin-top: 12px; padding: 6px;
+        background: var(--card-bg);
+        border: 0.5px solid var(--card-border);
+        border-radius: 22px;
+        box-shadow: var(--home-shadow);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+      .search-results[hidden] { display: none; }
+      .search-group-label {
+        padding: 12px 10px 5px;
+        font-size: 11.5px; font-weight: 650; letter-spacing: 0.3px;
+        color: var(--text-tertiary);
+      }
+      .search-result {
+        position: relative;
+        display: flex; align-items: center; gap: 11px;
+        width: 100%; min-height: 56px; padding: 8px 10px;
+        border: none; border-radius: 14px;
+        background: transparent; color: var(--text);
+        text-align: left; cursor: pointer; font: inherit;
+        -webkit-tap-highlight-color: transparent;
+        transition: background 0.14s var(--ease), transform 0.16s var(--ease);
+      }
+      .search-result:hover { background: var(--hover-bg); }
+      .search-result:active { background: var(--active-bg); transform: scale(0.985); }
+      .search-result::after {
+        content: ''; flex-shrink: 0;
+        width: 7px; height: 7px; margin: 0 4px 0 2px;
+        border-right: 1.8px solid var(--text-tertiary);
+        border-top: 1.8px solid var(--text-tertiary);
+        transform: rotate(45deg); opacity: 0.6;
+      }
+      .search-result .row-icon {
+        width: 34px; height: 34px; margin: 0; border-radius: 10px;
+        display: grid; place-items: center; flex-shrink: 0;
+        color: #FFFFFF;
+        background: linear-gradient(145deg, var(--tint), var(--tint-2, var(--tint)));
+        box-shadow:
+          0 5px 10px -5px var(--tint-glow, rgba(0, 0, 0, 0.3)),
+          inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      }
+      .search-result .row-icon svg { width: 17px; height: 17px; }
+      .search-result-info { flex: 1; min-width: 0; }
+      .search-result-title {
+        font-size: 14.5px; font-weight: 550; letter-spacing: -0.1px;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .search-result-path {
+        margin-top: 2px; font-size: 11.5px; color: var(--text-tertiary);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .search-result-path em { font-style: normal; color: var(--text-secondary); }
+      .search-hit { animation: search-hit-flash 1.6s var(--ease); }
+      @keyframes search-hit-flash {
+        0%, 55% { background: var(--tint-soft, var(--hover-bg)); }
+        100% { background: transparent; }
+      }
+
+      /* —— 常用快捷卡 —— */
+      .home-quick { margin-top: 22px; }
+      .home-section-head {
+        display: flex; align-items: baseline; justify-content: space-between;
+        padding: 0 5px 9px;
+      }
+      .home-section-title {
+        font-size: 13px; font-weight: 650; letter-spacing: 0.2px;
+        color: var(--text-secondary);
+      }
+      .home-section-hint {
+        font-size: 11.5px; font-weight: 450;
+        color: var(--text-tertiary);
+      }
+      .quick-grid {
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+      .quick-card {
+        --q-from: #5B5BF6; --q-to: #8B5CF6; --q-glow: rgba(91, 91, 246, 0.24);
+        position: relative; isolation: isolate; overflow: hidden;
+        display: flex; flex-direction: column; align-items: flex-start;
+        min-height: 112px; padding: 12px 12px 11px;
+        border-radius: 20px;
+        background: var(--card-bg);
+        border: 0.5px solid var(--card-border);
+        box-shadow: var(--home-shadow);
+        color: var(--text); font: inherit; text-align: left;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: transform 0.16s var(--ease), border-color 0.16s var(--ease), background 0.16s var(--ease);
+      }
+      .quick-card::before {
+        content: ''; position: absolute; z-index: -1;
+        top: -56px; right: -46px; width: 124px; height: 124px;
+        border-radius: 50%;
+        background: radial-gradient(closest-side, var(--q-glow), transparent 74%);
+        pointer-events: none;
+      }
+      .quick-card-ai { --q-from: #F43F5E; --q-to: #FB923C; --q-glow: rgba(244, 63, 94, 0.22); }
+      .quick-card-storage { --q-from: #10B981; --q-to: #2DD4BF; --q-glow: rgba(16, 185, 129, 0.22); }
+      .quick-card:hover { border-color: var(--card-border-strong); }
+      .quick-card:active { transform: scale(0.965); }
+      .quick-top {
+        width: 100%; display: flex; align-items: center; justify-content: space-between;
+        margin-bottom: 13px;
+      }
+      .quick-icon {
+        width: 34px; height: 34px; flex-shrink: 0;
+        display: grid; place-items: center;
+        border-radius: 11px; color: #FFFFFF;
+        background: linear-gradient(145deg, var(--q-from), var(--q-to));
+        box-shadow:
+          0 6px 12px -5px var(--q-glow),
+          inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      }
+      .quick-icon svg { width: 17px; height: 17px; }
+      .quick-go {
+        width: 24px; height: 24px; flex-shrink: 0;
+        display: grid; place-items: center;
+        border-radius: 50%;
+        background: var(--hover-bg); color: var(--text-tertiary);
+        transition: transform 0.18s var(--ease), color 0.18s var(--ease), background 0.18s var(--ease);
+      }
+      .quick-go svg { width: 12px; height: 12px; }
+      .quick-card:hover .quick-go {
+        color: var(--text); background: var(--active-bg);
+        transform: translate(1px, -1px);
+      }
+      .quick-label {
+        font-size: 13.5px; font-weight: 650; letter-spacing: -0.15px; line-height: 1.25;
+        color: var(--text);
+      }
+      .quick-meta {
+        max-width: 100%; margin-top: 3px;
+        font-size: 11.5px; font-weight: 450; line-height: 1.3;
+        color: var(--text-secondary);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+
+      /* —— 分组列表 —— */
+      .home-groups { margin-top: 2px; }
+      .nav-group-label {
+        display: flex; align-items: center; gap: 10px;
+        padding: 18px 6px 8px;
+      }
+      .nav-group-title {
+        font-size: 12.5px; font-weight: 650; letter-spacing: 0.3px;
+        color: var(--text-secondary); white-space: nowrap;
+      }
+      .nav-group-label::after {
+        content: ''; flex: 1; height: 1px;
+        background: linear-gradient(90deg, var(--card-border-strong), transparent);
+      }
+      .nav {
+        display: block; margin: 0; padding: 0;
+        background: var(--card-bg);
+        border: 0.5px solid var(--card-border);
+        border-radius: 22px;
+        box-shadow: var(--home-shadow);
         overflow: hidden;
       }
-      .nav + .nav { margin-top: 18px; }
+      .nav + .nav { margin-top: 0; }
       .nav-item {
-        position: relative; height: 54px; padding: 0 14px; gap: 12px;
-        border-radius: 0; background: var(--card-bg);
-        font-size: 15.5px; font-weight: 400;
+        position: relative;
+        display: flex; align-items: center; gap: 12px;
+        width: 100%; height: 62px; min-height: 62px;
+        padding: 0 32px 0 13px;
+        border: none; border-radius: 0;
+        background: transparent; color: var(--text);
+        font: inherit; font-size: 15.5px; font-weight: 500;
+        text-align: left; cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: background 0.16s var(--ease), transform 0.18s var(--ease);
       }
       .nav-item + .nav-item::before {
-        content: ''; position: absolute; left: 56px; right: 0; top: 0;
-        height: 0.5px; background: var(--separator);
-      }
-      .nav-item::after {
-        content: ''; position: absolute; right: 17px; top: 50%;
-        width: 8px; height: 8px; margin-top: -5px;
-        border-right: 2px solid var(--text-tertiary);
-        border-top: 2px solid var(--text-tertiary);
-        transform: rotate(45deg); opacity: 0.75;
+        content: ''; position: absolute;
+        left: 61px; right: 0; top: 0; height: 0.5px;
+        background: var(--separator);
       }
       .nav-item:hover { background: var(--hover-bg); }
       .nav-item:active { background: var(--active-bg); }
-      .nav-item.selected { background: var(--card-bg); color: var(--text); font-weight: 400; }
-      .nav-item .nav-icon { width: 30px; height: 30px; border-radius: 8px; }
-      .nav-item .nav-icon svg { width: 17px; height: 17px; }
-      .nav-label { flex: 1; font-size: 15.5px; letter-spacing: -0.1px; }
-      .sidebar-footer {
-        margin-top: 22px; padding: 4px 20px 32px; font-size: 12px;
-        color: var(--text-tertiary); text-align: center;
+      .nav-item:focus-visible { outline: 2px solid var(--accent-ring); outline-offset: -3px; }
+      .nav-item.selected { background: transparent; color: var(--text); font-weight: 500; }
+      .nav-item.selected::before { display: none; }
+      .nav-item .nav-icon {
+        width: 36px; height: 36px; flex-shrink: 0;
+        display: grid; place-items: center;
+        border-radius: 11px;
+        color: #FFFFFF !important;
+        background: linear-gradient(145deg, var(--tint), var(--tint-2, var(--tint)));
+        box-shadow:
+          0 6px 12px -5px var(--tint-glow, rgba(0, 0, 0, 0.3)),
+          inset 0 1px 0 rgba(255, 255, 255, 0.28);
+        transition: transform 0.2s var(--ease);
       }
+      .nav-item .nav-icon svg { width: 18px; height: 18px; }
+      .nav-item:active .nav-icon { transform: scale(0.9); }
+      .nav-label {
+        flex: 1; min-width: 0;
+        font-size: 15.5px; font-weight: 550; letter-spacing: -0.15px;
+        color: var(--text);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .nav-meta {
+        flex: 0 1 auto; max-width: 46%;
+        margin-left: auto; padding-left: 6px;
+        font-size: 12px; font-weight: 450; letter-spacing: -0.05px;
+        color: var(--text-secondary); opacity: 0.92; font-variant-numeric: tabular-nums;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .nav-meta:empty { display: none; }
+      .nav-item::after {
+        content: ''; position: absolute;
+        right: 16px; top: 50%;
+        width: 7px; height: 7px; margin-top: -4.5px;
+        border-right: 1.8px solid var(--text-tertiary);
+        border-top: 1.8px solid var(--text-tertiary);
+        transform: rotate(45deg); opacity: 0.62;
+      }
+
+      /* —— 搜索态：收起头图 / 快捷卡 / 分组标题，只留搜索与结果 —— */
+      body.nw-searching .sidebar-header,
+      body.nw-searching .home-quick,
+      body.nw-searching .nav-group-label { display: none; }
+      body.nw-searching .home-inner { height: 100%; min-height: 0; }
+      body.nw-searching .settings-search { margin-top: 14px; }
+      body.nw-searching .home-groups { margin-top: 12px; }
 
       /* —— 二级页 —— */
       .content {
@@ -1862,14 +2184,16 @@
         color: var(--text); font-size: 16px; font-weight: 400;
         border: none; outline: none;
         border-radius: 10px; cursor: pointer; flex-shrink: 0;
+        transition: transform 0.16s var(--ease), opacity 0.16s var(--ease);
       }
-      .detail-back:active { opacity: 0.6; }
+      .detail-back:active { opacity: 0.6; transform: scale(0.94); }
       .detail-back svg { width: 22px; height: 22px; }
       .detail-title {
         position: absolute; left: 50%; transform: translateX(-50%);
         font-size: 16px; font-weight: 600; letter-spacing: -0.2px;
         color: var(--text); white-space: nowrap; max-width: 46%;
         overflow: hidden; text-overflow: ellipsis;
+        animation: nw-fade 0.34s var(--ease) 0.06s both;
       }
       .detail-spacer { flex: 1; }
 
@@ -1877,57 +2201,61 @@
       body.nw-detail .sidebar { display: none; }
       body:not(.nw-detail) .content { display: none; }
 
-      /* ===== 动效：Apple 风格克制的弹性反馈 ===== */
-      /* 首页：列表分组依次轻盈浮现（交错） */
+      /* ===== 动效：轻盈浮现 + 克制的按压反馈 ===== */
       @keyframes nw-rise {
-        from { opacity: 0; transform: translateY(14px); }
+        from { opacity: 0; transform: translateY(12px); }
         to   { opacity: 1; transform: none; }
       }
-      body:not(.nw-detail) .sidebar-header { animation: nw-rise .42s var(--ease) both; }
-      body:not(.nw-detail) .nav:nth-of-type(1) { animation: nw-rise .44s var(--ease) .05s both; }
-      body:not(.nw-detail) .nav:nth-of-type(2) { animation: nw-rise .44s var(--ease) .11s both; }
-      body:not(.nw-detail) .sidebar-footer { animation: nw-rise .44s var(--ease) .17s both; }
-      /* 列表项：按住轻微缩小回弹；图标随按压缩放 */
-      .nav-item {
-        transition: background .16s var(--ease), transform .18s var(--ease);
-        -webkit-tap-highlight-color: transparent;
-      }
-      .nav-item:active { transform: scale(.975); }
-      .nav-item .nav-icon { transition: transform .22s var(--ease); }
-      .nav-item:active .nav-icon { transform: scale(.9); }
-      .nav-item.selected .nav-icon { animation: nw-icon-pop .34s var(--ease); }
-      @keyframes nw-icon-pop {
-        0% { transform: scale(1); }
-        45% { transform: scale(1.16); }
-        100% { transform: scale(1); }
-      }
-      /* 二级页：内容卡片交错浮现；返回栏文字轻入 */
-      body.nw-detail .page.active .card {
-        animation: nw-rise .4s var(--ease) both;
-      }
-      body.nw-detail .page.active .card:nth-child(2) { animation-delay: .04s; }
-      body.nw-detail .page.active .card:nth-child(3) { animation-delay: .08s; }
-      body.nw-detail .page.active .card:nth-child(4) { animation-delay: .12s; }
-      /* 标题居中靠 translateX(-50%) 实现，不能用 nw-rise（其 transform 会把
-         translateX(-50%) 覆盖成 none，导致标题偏右）。用仅动 opacity 的专用动画。 */
       @keyframes nw-fade {
         from { opacity: 0; }
         to   { opacity: 1; }
       }
-      .detail-title { animation: nw-fade .34s var(--ease) .06s both; }
-      .detail-back:active { transform: scale(.94); }
-      .detail-back { transition: transform .16s var(--ease), opacity .16s var(--ease); }
-      /* 主题 / 配色切换：色彩变化平滑过渡 */
+      body:not(.nw-detail) .sidebar-header { animation: nw-rise 0.42s var(--ease) both; }
+      body:not(.nw-detail) .home-quick { animation: nw-rise 0.44s var(--ease) 0.05s both; }
+      body:not(.nw-detail) .nav-group:nth-child(1) { animation: nw-rise 0.44s var(--ease) 0.10s both; }
+      body:not(.nw-detail) .nav-group:nth-child(2) { animation: nw-rise 0.44s var(--ease) 0.15s both; }
+      body.nw-detail .page.active .card { animation: nw-rise 0.4s var(--ease) both; }
+      body.nw-detail .page.active .card:nth-child(2) { animation-delay: 0.04s; }
+      body.nw-detail .page.active .card:nth-child(3) { animation-delay: 0.08s; }
+      body.nw-detail .page.active .card:nth-child(4) { animation-delay: 0.12s; }
       body, .nav, .card, .detail-nav, .setting-row {
         transition-property: background-color, border-color, color;
-        transition-duration: .28s;
+        transition-duration: 0.28s;
         transition-timing-function: var(--ease);
       }
       @media (prefers-reduced-motion: reduce) {
-        .sidebar-header, .nav, .sidebar-footer, .page.active .card,
-        .detail-title, .nav-item.selected .nav-icon { animation: none !important; }
-        .nav-item, .nav-item .nav-icon, .detail-back,
+        .sidebar-header, .home-quick, .nav-group,
+        .page.active .card, .detail-title { animation: none !important; }
+        .nav-item, .nav-icon, .quick-card, .quick-go, .detail-back,
         body, .card, .detail-nav, .setting-row { transition: none !important; }
+      }
+
+      /* —— 小屏 / 宽屏微调 —— */
+      @media (max-width: 360px) {
+        .home-inner { padding: 0 14px 24px; }
+        .hero-art { flex-basis: 92px; width: 92px; height: 92px; }
+        .hero-orb { border-radius: 28px; }
+        .sidebar-subtitle { font-size: 12.5px; max-width: 190px; }
+        .quick-grid { gap: 8px; }
+        .quick-card { min-height: 104px; padding: 10px 10px 10px; border-radius: 18px; }
+        .quick-top { margin-bottom: 10px; }
+        .quick-icon { width: 31px; height: 31px; border-radius: 10px; }
+        .quick-label { font-size: 12.5px; }
+        .quick-meta { font-size: 10.5px; }
+        .nav-item { height: 58px; min-height: 58px; padding-left: 11px; gap: 11px; }
+        .nav-item .nav-icon { width: 34px; height: 34px; border-radius: 10px; }
+        .nav-label { font-size: 14.5px; }
+        .nav-meta { font-size: 11px; }
+        .nav-item + .nav-item::before { left: 56px; }
+      }
+      @media (max-width: 330px) {
+        .nav-meta { display: none; }
+      }
+      @media (min-width: 700px) {
+        .home-inner { max-width: 640px; padding: 0 22px 34px; }
+        .sidebar .sidebar-header { padding-top: 26px !important; }
+        .quick-grid { gap: 14px; }
+        .quick-card { min-height: 124px; padding: 15px 15px 14px; }
       }
 
       /* ===== 储存空间分析页 ===== */
@@ -2030,91 +2358,176 @@
     <div class="layout">
       <!-- Sidebar -->
       <aside class="sidebar">
-        <div class="sidebar-header">
-          <div class="app-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        <div class="home-inner">
+          <!-- Hero / brand header -->
+          <div class="sidebar-header">
+            <div class="hero-main">
+              <div class="sidebar-header-text">
+                <div class="sidebar-title"></div>
+                <div class="sidebar-subtitle" id="sidebarTagline"></div>
+              </div>
+              <div class="hero-art" aria-hidden="true">
+                <div class="hero-orb">
+                  <svg viewBox="0 0 64 64" fill="none">
+                    <path d="M14 20h36M14 32h36M14 44h36" stroke="rgba(255,255,255,.55)" stroke-width="4" stroke-linecap="round"/>
+                    <circle cx="40" cy="20" r="6.5" fill="#fff"/>
+                    <circle cx="24" cy="32" r="6.5" fill="#fff"/>
+                    <circle cx="42" cy="44" r="6.5" fill="#fff"/>
+                  </svg>
+                </div>
+                <span class="hero-float hero-float-sun">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+                </span>
+                <span class="hero-float hero-float-spark">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"></path></svg>
+                </span>
+              </div>
+            </div>
           </div>
-          <div class="sidebar-header-text">
-            <div class="sidebar-title"></div>
-            <div class="sidebar-subtitle">NeoWarp</div>
+
+          <!-- Search -->
+          <div class="settings-search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <input type="search" id="settings-search-input" autocomplete="off" spellcheck="false" placeholder="搜索设置项" aria-label="搜索设置项">
+            <button type="button" class="settings-search-clear" id="settings-search-clear" aria-label="清除" hidden>×</button>
           </div>
+          <div class="settings-search-empty" id="settings-search-empty" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="20" y1="20" x2="16.2" y2="16.2"></line><line x1="8.5" y1="11" x2="13.5" y2="11"></line></svg>
+            <span>未找到相关设置项</span>
+          </div>
+          <div class="search-results" id="search-results" hidden></div>
+
+          <!-- Quick access -->
+          <section class="home-quick" aria-labelledby="quick-title">
+            <div class="home-section-head">
+              <span class="home-section-title" id="quick-title"></span>
+              <span class="home-section-hint" id="quick-hint"></span>
+            </div>
+            <div class="quick-grid">
+              <button type="button" class="quick-card quick-card-ui" data-goto="ui">
+                <span class="quick-top">
+                  <span class="quick-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"></path></svg>
+                  </span>
+                  <span class="quick-go">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"></path></svg>
+                  </span>
+                </span>
+                <span class="quick-label" data-quick-label="ui"></span>
+                <span class="quick-meta" id="quickUiMeta"></span>
+              </button>
+              <button type="button" class="quick-card quick-card-ai" data-goto="ai">
+                <span class="quick-top">
+                  <span class="quick-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"></path><path d="M5 3v4M3 5h4M19 17v4M17 19h4"></path></svg>
+                  </span>
+                  <span class="quick-go">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"></path></svg>
+                  </span>
+                </span>
+                <span class="quick-label" data-quick-label="ai"></span>
+                <span class="quick-meta" id="quickAiMeta"></span>
+              </button>
+              <button type="button" class="quick-card quick-card-storage" data-goto="storage">
+                <span class="quick-top">
+                  <span class="quick-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"></ellipse><path d="M19.5 5.5v6.5c0 1.55-3.36 2.8-7.5 2.8s-7.5-1.25-7.5-2.8V5.5"></path><path d="M19.5 12v6.5c0 1.55-3.36 2.8-7.5 2.8s-7.5-1.25-7.5-2.8V12"></path></svg>
+                  </span>
+                  <span class="quick-go">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"></path></svg>
+                  </span>
+                </span>
+                <span class="quick-label" data-quick-label="storage"></span>
+                <span class="quick-meta" id="quickStorageMeta"></span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Directory groups -->
+          <div class="home-groups">
+            <div class="nav-group">
+              <div class="nav-group-label"><span class="nav-group-title" data-group-label="personal"></span></div>
+              <nav class="nav">
+                <button class="nav-item" data-page="ui">
+                  <span class="nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"></path></svg>
+                  </span>
+                  <span class="nav-label"></span>
+                  <span class="nav-meta" data-meta="ui"></span>
+                </button>
+                <button class="nav-item" data-page="language">
+                  <span class="nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><line x1="3" y1="12" x2="21" y2="12"></line><path d="M12 3a13.5 13.5 0 0 1 3.6 9 13.5 13.5 0 0 1-3.6 9 13.5 13.5 0 0 1-3.6-9A13.5 13.5 0 0 1 12 3z"></path></svg>
+                  </span>
+                  <span class="nav-label"></span>
+                  <span class="nav-meta" data-meta="language"></span>
+                </button>
+                <button class="nav-item" data-page="media">
+                  <span class="nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"></rect><path d="M5.5 10.5v1a6.5 6.5 0 0 0 13 0v-1"></path><line x1="12" y1="18" x2="12" y2="21.5"></line><line x1="8.5" y1="21.5" x2="15.5" y2="21.5"></line></svg>
+                  </span>
+                  <span class="nav-label"></span>
+                  <span class="nav-meta" data-meta="media"></span>
+                </button>
+                <button class="nav-item" data-page="performance">
+                  <span class="nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.5"></rect><rect x="9.5" y="9.5" width="5" height="5" rx="1"></rect><path d="M9 2.5v3M15 2.5v3M9 18.5v3M15 18.5v3M2.5 9h3M2.5 15h3M18.5 9h3M18.5 15h3"></path></svg>
+                  </span>
+                  <span class="nav-label"></span>
+                  <span class="nav-meta" data-meta="performance"></span>
+                </button>
+              </nav>
+            </div>
+            <div class="nav-group">
+              <div class="nav-group-label"><span class="nav-group-title" data-group-label="system"></span></div>
+              <nav class="nav">
+                <button class="nav-item" data-page="storage">
+                  <span class="nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"></ellipse><path d="M19.5 5.5v6.5c0 1.55-3.36 2.8-7.5 2.8s-7.5-1.25-7.5-2.8V5.5"></path><path d="M19.5 12v6.5c0 1.55-3.36 2.8-7.5 2.8s-7.5-1.25-7.5-2.8V12"></path></svg>
+                  </span>
+                  <span class="nav-label"></span>
+                  <span class="nav-meta" data-meta="storage"></span>
+                </button>
+                <button class="nav-item" data-page="privacy">
+                  <span class="nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5s7.5-3.7 7.5-9.5V5.5L12 2.5 4.5 5.5V12c0 5.8 7.5 9.5 7.5 9.5z"></path><path d="m9 11.8 2.2 2.2 4-4.2"></path></svg>
+                  </span>
+                  <span class="nav-label"></span>
+                  <span class="nav-meta" data-meta="privacy"></span>
+                </button>
+                <button class="nav-item" data-page="integrations">
+                  <span class="nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5a8 8 0 0 1-8.2 8 8.6 8.6 0 0 1-3.4-.8L3.5 20.5l1.6-5a8.2 8.2 0 0 1-.8-3.6 8 8 0 0 1 8.2-8h.4a8 8 0 0 1 7.6 7.6z"></path><path d="M8.5 11.5h.01M12.3 11.5h.01M16.1 11.5h.01"></path></svg>
+                  </span>
+                  <span class="nav-label"></span>
+                  <span class="nav-meta" data-meta="integrations"></span>
+                </button>
+                <button class="nav-item" data-page="associations">
+                  <span class="nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l2.5-2.5a5 5 0 0 0-7.07-7.07l-1.4 1.4"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-2.5 2.5a5 5 0 0 0 7.07 7.07l1.4-1.4"></path></svg>
+                  </span>
+                  <span class="nav-label"></span>
+                  <span class="nav-meta" data-meta="associations"></span>
+                </button>
+                <button class="nav-item" data-page="ai">
+                  <span class="nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"></path><path d="M5 3v4M3 5h4M19 17v4M17 19h4"></path></svg>
+                  </span>
+                  <span class="nav-label"></span>
+                  <span class="nav-meta" data-meta="ai"></span>
+                </button>
+                <button class="nav-item" data-page="advanced">
+                  <span class="nav-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+                  </span>
+                  <span class="nav-label"></span>
+                  <span class="nav-meta" data-meta="advanced"></span>
+                </button>
+              </nav>
+            </div>
+          </div>
+
         </div>
-
-        <!-- 设置搜索框（MIUI 风格胶囊） -->
-        <div class="settings-search">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-          <input type="search" id="settings-search-input" autocomplete="off" spellcheck="false" placeholder="搜索系统设置项" aria-label="搜索系统设置项">
-          <button type="button" class="settings-search-clear" id="settings-search-clear" aria-label="清除" hidden>×</button>
-        </div>
-        <div class="settings-search-empty" id="settings-search-empty" hidden>未找到相关设置项</div>
-        <div class="search-results" id="search-results" hidden></div>
-
-        <nav class="nav">
-          <button class="nav-item selected" data-page="ui">
-            <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a10 10 0 0 0 0 20z" fill="currentColor" stroke="none"></path></svg>
-            </span>
-            <span class="nav-label"></span>
-          </button>
-          <button class="nav-item" data-page="language">
-            <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-            </span>
-            <span class="nav-label"></span>
-          </button>
-          <button class="nav-item" data-page="media">
-            <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
-            </span>
-            <span class="nav-label"></span>
-          </button>
-          <button class="nav-item" data-page="performance">
-            <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"></rect><rect x="9" y="9" width="6" height="6"></rect><line x1="9" y1="1" x2="9" y2="4"></line><line x1="15" y1="1" x2="15" y2="4"></line><line x1="9" y1="20" x2="9" y2="23"></line><line x1="15" y1="20" x2="15" y2="23"></line><line x1="20" y1="9" x2="23" y2="9"></line><line x1="20" y1="14" x2="23" y2="14"></line><line x1="1" y1="9" x2="4" y2="9"></line><line x1="1" y1="14" x2="4" y2="14"></line></svg>
-            </span>
-            <span class="nav-label"></span>
-          </button>
-        </nav>
-        <nav class="nav">
-          <button class="nav-item" data-page="storage">
-            <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path><path d="M3 12v7"></path></svg>
-            </span>
-            <span class="nav-label"></span>
-          </button>
-          <button class="nav-item" data-page="privacy">
-            <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-            </span>
-            <span class="nav-label"></span>
-          </button>
-          <button class="nav-item" data-page="integrations">
-            <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>
-            </span>
-            <span class="nav-label"></span>
-          </button>
-          <button class="nav-item" data-page="associations">
-            <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-            </span>
-            <span class="nav-label"></span>
-          </button>
-          <button class="nav-item" data-page="ai">
-            <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2Z"></path><path d="M5 3v4"></path><path d="M3 5h4"></path><path d="M19 17v4"></path><path d="M17 19h4"></path></svg>
-            </span>
-            <span class="nav-label"></span>
-          </button>
-          <button class="nav-item" data-page="advanced">
-            <span class="nav-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-            </span>
-            <span class="nav-label"></span>
-          </button>
-        </nav>
-
-        <div class="sidebar-footer"></div>
       </aside>
 
       <!-- Content -->
@@ -2165,8 +2578,10 @@
               </div>
             </div>
             <!-- NeoWarp: 编辑器排列方式（仅竖屏生效）。horizontal=代码列表在左、画布在右；
-                 vertical=代码列表压到上方 2/5、画布移到下方 3/5 横跨全宽 -->
-            <div class="setting-row has-seg">
+                 vertical=代码列表压到上方 2/5、画布移到下方 3/5 横跨全宽。
+                 1.0.0 临时隐藏：横屏效果不佳，App 已锁竖屏并强制纵向；
+                 后续版本放开横屏适配后恢复显示。 -->
+            <div class="setting-row has-seg" id="editorLayoutRow" style="display:none">
               <div class="row-icon icon-indigo">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line></svg>
               </div>
@@ -2652,6 +3067,55 @@
       const {locale, strings, settings, version} = DesktopSettingsPreload.init();
       document.documentElement.lang = locale;
 
+      // 首页文案：优先读 l10n；新增文案在旧语言包缺失时按当前语言回退中/英文
+      const isZhLocale = String(locale || '').toLowerCase().startsWith('zh');
+      const HT = (key, zh, en) => strings[key] || (isZhLocale ? zh : en);
+      const homeStrings = {
+        tagline: HT('desktop-settings.home-tagline', '调整外观、设备与偏好，让创作更顺手', 'Tune the look, devices and preferences to fit how you create'),
+        quick: HT('desktop-settings.home-quick', '常用', 'Quick access'),
+        quickHint: HT('desktop-settings.home-quick-hint', '一键直达', 'Jump right in'),
+        quickUi: HT('desktop-settings.home-quick-ui', '外观', 'Theme'),
+        quickAi: HT('desktop-settings.home-quick-ai', 'AI 模型', 'AI models'),
+        quickStorage: HT('desktop-settings.home-quick-storage', '存储', 'Storage'),
+        quickAiEmpty: HT('desktop-settings.home-quick-ai-empty', '未配置', 'Not set'),
+        quickAiCount: HT('desktop-settings.home-quick-ai-count', '{n} 个模型', '{n} models'),
+        quickAiManage: HT('desktop-settings.home-quick-ai-manage', '管理模型', 'Manage models'),
+        quickStorageManage: HT('desktop-settings.home-quick-storage-manage', '管理空间', 'Manage'),
+        groupPersonal: HT('desktop-settings.home-group-personal', '外观与设备', 'Appearance & devices'),
+        groupSystem: HT('desktop-settings.home-group-system', '系统与更多', 'System & more'),
+        metaMedia: HT('desktop-settings.home-meta-media', '麦克风 · 摄像头', 'Mic · Camera'),
+        metaPerformance: HT('desktop-settings.home-meta-performance', '加速与后台', 'Graphics & background'),
+        metaPrivacy: HT('desktop-settings.home-meta-privacy', '权限与安全', 'Permissions'),
+        metaIntegrations: HT('desktop-settings.home-meta-integrations', 'Rich Presence', 'Rich Presence'),
+        metaAssociations: HT('desktop-settings.home-meta-associations', '.sb3 · .js', '.sb3 · .js'),
+        searchPlaceholder: HT('desktop-settings.home-search-placeholder', '搜索设置项', 'Search settings'),
+        searchEmpty: HT('desktop-settings.home-search-empty', '未找到相关设置项', 'No settings found'),
+        searchClear: HT('desktop-settings.home-search-clear', '清除', 'Clear')
+      };
+
+      // 首页摘要（快捷卡 + 列表行尾状态）：内容变化时同步刷新，并维护无障碍标签
+      const quickLabels = { ui: homeStrings.quickUi, ai: homeStrings.quickAi, storage: homeStrings.quickStorage };
+      const quickMetaIds = { ui: 'quickUiMeta', ai: 'quickAiMeta', storage: 'quickStorageMeta' };
+      function setQuickMeta (key, text) {
+        const meta = document.getElementById(quickMetaIds[key]);
+        if (!meta) return;
+        meta.textContent = text || '';
+        const card = meta.closest('.quick-card');
+        if (card) card.setAttribute('aria-label', quickLabels[key] + (text ? ' — ' + text : ''));
+      }
+      function setNavMeta (id, text) {
+        const meta = document.querySelector(`.nav-meta[data-meta="${id}"]`);
+        if (meta) meta.textContent = text || '';
+      }
+      Object.entries(quickLabels).forEach(([key, label]) => {
+        const el = document.querySelector(`[data-quick-label="${key}"]`);
+        if (el) el.textContent = label;
+      });
+      document.getElementById('quick-title').textContent = homeStrings.quick;
+      document.getElementById('quick-hint').textContent = homeStrings.quickHint;
+      document.querySelector('[data-group-label="personal"]').textContent = homeStrings.groupPersonal;
+      document.querySelector('[data-group-label="system"]').textContent = homeStrings.groupSystem;
+
       // ===== Sidebar & page titles =====
       const sectionStringKeys = {
         ui: 'desktop-settings.section-ui',
@@ -2665,17 +3129,43 @@
         advanced: 'desktop-settings.section-advanced'
       };
       for (const [id, key] of Object.entries(sectionStringKeys)) {
-        const label = strings[key];
         const navItem = document.querySelector(`.nav-item[data-page="${id}"]`);
+        const label = strings[key] || id;
         navItem.querySelector('.nav-label').textContent = label;
         navItem.title = label;
         navItem.setAttribute('aria-label', label);
         document.querySelector(`.page[data-page="${id}"] .page-title`).textContent = label;
       }
-      // 主标题对齐系统设置风格：大标题「设置」，副标题保留 NeoWarp 品牌
-      document.querySelector('.sidebar-title').textContent =
-        (strings['desktop-settings.title'] || '').replace(/桌面\s*/, '') || '设置';
-      document.querySelector('.sidebar-footer').textContent = `NeoWarp ${version}`;
+      // 主标题对齐系统设置风格：大标题「设置 / Settings」，副标题为首页引导语
+      const homeTitle = (strings['desktop-settings.title'] || '').replace(/^(桌面|Desktop)\s*/i, '').trim()
+        || (isZhLocale ? '设置' : 'Settings');
+      document.querySelector('.sidebar-title').textContent = homeTitle;
+      const taglineEl = document.querySelector('.sidebar-subtitle');
+      if (isZhLocale && homeStrings.tagline.indexOf('，') >= 0) {
+        const parts = homeStrings.tagline.split('，');
+        parts.forEach((part, index) => {
+          const span = document.createElement('span');
+          span.textContent = part + (index < parts.length - 1 ? '，' : '');
+          taglineEl.appendChild(span);
+        });
+      } else {
+        taglineEl.textContent = homeStrings.tagline;
+      }
+      // （hero 品牌行已按需求移除，版本号仍显示在“高级”导航与版本信息行）
+
+      // 列表行尾摘要 + 快捷卡初始值（后续随设置 / 存储 / AI 配置变化实时更新）
+      const initialThemeLabel = strings[`desktop-settings.ui-theme-${settings.uiTheme}`] || '';
+      setNavMeta('ui', initialThemeLabel);
+      setNavMeta('language', isZhLocale ? '简体中文' : 'English');
+      setNavMeta('media', homeStrings.metaMedia);
+      setNavMeta('performance', homeStrings.metaPerformance);
+      setNavMeta('privacy', homeStrings.metaPrivacy);
+      setNavMeta('integrations', homeStrings.metaIntegrations);
+      setNavMeta('associations', homeStrings.metaAssociations);
+      setNavMeta('advanced', 'v' + version);
+      setQuickMeta('ui', initialThemeLabel);
+      setQuickMeta('ai', homeStrings.quickAiManage);
+      setQuickMeta('storage', homeStrings.quickStorageManage);
 
       // 分组标题：优先用 l10n，缺失时保留 HTML 里的中文兜底（英文环境也不至于空白）
       const groupStringKeys = {
@@ -2699,12 +3189,18 @@
         if (!input) return;
         const allItems = Array.from(document.querySelectorAll('.nav-item'));
         const allNavs = Array.from(document.querySelectorAll('.nav'));
+        input.placeholder = homeStrings.searchPlaceholder;
+        input.setAttribute('aria-label', homeStrings.searchPlaceholder);
+        clearBtn.setAttribute('aria-label', homeStrings.searchClear);
+        const emptyText = emptyTip.querySelector('span');
+        if (emptyText) emptyText.textContent = homeStrings.searchEmpty;
 
-        // 搜索时，二级页的详细设置项结果展示区要盖住目录列表。
-        // sidebar 是可滚动 flex 列：有结果时隐藏所有 nav，只显示 resultsBox。
+        // 搜索时，详细设置项结果 / 过滤后的目录会盖住首页其他内容：
+        // 由 body.nw-searching 收起头图、快捷卡与页脚，只保留搜索框与结果。
         function applyFilter () {
           const q = input.value.trim().toLocaleLowerCase();
           clearBtn.hidden = q.length === 0;
+          document.body.classList.toggle('nw-searching', q.length > 0);
 
           if (!q) {
             // 空关键词：恢复目录列表，清空结果
@@ -2738,9 +3234,13 @@
               if (row.closest('[hidden]')) return;
               const label = ((row.querySelector('.setting-label') || {}).textContent || '').trim();
               const desc = ((row.querySelector('.setting-desc') || {}).textContent || '').trim();
-              if (!label && !desc) return;
-              if (label.toLocaleLowerCase().indexOf(q) >= 0 || desc.toLocaleLowerCase().indexOf(q) >= 0) {
-                detailHits.push({ pageId, groupLabel, label: label || desc, desc, row });
+              // 分段选项（如主题的「深色 / 浅色」）也纳入匹配，搜选项名同样能找到对应设置
+              const options = Array.from(row.querySelectorAll('.segment'))
+                .map((seg) => (seg.textContent || '').trim()).join(' ');
+              if (!label && !desc && !options) return;
+              const haystack = (label + ' ' + desc + ' ' + options).toLocaleLowerCase();
+              if (haystack.indexOf(q) >= 0) {
+                detailHits.push({ pageId, groupLabel, label: label || desc || options, desc, row });
               }
             });
           });
@@ -2767,6 +3267,8 @@
                 const clone = icon.cloneNode(true);
                 clone.classList.remove('nav-icon');
                 clone.classList.add('row-icon');
+                // 克隆节点脱离 .nav-item 后仍要命中分类配色变量
+                clone.dataset.page = hit.pageId;
                 btn.appendChild(clone);
               }
               const info = document.createElement('div');
@@ -2776,10 +3278,8 @@
               title.textContent = hit.label;
               const path = document.createElement('div');
               path.className = 'search-result-path';
-              const em = document.createElement('em');
-              em.textContent = hit.label;
-              path.appendChild(em);
-              path.appendChild(document.createTextNode(' › ' + hit.groupLabel));
+              // 副标题优先显示配置说明（标题已展示名称），否则回退到所属分类
+              path.textContent = (hit.desc && hit.desc !== hit.label) ? hit.desc : hit.groupLabel;
               info.appendChild(title);
               info.appendChild(path);
               btn.appendChild(info);
@@ -2820,6 +3320,7 @@
           resultsBox.hidden = true;
           resultsBox.innerHTML = '';
           emptyTip.hidden = true;
+          document.body.classList.remove('nw-searching');
           allItems.forEach((item) => { item.style.display = ''; });
           allNavs.forEach((nav) => { nav.style.display = ''; });
           if (focus) input.focus();
@@ -2836,8 +3337,7 @@
       const pages = Array.from(document.querySelectorAll('.page'));
       const detailTitle = document.getElementById('detail-title');
       const detailBack = document.getElementById('detail-back');
-      document.querySelector('.detail-back-label').textContent =
-        (strings['desktop-settings.title'] || '').replace(/桌面\s*/, '') || '设置';
+      document.querySelector('.detail-back-label').textContent = homeTitle;
 
       // 是否处于二级配置页（供系统手势返回 / popstate 判定）。
       // 进入二级页时压一条 history，系统返回会触发 WebView.goBack -> popstate，
@@ -2873,6 +3373,10 @@
       };
       navItems.forEach((item) => {
         item.addEventListener('click', () => enterDetail(item, false));
+      });
+      // 常用快捷卡：直达对应二级页，与点击目录项走同一套 history / 返回逻辑
+      document.querySelectorAll('.quick-card[data-goto]').forEach((card) => {
+        card.addEventListener('click', () => selectPage(card.dataset.goto));
       });
       detailBack.addEventListener('click', () => {
         if (inDetail) {
@@ -2979,6 +3483,10 @@
           // 中心：NeoWarp 占用量（GB/自动单位），副标题为占手机百分比
           const f = fmt(appUsed);
           document.getElementById('storageTotal').textContent = f.value;
+          // 首页摘要同步为实际占用（快捷卡 + 存储行）
+          const usedText = f.value + ' ' + f.unit;
+          setNavMeta('storage', usedText);
+          setQuickMeta('storage', usedText);
           document.querySelector('#storageTotal + .ring-unit').textContent = f.unit;
           let pctText = '0';
           if (total > 0) {
@@ -3370,6 +3878,9 @@
         for (const segment of uiThemeSegments) {
           segment.classList.toggle('selected', segment.dataset.value === mode);
         }
+        const themeLabel = strings[`desktop-settings.ui-theme-${mode}`] || mode;
+        setNavMeta('ui', themeLabel);
+        setQuickMeta('ui', themeLabel);
       };
       document.querySelector('.ui-theme-label').textContent = strings['desktop-settings.ui-theme'];
       document.querySelector('.ui-theme-desc').textContent = strings['desktop-settings.ui-theme-desc'];
@@ -3400,7 +3911,7 @@
       for (const segment of editorLayoutSegments) {
         segment.textContent = strings[`desktop-settings.editor-layout-${segment.dataset.value}`] || (segment.dataset.value === 'vertical' ? '纵向' : '横向');
       }
-      setEditorLayoutSelection(settings.editorLayout || 'horizontal');
+      setEditorLayoutSelection(settings.editorLayout || 'vertical');
       for (const segment of editorLayoutSegments) {
         segment.addEventListener('click', () => {
           if (segment.classList.contains('selected')) return;
@@ -3486,6 +3997,7 @@
         for (const segment of languageSegments) {
           segment.classList.toggle('selected', segment.dataset.value === value);
         }
+        setNavMeta('language', value === 'zh-cn' ? '简体中文' : 'English');
       };
       document.querySelector('.language-label').textContent = strings['desktop-settings.language-label'];
       document.querySelector('.language-desc').textContent = strings['desktop-settings.language-desc'];
@@ -4684,10 +5196,21 @@
         return row;
       }
 
+      // 首页摘要：AI 模型数量（随配置增删 / 切换实时刷新）
+      function updateAiHomeSummary () {
+        const count = aiConfigs.length;
+        const text = count > 0
+          ? homeStrings.quickAiCount.replace('{n}', String(count))
+          : homeStrings.quickAiEmpty;
+        setNavMeta('ai', text);
+        setQuickMeta('ai', text);
+      }
+
       function renderAiModelList () {
         const list = document.getElementById('aiModelList');
         if (!list) return;
         list.innerHTML = '';
+        updateAiHomeSummary();
 
         if (!aiConfigs.length && !aiImageConfigs.length) {
           const empty = document.createElement('div');

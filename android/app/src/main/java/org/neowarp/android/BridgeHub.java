@@ -107,6 +107,27 @@ public class BridgeHub {
     /** 各窗口是否有未保存改动，key = 窗口 Activity 实例 */
     private final Map<NWActivity, Boolean> dirtyWindows = new ConcurrentHashMap<>();
 
+    /** 页面内层浮层返回拦截标记：为 true 时，Android 返回键/侧滑手势优先交给 JS 关浮层 */
+    private final Map<NWActivity, Boolean> uiBackInterceptMap = new ConcurrentHashMap<>();
+
+    public boolean tryConsumeUiBack(NWActivity w) {
+        if (w == null) return false;
+        if (!Boolean.TRUE.equals(uiBackInterceptMap.get(w))) return false;
+        // 先消费掉本次标记，JS 关闭顶层浮层后若仍有内层浮层会通过 rpcSync 立即重新置 true，
+        // 这样用户快速连按返回时也不会一次穿透关掉多个浮层或漏关。
+        uiBackInterceptMap.put(w, Boolean.FALSE);
+        w.evaluateJs("window.__nwUiBack && window.__nwUiBack()");
+        return true;
+    }
+
+    /** 查找用户真实打开的 Scratch 编辑器窗口（排除 SOLO 自动拉起的透明隐形宿主） */
+    private synchronized NWActivity findUserEditor() {
+        for (NWActivity w : windows) {
+            if (w != null && "editor".equals(w.getWindowType()) && !w.isSoloHost() && !w.isFinishing()) return w;
+        }
+        return null;
+    }
+
     /** 需要在退出前拦截确认的窗口类型 */
     private static boolean needsSaveGuard(String type) {
         if (type == null) return false;
@@ -393,6 +414,52 @@ public class BridgeHub {
                     if (t != null) return libraryBarInsets(t).toString();
                     return new JSONObject().put("top", 0).put("bottom", 0).put("wvWidth", 0).toString();
                 }
+                /* 横屏编辑器安全区：返回状态栏/挖孔/手势条在窗口内的实际内缩量
+                 * （物理 px）与屏幕密度，供 bridge.js 换算为页面 px 避让
+                 * （--nw-saf-*）。仅 edge-to-edge 窗口（横屏编辑器、home 等）
+                 * 有非零值；其余窗口窗口不伸入系统栏，恒为 0。 */
+                case "getSafeInsets": {
+                    NWActivity t = explicitCaller != null ? explicitCaller : findFirstByType(winType);
+                    JSONObject o = new JSONObject();
+                    double density = 3d;
+                    int it = 0, il = 0, ir = 0, ib = 0;
+                    if (t != null) {
+                        density = t.getResources().getDisplayMetrics().density;
+                        try {
+                            android.view.WindowInsets ins = t.getWindow().getDecorView().getRootWindowInsets();
+                            if (ins != null) {
+                                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                                    android.graphics.Insets sys = ins.getInsets(android.view.WindowInsets.Type.systemBars());
+                                    android.graphics.Insets cut = ins.getInsets(android.view.WindowInsets.Type.displayCutout());
+                                    it = Math.max(sys.top, cut.top);
+                                    il = Math.max(sys.left, cut.left);
+                                    ir = Math.max(sys.right, cut.right);
+                                    ib = Math.max(sys.bottom, cut.bottom);
+                                } else {
+                                    it = ins.getSystemWindowInsetTop();
+                                    il = ins.getSystemWindowInsetLeft();
+                                    ir = ins.getSystemWindowInsetRight();
+                                    ib = ins.getSystemWindowInsetBottom();
+                                    if (android.os.Build.VERSION.SDK_INT >= 28) {
+                                        android.view.DisplayCutout cut = ins.getDisplayCutout();
+                                        if (cut != null) {
+                                            it = Math.max(it, cut.getSafeInsetTop());
+                                            il = Math.max(il, cut.getSafeInsetLeft());
+                                            ir = Math.max(ir, cut.getSafeInsetRight());
+                                            ib = Math.max(ib, cut.getSafeInsetBottom());
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (Exception ignored) { }
+                    }
+                    o.put("density", density);
+                    o.put("top", it);
+                    o.put("left", il);
+                    o.put("right", ir);
+                    o.put("bottom", ib);
+                    return o.toString();
+                }
                 /* 全屏库打开/关闭时同步系统栏底色（open=false 恢复主题染色） */
                 case "setLibraryModalChrome": {
                     NWActivity t = explicitCaller != null ? explicitCaller : findFirstByType(winType);
@@ -414,6 +481,15 @@ public class BridgeHub {
                     if (args != null) settings().edit().putString("locale", args.optString("locale", "en")).apply();
                     return jstr(null);
                 }
+                case "setUiBackIntercept": {
+                    NWActivity t = explicitCaller != null ? explicitCaller : findFirstByType(winType);
+                    if (t != null) {
+                        boolean on = args != null && args.optBoolean("enabled", false);
+                        if (on) uiBackInterceptMap.put(t, Boolean.TRUE);
+                        else uiBackInterceptMap.remove(t);
+                    }
+                    return ok();
+                }
                 // 返回未经归一化的原始语言代码，供编辑器写入 tw:language
                 case "getGuiLocale": return jstr(settings().getString("locale", ""));
                 // 编辑器 GUI 的 l10n 字符串表（setLocale 后需要它更新 this.messages）
@@ -427,12 +503,38 @@ public class BridgeHub {
                     return jstr(v == null || v.isEmpty() ? "normal" : v);
                 }
                 case "getShowSourceCodeButton": return jstr(settings().getBoolean("showSourceCodeButton", true));
-                case "getContextMenuGlass": return jstr(settings().getBoolean("contextMenuGlass", false));
+                case "getContextMenuGlass": return jstr(settings().getBoolean("contextMenuGlass", true));
                 // 智能显示舞台（竖屏下编辑 x/y/大小/方向时浮层预览舞台），默认开启
                 case "getSmartStage": return jstr(settings().getBoolean("smartStage", true));
                 case "getEditorLayout": {
-                    String v = settings().getString("editorLayout", "");
-                    return jstr(v == null || v.isEmpty() ? "horizontal" : v);
+                    /* 1.0.0 临时：横屏 UI 尚未适配到位，排列方式隐藏并强制纵向；
+                       后续版本放开适配后恢复读取用户设置 */
+                    return jstr("vertical");
+                }
+                /* 全屏舞台专用方向控制：Activity.setRequestedOrientation 运行时覆盖
+                   Manifest 的 screenOrientation="portrait"，退出全屏时由 JS 切回 portrait */
+                case "setScreenOrientation": {
+                    NWActivity t = explicitCaller != null ? explicitCaller : findFirstByType(winType);
+                    if (t == null) return ok();
+                    String ori = args != null ? args.optString("orientation", "portrait") : "portrait";
+                    int target = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+                    if ("landscape".equals(ori)) {
+                        target = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+                    }
+                    final int req = target;
+                    t.runOnUiThread(() -> {
+                        try { t.setRequestedOrientation(req); } catch (Throwable ignored) { }
+                    });
+                    return ok();
+                }
+                case "getScreenOrientation": {
+                    NWActivity t = explicitCaller != null ? explicitCaller : findFirstByType(winType);
+                    if (t != null) {
+                        int c = t.getResources().getConfiguration().orientation;
+                        return jstr(c == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                                ? "landscape" : "portrait");
+                    }
+                    return jstr("portrait");
                 }
                 case "getWindowControlsOverlayState": {
                     // Android 无 Windows 原生窗口控制覆盖层
@@ -1108,13 +1210,19 @@ public class BridgeHub {
             case "imageEditorSaveBegin": case "saveImageBegin": {
                 String key = method + ":" + cbId;
                 uploadBuffers.put(key, new Object[]{new ByteArrayOutputStream(),
-                        new String[]{args.optString("isDataURL", "")}, args.optInt("total", 1), 0});
+                        new String[]{args.optString("isDataURL", ""), args.optString("name", ""), args.optString("mime", "")},
+                        args.optInt("total", 1), 0});
                 uploadBuffers.put("lastBegin:" + winType, new Object[]{key});
                 reply(cbId, ok());
                 return;
             }
             case "imageEditorSaveChunk": case "saveImageChunk": {
                 appendUpload(lastUploadKey(winType), args.optString("b64"));
+                reply(cbId, ok());
+                return;
+            }
+            case "imageEditorSaveEnd": case "saveImageEnd": {
+                // 图片保存由 Finish 统一触发 SAF，这里只确认分块结束
                 reply(cbId, ok());
                 return;
             }
@@ -1857,8 +1965,33 @@ public class BridgeHub {
             }
 
             /* --- 图片编辑器 2.3.0「导出到 Scratch 项目」 --- */
+            case "imageEditorQuerySprites": {
+                // 只查询用户真实打开的编辑器（不拉起 SOLO 隐形宿主），返回原始 sprite-stats 结果
+                NWActivity edU = findUserEditor();
+                if (edU == null) { reply(cbId, jstr(null)); return; }
+                String ridQ = rid(cbId);
+                PendingHub phQ = new PendingHub();
+                phQ.fromType = winType; phQ.deadline = System.currentTimeMillis() + 4500;
+                pendingHubReqs.put(ridQ, phQ);
+                hubCbIds.put(ridQ, cbId);
+                final String ridQF = ridQ;
+                try {
+                    JSONObject spQ = new JSONObject().put("requestId", ridQ);
+                    edU.evaluateJs("__nw.editorRequest(\"sprite-stats\"," + jqRaw(spQ) + "," + jq(ridQ) + ")");
+                } catch (Exception ex) {
+                    pendingHubReqs.remove(ridQF); hubCbIds.remove(ridQF);
+                    reply(cbId, jstr(null)); return;
+                }
+                main.postDelayed(() -> {
+                    if (pendingHubReqs.remove(ridQF) != null) {
+                        hubCbIds.remove(ridQF);
+                        reply(cbId, jstr(null));
+                    }
+                }, 4500);
+                return;
+            }
             case "imageEditorListProjects": {
-                NWActivity ed = getEditor();
+                NWActivity ed = findUserEditor();
                 JSONArray arr = new JSONArray();
                 if (ed != null) {
                     JSONObject p = new JSONObject();
@@ -1871,7 +2004,7 @@ public class BridgeHub {
                 return;
             }
             case "imageEditorImportToProject": {
-                NWActivity ed = getEditor();
+                NWActivity ed = findUserEditor();
                 if (ed == null) { reply(cbId, new JSONObject().put("success", false).put("error", "没有已打开的 Scratch 项目").toString()); return; }
                 String rid = rid(cbId);
                 PendingHub ph = new PendingHub();
@@ -2227,7 +2360,7 @@ public class BridgeHub {
         Object[] buf = uploadBuffers.get(key);
         if (buf == null) return;
         try {
-            ((ByteArrayOutputStream) buf[0]).write(Base64.decode(b64, Base64.NO_WRAP));
+            ((ByteArrayOutputStream) buf[0]).write(Base64.decode(b64, Base64.DEFAULT));
             buf[3] = ((Integer) buf[3]) + 1;
         } catch (Exception e) {
             android.util.Log.e("NeoWarp", "appendUpload", e);
@@ -2282,28 +2415,87 @@ public class BridgeHub {
         if (buf == null) { reply(cbId, err(new Exception("no upload"))); return; }
         try {
             byte[] data = ((ByteArrayOutputStream) buf[0]).toByteArray();
-            // dataURL 前缀剥离：data:image/png;base64,....
-            byte[] png = data;
-            if (data.length > 4 && data[0] == 'd' && data[1] == 'a' && data[2] == 't' && data[3] == 'a') {
-                String s = new String(data, StandardCharsets.UTF_8);
-                int comma = s.indexOf(',');
-                String b64 = comma >= 0 ? s.substring(comma + 1) : s;
-                png = Base64.decode(b64, Base64.NO_WRAP);
+            String[] meta = (buf.length > 1 && buf[1] instanceof String[]) ? (String[]) buf[1] : new String[0];
+            String suggested = meta.length > 1 ? meta[1] : "";
+            String mime = meta.length > 2 ? meta[2] : "";
+
+            // 兼容完整 dataURL、裸 base64 文本、原始二进制三种输入，确保落盘一定是真实图片字节
+            byte[] imageBytes = decodeImageBytes(data);
+            if (data.length > 30 && data[0] == 'd' && data[1] == 'a' && data[2] == 't' && data[3] == 'a') {
+                String head = new String(data, 0, Math.min(data.length, 64), StandardCharsets.US_ASCII);
+                int semi = head.indexOf(';');
+                int colon = head.indexOf(':');
+                if (colon >= 0 && (semi < 0 || semi > colon)) {
+                    String m2 = head.substring(colon + 1, semi >= 0 ? semi : head.length()).trim();
+                    if (m2.startsWith("image/")) mime = m2;
+                }
             }
+            String sniffMime = sniffImageMime(imageBytes);
+            if (sniffMime != null) mime = sniffMime;
+            if (mime == null || !mime.startsWith("image/")) mime = "image/png";
+            final String outMime = mime;
+            String ext = ".png";
+            if ("image/jpeg".equals(outMime)) ext = ".jpg";
+            else if ("image/webp".equals(outMime)) ext = ".webp";
+            else if ("image/gif".equals(outMime)) ext = ".gif";
+
+            String cleanName = suggested == null ? "" : suggested.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+            if (cleanName.isEmpty()) cleanName = "image-" + System.currentTimeMillis();
+            // 统一扩展名与真实 MIME 一致（避免把 JPG 字节命名为 .png）
+            String lower = cleanName.toLowerCase(java.util.Locale.ROOT);
+            if (!lower.endsWith(ext) || (".jpg".equals(ext) && lower.endsWith(".jpeg"))) {
+                if (lower.matches(".*\\.(png|jpe?g|webp|gif|bmp|avif)$")) {
+                    cleanName = cleanName.substring(0, cleanName.lastIndexOf('.')) + ext;
+                } else {
+                    cleanName = cleanName + ext;
+                }
+            }
+
             PendingSaf p = new PendingSaf();
             p.winType = winType; p.cbId = cbId; p.kind = "save-image";
-            p.suggestedName = "image-" + System.currentTimeMillis() + ".png";
+            p.suggestedName = cleanName;
             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("image/png");
-            i.putExtra(Intent.EXTRA_TITLE, p.suggestedName);
-            // 字节先暂存，SAF 选择结果在 handleActivityResult("save-image") 中写文件并 reply
-            saveImageBytes.put("save-image:" + p.cbId, png);
-            int req = nextSaf(p);
-            caller.startIntentForResult(Intent.createChooser(i, "保存图片"), req);
+            i.setType(outMime);
+            i.putExtra(Intent.EXTRA_TITLE, cleanName);
+            saveImageBytes.put("save-image:" + p.cbId, imageBytes);
+            final int req = nextSaf(p);
+            main.post(() -> {
+                try { caller.startIntentForResult(Intent.createChooser(i, "保存图片"), req); }
+                catch (Exception ex) { reply(cbId, err(ex)); }
+            });
         } catch (Exception e) {
             reply(cbId, err(e));
         }
+    }
+
+    private static byte[] decodeImageBytes(byte[] data) {
+        if (data == null || data.length == 0) return new byte[0];
+        // 完整 dataURL
+        if (data.length > 5 && data[0] == 'd' && data[1] == 'a' && data[2] == 't' && data[3] == 'a') {
+            String s = new String(data, StandardCharsets.UTF_8);
+            int comma = s.indexOf(',');
+            String b64 = comma >= 0 ? s.substring(comma + 1) : s;
+            return Base64.decode(b64.trim(), Base64.DEFAULT);
+        }
+        // 已经是二进制图片魔数 → 原样返回
+        if (sniffImageMime(data) != null) return data;
+        // 裸 base64 文本
+        String text = new String(data, StandardCharsets.US_ASCII).trim();
+        if (text.matches("^[A-Za-z0-9+/=\\r\\n]+$")) {
+            try { return Base64.decode(text, Base64.DEFAULT); } catch (Exception ignored) {}
+        }
+        return data;
+    }
+
+    private static String sniffImageMime(byte[] b) {
+        if (b == null || b.length < 4) return null;
+        if ((b[0] & 0xFF) == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G') return "image/png";
+        if ((b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return "image/jpeg";
+        if (b[0] == 'G' && b[1] == 'I' && b[2] == 'F') return "image/gif";
+        if (b.length >= 12 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F'
+                && b[8] == 'W' && b[9] == 'E' && b[10] == 'B' && b[11] == 'P') return "image/webp";
+        return null;
     }
 
     private final Map<String, byte[]> saveImageBytes = new ConcurrentHashMap<>();
@@ -2894,6 +3086,7 @@ public class BridgeHub {
         String data = "{\"locale\":" + jq(guiLoc) + "}";
         notifyEditorEvent("locale-changed", data);
         notifyWindows("home", "locale-changed", data);
+        notifyWindows("image-editor", "locale-changed", data);
     }
 
     private void broadcastSetting(String event, String jsonRaw) {
@@ -3240,9 +3433,9 @@ public class BridgeHub {
             // ---- 2.3.0 新增设置项 ----
             s.put("toolbarHeight", settings().getString("toolbarHeight", "normal"));
             s.put("compactWindowStyle", settings().getBoolean("compactWindowStyle", false));
-            s.put("contextMenuGlass", settings().getBoolean("contextMenuGlass", false));
+            s.put("contextMenuGlass", settings().getBoolean("contextMenuGlass", true));
             s.put("showSourceCodeButton", settings().getBoolean("showSourceCodeButton", true));
-            s.put("editorLayout", settings().getString("editorLayout", "horizontal"));
+            s.put("editorLayout", "vertical"); // 1.0.0 临时强制纵向，后续版本恢复读取设置
             s.put("smartStage", settings().getBoolean("smartStage", true));
             s.put("fileAssociationsAvailable", false); // 文件关联仅 Windows 支持
             s.put("fileAssociations", new JSONObject());
